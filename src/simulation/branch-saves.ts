@@ -16,16 +16,32 @@ export function branchSaves({
   wrapper: string
 }): string[] {
   const definitions = new Map<SubcircuitName, string[]>()
-  let current: string[] = []
-  for (const line of source.split("\n")) {
-    const name = spiceSubcircuitName(line)
+  let current: string[] | undefined
+  for (const rawLine of source.split(/\r?\n/)) {
+    const commentIndex = rawLine.indexOf(";")
+    const cleanLine =
+      commentIndex === -1 ? rawLine : rawLine.slice(0, commentIndex)
+    const trimmedLine = cleanLine.trimStart()
+    if (!trimmedLine || trimmedLine.startsWith("*")) continue
+    if (trimmedLine.startsWith("+")) {
+      if (current?.length) {
+        current[current.length - 1] =
+          `${current[current.length - 1]} ${trimmedLine.slice(1).trimStart()}`
+      }
+      continue
+    }
+    const name = spiceSubcircuitName(cleanLine)
     if (name !== undefined) {
       current = []
       definitions.set(name.toLowerCase(), current)
       continue
     }
-    if (line.slice(0, SUBCIRCUIT_END.length).toLowerCase() !== SUBCIRCUIT_END)
-      current.push(line)
+    const firstToken = spiceWords(trimmedLine)[0].toLowerCase()
+    if (firstToken === SUBCIRCUIT_END) {
+      current = undefined
+      continue
+    }
+    current?.push(trimmedLine)
   }
   return [
     ...collectBranchSaves({
@@ -59,8 +75,22 @@ function* collectBranchSaves({
     const device = tokens[0].toLowerCase()
     if (device.startsWith("v")) yield `i(v.${path}.${device})`
     if (!device.startsWith("x")) continue
+    let endIndex = tokens.length
+    for (let index = 1; index < tokens.length; index++) {
+      const token = tokens[index]
+      if (
+        token.toLowerCase() === "params:" ||
+        token.includes("=") ||
+        tokens[index + 1] === "="
+      ) {
+        endIndex = index
+        break
+      }
+    }
+    const targetName = endIndex >= 2 ? tokens[endIndex - 1] : undefined
+    if (!targetName) continue
     yield* collectBranchSaves({
-      name: tokens.at(-1)!,
+      name: targetName,
       path: `${path}.${device}`,
       ancestors: nextAncestors,
       definitions,
