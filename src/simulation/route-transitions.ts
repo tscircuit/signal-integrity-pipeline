@@ -173,11 +173,23 @@ export function barrelCapacitance({
 function padArea(pad: Snapshot<PcbSmtPad>): number {
   const { pcb_smtpad_id: padId, shape } = pad
   if (pad.shape === "circle") return Math.PI * pad.radius ** 2
-  if (pad.shape === "rect" || pad.shape === "rotated_rect")
-    return pad.width * pad.height
+  if (pad.shape === "rect" || pad.shape === "rotated_rect") {
+    const bound = Math.min(
+      Math.max(0, pad.corner_radius ?? pad.rect_border_radius ?? 0),
+      pad.width / 2,
+      pad.height / 2,
+    )
+    return pad.width * pad.height - (4 - Math.PI) * bound ** 2
+  }
   // A pill is a rounded rectangle; rotation does not change its area.
-  if (pad.shape === "pill" || pad.shape === "rotated_pill")
-    return pad.width * pad.height - (4 - Math.PI) * pad.radius ** 2
+  if (pad.shape === "pill" || pad.shape === "rotated_pill") {
+    const bound = Math.min(
+      Math.max(0, pad.radius),
+      pad.width / 2,
+      pad.height / 2,
+    )
+    return pad.width * pad.height - (4 - Math.PI) * bound ** 2
+  }
   if (pad.shape === "polygon")
     return (
       Math.abs(
@@ -311,8 +323,16 @@ export function routeTransitions({
     for (const via of route.filter((point) => point.route_type === "via")) {
       const physical = vias.find((record) => {
         const matchingTrace =
-          record.pcb_trace_id === traceId ||
-          record.source_trace_id === trace.source_trace_id
+          (record.pcb_trace_id === traceId ||
+            (trace.source_trace_id !== undefined &&
+              record.source_trace_id === trace.source_trace_id)) &&
+          (record.pcb_trace_id === undefined ||
+            record.pcb_trace_id === traceId) &&
+          (record.source_trace_id === undefined ||
+            record.source_trace_id === trace.source_trace_id) &&
+          record.subcircuit_id === trace.subcircuit_id &&
+          record.layers.includes(via.from_layer) &&
+          record.layers.includes(via.to_layer)
         return (
           matchingTrace &&
           hypotenuse(via.x - record.x, via.y - record.y) <
@@ -481,52 +501,54 @@ export function routeTransitions({
     }
   }
   for (const port of db.pcb_port.list()) {
-    const pad = db.pcb_smtpad.getWhere({ pcb_port_id: port.pcb_port_id })
-    if (!pad) continue
-    const wire = findPadContactWire({
-      geometry,
-      pcbPortId: port.pcb_port_id,
-      layer: pad.layer,
-      point: [port.x, port.y],
-    })
-    if (!wire) continue
-    const position = port.x * wire.direction[0] + port.y * wire.direction[1]
-    const padWire = {
-      ...wire,
-      layer: pad.layer,
-      lateralOffsetMm: -port.x * wire.direction[1] + port.y * wire.direction[0],
+    const pads = db.pcb_smtpad.list({ pcb_port_id: port.pcb_port_id })
+    for (const pad of pads) {
+      const wire = findPadContactWire({
+        geometry,
+        pcbPortId: port.pcb_port_id,
+        layer: pad.layer,
+        point: [port.x, port.y],
+      })
+      if (!wire) continue
+      const position = port.x * wire.direction[0] + port.y * wire.direction[1]
+      const padWire = {
+        ...wire,
+        layer: pad.layer,
+        lateralOffsetMm:
+          -port.x * wire.direction[1] + port.y * wire.direction[0],
+      }
+      const references = findWireReferences({
+        geometry,
+        wire: padWire,
+        positionMm: position,
+      })
+      const layer = layers.find((layer) => layer.name === pad.layer)!
+      const area = padArea(pad)
+      const gaps = references.map((plane) =>
+        Math.min(
+          Math.abs(plane.surfaceZMm - layer.zMinMm),
+          Math.abs(plane.surfaceZMm - layer.zMaxMm),
+        ),
+      )
+      const gap = Math.min(...gaps)
+      if (!(area > 0 && gap > 0 && Number.isFinite(gap))) {
+        throw new Error(`${pad.pcb_smtpad_id}: invalid pad/reference geometry`)
+      }
+      const capacitanceF =
+        (VACUUM_PERMITTIVITY * geometry.stackup.relativePermittivity! * area) /
+        gap /
+        MM_PER_METRE
+      output.lines.push(
+        `CPAD${output.records.length} ${endpoint({ wire: padWire, point: [port.x, port.y] })} 0 ${capacitanceF}`,
+      )
+      output.records.push({
+        kind: "pad",
+        id: pad.pcb_smtpad_id,
+        capacitanceF,
+        areaMm2: area,
+        gapMm: gap,
+      })
     }
-    const references = findWireReferences({
-      geometry,
-      wire: padWire,
-      positionMm: position,
-    })
-    const layer = layers.find((layer) => layer.name === pad.layer)!
-    const area = padArea(pad)
-    const gaps = references.map((plane) =>
-      Math.min(
-        Math.abs(plane.surfaceZMm - layer.zMinMm),
-        Math.abs(plane.surfaceZMm - layer.zMaxMm),
-      ),
-    )
-    const gap = Math.min(...gaps)
-    if (!(area > 0 && gap > 0 && Number.isFinite(gap))) {
-      throw new Error(`${pad.pcb_smtpad_id}: invalid pad/reference geometry`)
-    }
-    const capacitanceF =
-      (VACUUM_PERMITTIVITY * geometry.stackup.relativePermittivity! * area) /
-      gap /
-      MM_PER_METRE
-    output.lines.push(
-      `CPAD${output.records.length} ${endpoint({ wire: padWire, point: [port.x, port.y] })} 0 ${capacitanceF}`,
-    )
-    output.records.push({
-      kind: "pad",
-      id: pad.pcb_smtpad_id,
-      capacitanceF,
-      areaMm2: area,
-      gapMm: gap,
-    })
   }
   output.warnings.push(
     [

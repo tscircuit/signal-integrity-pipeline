@@ -56,3 +56,30 @@ test("inline hole does not hide an associated physical via with incompatible lay
   via.layers = ["top", "inner1"]
   assert.throws(() => resolveRouteVias({ circuit, trace }), /via_geometry/)
 })
+
+test("disambiguates stacked blind vias at the same coordinate by layer span", async () => {
+  const circuit = await nativeChannel({ vias: true })
+  const trace = circuit.find(
+    (e) =>
+      e.type === "pcb_trace" && e.route.some((p) => p.route_type === "via"),
+  )!
+  if (trace.type !== "pcb_trace") throw new Error("expected trace")
+  const via = circuit.find(
+    (e) => e.type === "pcb_via" && e.pcb_trace_id === trace.pcb_trace_id,
+  )!
+  if (via.type !== "pcb_via") throw new Error("expected via")
+  circuit.unshift({
+    ...via,
+    pcb_via_id: "pcb_via_stacked_lower",
+    layers: ["inner2", "bottom"],
+    hole_diameter: 0.35,
+    outer_diameter: 0.6,
+  })
+  assert.deepEqual(
+    resolveRouteVias({ circuit, trace }).flatMap((point) => {
+      if (point.route_type !== "via") return []
+      return [point.hole_diameter]
+    }),
+    [0.2, 0.2],
+  )
+})
