@@ -68,10 +68,10 @@ export function copperBox({
   }
 }
 
-/** A tapered wire can reach either of its specified edge widths. */
+/** A tapered wire can reach any of its specified edge widths. */
 function wireRadius(point: RoutedPoint): number {
   if (point.route_type === "via") return 0
-  const widths = [point.width, point.end_width]
+  const widths = [point.width, point.start_width, point.end_width]
   return Math.max(...widths.filter((width) => width !== undefined)) / 2
 }
 
@@ -142,9 +142,11 @@ export function viaBox({
 export function padBox({
   pad,
   boardLayers,
+  componentRotation,
 }: {
   pad: Pad
   boardLayers: readonly LayerRef[]
+  componentRotation?: number
 }): CopperBox {
   if (pad.type === "pcb_smtpad")
     return copperBox({
@@ -152,6 +154,6 @@ export function padBox({
       occupiedLayers: [pad.layer],
       boardLayers,
     })
-  const xy = getPlatedHolePolygon(pad).box
+  const xy = getPlatedHolePolygon(pad, componentRotation).box
   return copperBox({ xy, occupiedLayers: pad.layers, boardLayers })
 }
