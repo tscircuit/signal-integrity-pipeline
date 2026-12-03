@@ -220,10 +220,16 @@ export function* routeLadderSteps({
   const cells: ArcCell[] = []
   const arc = new Map<number, ArcWire>()
   const contacts = new Map<RouteContactKey, number>()
+  const joinContacts = new Set<RouteContactKey>()
   for (const wire of wires) {
     for (const point of [wire.startPoint, wire.endPoint]) {
       const key = routeContactKey({ layer: wire.layer, point })
       contacts.set(key, (contacts.get(key) ?? 0) + 1)
+    }
+    for (const join of wire.joins ?? []) {
+      for (const point of [join.fromPoint, join.toPoint]) {
+        joinContacts.add(routeContactKey({ layer: wire.layer, point }))
+      }
     }
   }
   let cursor = 0
@@ -238,12 +244,22 @@ export function* routeLadderSteps({
     while (cursor < wires.length) {
       const wire = wires[cursor]
       const previous = run.at(-1)!
-      const junction =
-        contacts.get(
-          routeContactKey({ layer: wire.layer, point: wire.startPoint }),
-        ) ?? 0
+      const startKey = routeContactKey({
+        layer: wire.layer,
+        point: wire.startPoint,
+      })
+      const previousEndKey = routeContactKey({
+        layer: previous.layer,
+        point: previous.endPoint,
+      })
+      const junction = contacts.get(startKey) ?? 0
+      const previousJunction = contacts.get(previousEndKey) ?? 0
       if (
+        previous.endTouchesPad ||
         wire.startTouchesPad ||
+        joinContacts.has(startKey) ||
+        joinContacts.has(previousEndKey) ||
+        previousJunction > THROUGH_CONTACT_COUNT ||
         junction > THROUGH_CONTACT_COUNT ||
         wire.pcbTraceId !== seed.pcbTraceId
       )
