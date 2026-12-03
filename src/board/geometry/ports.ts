@@ -28,7 +28,7 @@ export function resolveTraceRoute({
       fail("route_type", "Only wire/via routed primitives supported")
     if (point.route_type !== "via") return point
     vias ??= cju([...circuit]).pcb_via.list()
-    const matches = vias.filter(
+    const candidates = vias.filter(
       (via) =>
         (via.pcb_trace_id === trace.pcb_trace_id ||
           (via.source_trace_id !== undefined &&
@@ -40,19 +40,20 @@ export function resolveTraceRoute({
         via.subcircuit_id === trace.subcircuit_id &&
         Math.hypot(via.x - point.x, via.y - point.y) < VIA_MATCH_DISTANCE_MM,
     )
+    const matches = candidates.filter(
+      (via) =>
+        via.layers.includes(point.from_layer) &&
+        via.layers.includes(point.to_layer),
+    )
+    if (candidates.length > 0 && matches.length === 0)
+      fail(
+        "via_geometry",
+        `${trace.pcb_trace_id}: physical via layers disagree at ${point.x},${point.y}`,
+      )
     if (matches.length > 1)
       fail(
         "via_geometry",
         `${trace.pcb_trace_id}: ambiguous native via at ${point.x},${point.y}`,
-      )
-    if (
-      matches[0] &&
-      (!matches[0].layers.includes(point.from_layer) ||
-        !matches[0].layers.includes(point.to_layer))
-    )
-      fail(
-        "via_geometry",
-        `${trace.pcb_trace_id}: physical via layers disagree at ${point.x},${point.y}`,
       )
     const holes = [point.hole_diameter, matches[0]?.hole_diameter].filter(
       (v): v is number => v !== undefined,
