@@ -22,25 +22,100 @@ type SpiceSubcircuitHeader = [name: string, terminals: string]
 export function spiceSubcircuitHeader(
   source: string,
 ): SpiceSubcircuitHeader | null {
-  for (let start = 0; start < source.length; start++) {
-    if (start > 0 && !isLineBreak(source[start - 1])) continue
-    const name = subcircuitNameRange({ text: source, start })
-    if (!name || source[name.end]?.trim() !== "") continue
-    const terminalStart = skipWhitespace({ text: source, start: name.end })
-    if (terminalStart === source.length) {
-      // A whitespace-only final field can start after the required separator.
-      for (let i = source.length - 1; i > name.end; i--) {
-        if (!isLineBreak(source[i]))
-          return [source.slice(name.start, name.end), source[i]]
+  let start = 0
+  while (start < source.length) {
+    let lineEnd = start
+    while (lineEnd < source.length && !isLineBreak(source[lineEnd])) lineEnd++
+    let nextStart = lineEnd
+    if (nextStart < source.length) {
+      if (source[nextStart] === "\r" && source[nextStart + 1] === "\n") {
+        nextStart += 2
+      } else {
+        nextStart += 1
       }
-      return null
     }
-    let end = terminalStart
-    while (end < source.length && !isLineBreak(source[end])) end++
-    return [
-      source.slice(name.start, name.end),
-      source.slice(terminalStart, end),
-    ]
+
+    const headerEnd = start + SUBCIRCUIT_DIRECTIVE.length
+    const hasHeaderEnd =
+      headerEnd === lineEnd ||
+      (headerEnd < lineEnd &&
+        source[headerEnd].trim() === "" &&
+        !isLineBreak(source[headerEnd]))
+    let isHeaderMatch = headerEnd <= lineEnd && hasHeaderEnd
+    if (isHeaderMatch) {
+      for (let i = 0; i < SUBCIRCUIT_DIRECTIVE.length; i++) {
+        const expected = SUBCIRCUIT_DIRECTIVE[i]
+        if (
+          source[start + i] !== expected &&
+          source[start + i] !== expected.toUpperCase()
+        ) {
+          isHeaderMatch = false
+          break
+        }
+      }
+    }
+    if (!isHeaderMatch) {
+      start = nextStart
+      continue
+    }
+
+    let firstEnd = lineEnd
+    while (
+      firstEnd > start &&
+      source[firstEnd - 1].trim() === "" &&
+      !isLineBreak(source[firstEnd - 1])
+    ) {
+      firstEnd--
+    }
+    const parts = [source.slice(start, firstEnd)]
+    let cursor = nextStart
+    while (cursor < source.length) {
+      let lineStart = cursor
+      while (
+        lineStart < source.length &&
+        source[lineStart].trim() === "" &&
+        !isLineBreak(source[lineStart])
+      ) {
+        lineStart++
+      }
+      if (lineStart >= source.length || source[lineStart] !== "+") break
+      let segmentEnd = lineStart + 1
+      while (segmentEnd < source.length && !isLineBreak(source[segmentEnd])) {
+        segmentEnd++
+      }
+      let segmentStart = lineStart + 1
+      while (segmentStart < segmentEnd && source[segmentStart].trim() === "") {
+        segmentStart++
+      }
+      let partEnd = segmentEnd
+      while (partEnd > segmentStart && source[partEnd - 1].trim() === "") {
+        partEnd--
+      }
+      if (partEnd > segmentStart) {
+        parts.push(source.slice(segmentStart, partEnd))
+      }
+      cursor = segmentEnd
+      if (cursor < source.length) {
+        if (source[cursor] === "\r" && source[cursor + 1] === "\n") {
+          cursor += 2
+        } else {
+          cursor += 1
+        }
+      }
+    }
+
+    const line = parts.join(" ")
+    const name = subcircuitNameRange({ text: line, start: 0 })
+    if (name && name.end < line.length && line[name.end].trim() === "") {
+      let terminalStart = name.end
+      while (terminalStart < line.length && line[terminalStart].trim() === "") {
+        terminalStart++
+      }
+      if (terminalStart < line.length) {
+        return [line.slice(name.start, name.end), line.slice(terminalStart)]
+      }
+    }
+    start = cursor
   }
   return null
 }
@@ -67,7 +142,13 @@ function subcircuitNameRange({
   start: number
 }): StringOffsets | undefined {
   const directiveEnd = start + SUBCIRCUIT_DIRECTIVE.length
-  if (text[directiveEnd]?.trim() !== "") return
+  const separator = text[directiveEnd]
+  if (
+    separator === undefined ||
+    separator.trim() !== "" ||
+    isLineBreak(separator)
+  )
+    return
   for (let i = 0; i < SUBCIRCUIT_DIRECTIVE.length; i++) {
     const expected = SUBCIRCUIT_DIRECTIVE[i]
     if (
@@ -76,8 +157,15 @@ function subcircuitNameRange({
     )
       return
   }
-  const nameStart = skipWhitespace({ text, start: directiveEnd })
-  if (nameStart === text.length) return
+  let nameStart = directiveEnd
+  while (
+    nameStart < text.length &&
+    text[nameStart].trim() === "" &&
+    !isLineBreak(text[nameStart])
+  ) {
+    nameStart++
+  }
+  if (nameStart === text.length || isLineBreak(text[nameStart])) return
   return { start: nameStart, end: skipWord({ text, start: nameStart }) }
 }
 
