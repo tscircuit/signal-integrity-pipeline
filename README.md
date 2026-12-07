@@ -44,8 +44,16 @@ Branched routes remain unsupported. Inline IBIS coupled package matrices are
 validated before the deck is built and lowered to a passive lumped package. Unlisted
 pins follow the IBIS [Pin]/[Package] hierarchy and merged rail bus rules;
 missing or invalid matrix definitions still fail.
-Die POWER/GND references always connect directly to perfect rails;
-vendor package R/L/C remains between every mapped pin and its die node.
+Vendor package R/L/C sits between every mapped pin and its die node, including
+mapped POWER and GND pins. Die power and ground reach the board rails only
+through those package branches, so outputs that switch together pull the die
+supply down and lift the die ground (simultaneous switching noise). IBIS 4.x
+declares no on-die rail capacitance, so a die rail pair fed through package inductance receives an assumed 100 pF
+capacitor (`DIE_RAIL_CAPACITANCE_FARADS`) to stabilize the transient solve. The
+assembly warnings report this model value. Each pad's C_comp remains between
+the pad and its pulldown reference.
+Map at least one POWER and one GND pin per driver, or its die rails follow the
+board rails directly.
 
 The TSX examples use the pinned `@tscircuit/core` preview. Place transient
 simulations and eye diagrams directly under the board, including when it
@@ -67,8 +75,8 @@ same PRBS `pattern` and the same `seed`: all lanes then rise and fall together.
 Hold the other lanes with `pattern="0"` or `"1"`. Omitted seeds are spread by
 channel name, and so are aggressor PRBS seeds, so those lanes switch
 independently; `aggressorPattern="clock"` toggles every aggressor together.
-Because die rails are perfect, this pattern shows crosstalk only, not
-simultaneous switching noise on the supply.
+With package die rails, this pattern shows simultaneous switching noise on
+the die supply as well as crosstalk.
 
 ngspice must already be installed; `createNativeSolver({ tools: { ngspice } })`
 accepts an executable path. No package install or solver download happens during
@@ -156,7 +164,7 @@ flowchart TD
   s1 --> s2["2. Cut the scoped copper into straight sections over their reference planes<br/><small>board</small>"]
   s2 --> s3["3. Calculate each unique cross-section's coupled RLGC matrices<br/><small>rlgc</small>"]
   chips --> s4
-  s1 --> s4["4. Allocate SPICE nodes and compile one IBIS model per step into the channel netlist<br/><small>buffers, simulation</small>"]
+  s1 --> s4["4. Allocate SPICE nodes and compile IBIS models with package-fed die rails into the channel netlist<br/><small>buffers, simulation</small>"]
   s2 --> s5["5. Assemble delay-bounded coupled ladders with via and oblique corrections into one deck<br/><small>simulation</small>"]
   s3 --> s5
   s4 --> s5

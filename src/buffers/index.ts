@@ -9,6 +9,14 @@ export {
   ibisAssembly,
   validateIbisSources,
 } from "./buffers"
+export {
+  DIE_RAIL_CAPACITANCE_FARADS,
+  DIE_RAIL_CAPACITANCE_WARNING,
+  type DieRailPair,
+  dieRailPairs,
+  type PackageRails,
+  packageRails,
+} from "./die-rails"
 export { edgeDurationSeconds } from "./edge-duration"
 export type {
   InspectedPin,

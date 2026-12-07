@@ -1,15 +1,16 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { createNativeSolver } from "../../../src/adapters"
+import { dieRailPairs, packageRails } from "../../../src/buffers"
 import { sha256 } from "../../../src/kernel"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import {
   type ChannelNetlist,
   ChannelTransientAnalysisSolver,
   type RoutedDeck,
+  routedRequest,
   type VoltageProbePlan,
 } from "../../../src/simulation"
-import { routedRequest } from "../../../src/simulation/channel-transient-analysis"
 import { renderSsnByteLane, SSN_LANE_COUNT } from "../../fixtures/ssn-byte-lane"
 import { matchWaveformSnapshot } from "../../fixtures/waveform-snapshot"
 
@@ -21,6 +22,8 @@ const UNIT_INTERVAL_SECONDS = 1.25e-9
 /** Check the output logic level late in each bit, after the edge settles. */
 const BIT_SAMPLE_FRACTION = 0.8
 const PATTERN = "0101"
+/** Smallest die rail excursion that counts as simultaneous switching noise. */
+const MIN_RAIL_NOISE_VOLTS = 0.1
 
 /** Save the converter's actual pullup and pulldown nodes, inside the driver instance. */
 function withDieRailProbes({
@@ -36,13 +39,10 @@ function withDieRailProbes({
   assert.ok(driverIndex >= 0, "expected a driving IBIS instance")
   const driver = netlist.models[driverIndex]
   const [pin] = driver.metadata.pins
-  const buffer = driver.source
-    .split("\n")
-    .find((line) => line.startsWith("XBUF0 "))
-  assert.ok(buffer, "expected the first buffer in the driver instance")
-  // XBUF0 connects to the die pad, pullup, pulldown and then the other terminals.
-  const [, , pullup, pulldown] = buffer.split(" ")
-  assert.ok(pullup && pulldown)
+  // All eight buffers share one die power and die ground pair.
+  const [pair, ...others] = dieRailPairs(packageRails(driver.metadata))
+  assert.ok(pair !== undefined && others.length === 0)
+  const { power: pullup, ground: pulldown } = pair
   const rails = [
     { name: "Die power", terminal: pullup, port: pin.references.pullup },
     { name: "Die ground", terminal: pulldown, port: pin.references.pulldown },
@@ -69,7 +69,7 @@ function withDieRailProbes({
   }
 }
 
-test("reproduces ideal die rails during simultaneous switching on eight outputs", async () => {
+test("package die rails droop and bounce while eight outputs switch together", async () => {
   const context = {
     runSolver: createNativeSolver(),
     progress: () => undefined,
@@ -110,12 +110,13 @@ test("reproduces ideal die rails during simultaneous switching on eight outputs"
       )
     }
   }
-  // Reproduction of the README limitation "Die POWER/GND references always
-  // connect directly to perfect rails": eight outputs switch together, yet
-  // the die supply and ground never move. A fix that models simultaneous
-  // switching noise flips these two assertions and redraws the snapshot.
-  assert.deepEqual([...new Set(power.voltageLevels)], [POWER_VOLTS])
-  assert.deepEqual([...new Set(ground.voltageLevels)], [GROUND_VOLTS])
+  // The die rails reach the board rails through the package power and ground
+  // balls, so eight outputs switching together pull the die supply down and
+  // lift the die ground.
+  const powerDroopVolts = POWER_VOLTS - Math.min(...power.voltageLevels)
+  const groundBounceVolts = Math.max(...ground.voltageLevels) - GROUND_VOLTS
+  assert.ok(powerDroopVolts > MIN_RAIL_NOISE_VOLTS, `${powerDroopVolts}`)
+  assert.ok(groundBounceVolts > MIN_RAIL_NOISE_VOLTS, `${groundBounceVolts}`)
 
   const traces = [...drivers, power, ground]
   matchWaveformSnapshot({

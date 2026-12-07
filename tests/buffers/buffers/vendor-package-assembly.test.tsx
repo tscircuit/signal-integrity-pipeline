@@ -3,7 +3,11 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { convertIbisModelToSpice, parseIbis } from "@tscircuit/ibis-to-spice"
 import { cloneCircuitJson } from "../../../src/board"
-import { compileBuffers, validateIbisSources } from "../../../src/buffers"
+import {
+  compileBuffers,
+  packageRails,
+  validateIbisSources,
+} from "../../../src/buffers"
 import { rootScope } from "../../../src/kernel"
 import {
   generalDeclarations,
@@ -93,7 +97,7 @@ async function fixture(
   return { bytes, file, declarations }
 }
 
-test("ideal die rails preserve every pin package at the typical corner", async () => {
+test("package die rails preserve every pin package at the typical corner", async () => {
   for (const differential of [false, true]) {
     const { bytes, file, declarations } = await fixture(differential)
     const document = parseIbis(new TextDecoder().decode(bytes))
@@ -136,14 +140,11 @@ test("ideal die rails preserve every pin package at the typical corner", async (
         assert.ok(converted.source.includes(`CPKG${i}b PKGL${i} `))
         const modelName = pin.model.toLowerCase()
         if (modelName === "power" || modelName === "gnd") {
-          const buffer = document.getBuffer(converted.metadata.pins[0].model)
-          let voltage = (buffer.pulldownReference ?? [0, 0, 0])[0]
-          if (modelName === "power") {
-            const range = buffer.pullupReference ?? buffer.voltage
-            assert.ok(range)
-            voltage = range[0]
-          }
-          assert.ok(converted.source.includes(`VDIE${i} DIE${i} 0 ${voltage}`))
+          const rail = packageRails(converted.metadata).railPins.find(
+            ({ subcircuitPort }) => subcircuitPort === terminal,
+          )
+          assert.equal(rail?.dieNode, `PKGL${i}`)
+          assert.ok(!converted.source.includes(`VDIE${i} `))
         }
       }
       // Renaming only package nodes must preserve the converter's rail references and KU/KD.
