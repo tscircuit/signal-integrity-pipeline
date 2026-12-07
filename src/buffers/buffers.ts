@@ -6,7 +6,11 @@ import {
   sha256,
 } from "../kernel"
 import { fail } from "./diagnostics"
-import { withAssumedDieDecoupling } from "./die-rails"
+import {
+  type DieDecoupling,
+  withAssumedDieDecoupling,
+  withExplicitDieDecoupling,
+} from "./die-rails"
 import { loadModelSource } from "./source"
 
 /** SHA-256 hashes are written as 64 hexadecimal digits. */
@@ -115,6 +119,39 @@ export function validateIbisSources({
   return { value: validated, artifacts }
 }
 
+/** Optional package settings derived from the converter's rail topology. */
+export interface BufferPackageOptions {
+  ballCounts?: Record<string, number>
+  die?: DieDecoupling
+}
+
+/** Refine the converter port mapping using the component's package topology. */
+type MapPackagePorts = (input: {
+  input: ModelRunDefinition
+  metadata: converter.IbisConversionMetadata
+}) => ModelRunDefinition
+
+/** Determine how a compiled component's package connects to board power. */
+type ResolveBufferPackage = (
+  result: converter.ConvertedGeneralIbisComponent,
+) => BufferPackageOptions | undefined
+
+/** Convert one component from its validated source bytes. */
+function convertBuffer({
+  source,
+  input,
+}: {
+  source: LoadedModelSource
+  input: ModelRunDefinition
+}): converter.ConvertedGeneralIbisComponent {
+  return converter.convertIbisModelToSpice(
+    source.bytes,
+    input.definition,
+    input.run,
+    { sourceLabel: source.evidence.ibisModelAsset.project_relative_path },
+  )
+}
+
 /**
  * Convert the IBIS components in plan order using their validated source bytes.
  */
@@ -128,10 +165,14 @@ export function compileBuffers<
   validated,
   plans,
   define,
+  mapPackagePorts,
+  resolvePackage,
 }: {
   validated: ValidatedIbisSources
   plans: readonly P[]
   define: (input: { model: M; plan: P }) => ModelRunDefinition
+  mapPackagePorts?: MapPackagePorts
+  resolvePackage?: ResolveBufferPackage
 }): CompiledIbisComponentsByPlan {
   return plans.map((plan) =>
     plan.models.map((model) => {
@@ -140,7 +181,7 @@ export function compileBuffers<
       )
       const definition = define({ model, plan })
       const source = validated.sources[index]
-      const input: ModelRunDefinition = {
+      let input: ModelRunDefinition = {
         ...definition,
         definition: {
           ...definition.definition,
@@ -150,14 +191,28 @@ export function compileBuffers<
           },
         },
       }
-      const result = converter.convertIbisModelToSpice(
-        source.bytes,
-        input.definition,
-        input.run,
-        { sourceLabel: source.evidence.ibisModelAsset.project_relative_path },
-      )
+      let result = convertBuffer({ source, input })
+      const mapped = mapPackagePorts?.({ input, metadata: result.metadata })
+      if (mapped !== undefined && mapped !== input) {
+        input = mapped
+        result = convertBuffer({ source, input })
+      }
+      const settings = resolvePackage?.(result)
+      if (settings?.ballCounts !== undefined) {
+        input = {
+          ...input,
+          definition: {
+            ...input.definition,
+            packageBallCounts: settings.ballCounts,
+          },
+        }
+        result = convertBuffer({ source, input })
+      }
+      if (settings?.die !== undefined)
+        result = withExplicitDieDecoupling({ result, die: settings.die })
+      else result = withAssumedDieDecoupling(result)
       return {
-        ...withAssumedDieDecoupling(result),
+        ...result,
         name: model.ibis_component_name,
         pipelineId: model.pipelineId,
         input,

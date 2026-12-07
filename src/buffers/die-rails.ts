@@ -65,8 +65,10 @@ export function withAssumedDieDecoupling(
   const rails = packageRails(result.metadata)
   const inductiveNodes = new Set(
     rails.railPins
-      .filter(({ packageElements }) =>
-        packageElements.some((name) => name.startsWith("LPKG")),
+      .filter(({ packageElements, physicalBranches }) =>
+        (physicalBranches ?? [{ packageElements }]).some((branch) =>
+          branch.packageElements.some((name) => name.startsWith("LPKG")),
+        ),
       )
       .map(({ dieNode }) => dieNode),
   )
@@ -84,5 +86,32 @@ export function withAssumedDieDecoupling(
     ...result,
     source: withDieRailElements({ source: result.source, elements }),
     warnings: [...result.warnings, DIE_RAIL_CAPACITANCE_WARNING],
+  }
+}
+
+/** Series resistance and capacitance across each die supply and return pair. */
+export interface DieDecoupling {
+  capacitanceF: number
+  resistanceOhm: number
+}
+
+/** Add caller-supplied decoupling in series with its resistance. */
+export function withExplicitDieDecoupling({
+  result,
+  die,
+}: {
+  result: ConvertedGeneralIbisComponent
+  die: DieDecoupling
+}): ConvertedGeneralIbisComponent {
+  const elements = dieRailPairs(packageRails(result.metadata)).flatMap(
+    ({ power, ground }, index) => [
+      `RPDNDIE${index} ${power} PDNDIE${index} ${die.resistanceOhm}`,
+      `CPDNDIE${index} PDNDIE${index} ${ground} ${die.capacitanceF}`,
+    ],
+  )
+  if (elements.length === 0) return result
+  return {
+    ...result,
+    source: withDieRailElements({ source: result.source, elements }),
   }
 }

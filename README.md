@@ -48,12 +48,41 @@ Vendor package R/L/C sits between every mapped pin and its die node, including
 mapped POWER and GND pins. Die power and ground reach the board rails only
 through those package branches, so outputs that switch together pull the die
 supply down and lift the die ground (simultaneous switching noise). IBIS 4.x
-declares no on-die rail capacitance, so a die rail pair fed through package inductance receives an assumed 100 pF
-capacitor (`DIE_RAIL_CAPACITANCE_FARADS`) to stabilize the transient solve. The
+declares no on-die rail capacitance, so a die rail pair fed through package
+inductance receives an assumed 100 pF capacitor (`DIE_RAIL_CAPACITANCE_FARADS`) to stabilize the transient solve. The
 assembly warnings report this model value. Each pad's C_comp remains between
 the pad and its pulldown reference.
 Map at least one POWER and one GND pin per driver, or its die rails follow the
 board rails directly.
+
+The board rails behind those balls are ideal unless you pass `powerDelivery` to
+`RoutedPipelineSolver`. It describes a lumped board power-delivery network
+(PDN) in two maps. `supplies` is keyed by board net name, such as `VDDQ`: the
+regulator's resistance and inductance between the declared supply and a plane
+node, the plane-pair capacitance, and groups of decoupling capacitors with
+their series resistance (ESR) and series inductance (ESL). Every plane and
+decoupling capacitor returns to the negative node of the source that drives
+the net, so a `VDDQ` supply referenced to `VSSQ` returns there. `chips` is
+keyed by component name, such as `U1`: power and ground ball counts, vias per
+ball, spreading inductance per connected rail terminal and optional on-die
+decoupling. Explicit die decoupling replaces any assumed die capacitor and
+preserves the vendor package elements. Physical pins that share a board rail
+and a die rail use one converter port, one board via connection, and one
+current measurement for power ports. The converter retains each pin's package branch and applies the ball count
+per physical pin. For a coupled matrix, one representative ball keeps the vendor
+coupling and the other balls are identical uncoupled copies. The converter
+reduces parallel lossless branches exactly so ngspice can find the starting
+voltages.
+Other parts on a supply net stay on the ideal
+supply node. All component values come from the caller.
+
+`evidence.powerDelivery` records the resolved settings and rail bindings.
+The capture reports `PDN_DIE_POWER_<i>_<k>` and `PDN_DIE_GROUND_<i>_<k>`
+relative to the board supply return, and `PDN_DIE_SUPPLY_<i>_<k>` across
+the local die power and return. `PDN_POWER_CURRENT_<i>_<j>` is the aggregate
+current of one connected power port, positive into the chip. Each rail probe
+publishes its quantity, unit and reference node. The signal waveform and eye
+views use driver and receiver probes.
 
 The TSX examples use the pinned `@tscircuit/core` preview. Place transient
 simulations and eye diagrams directly under the board, including when it
@@ -76,7 +105,7 @@ Hold the other lanes with `pattern="0"` or `"1"`. Omitted seeds are spread by
 channel name, and so are aggressor PRBS seeds, so those lanes switch
 independently; `aggressorPattern="clock"` toggles every aggressor together.
 With package die rails, this pattern shows simultaneous switching noise on
-the die supply as well as crosstalk.
+the die supply as well as crosstalk; `powerDelivery` adds the board's share.
 
 ngspice must already be installed; `createNativeSolver({ tools: { ngspice } })`
 accepts an executable path. No package install or solver download happens during
@@ -164,8 +193,11 @@ flowchart TD
   s1 --> s2["2. Cut the scoped copper into straight sections over their reference planes<br/><small>board</small>"]
   s2 --> s3["3. Calculate each unique cross-section's coupled RLGC matrices<br/><small>rlgc</small>"]
   chips --> s4
-  s1 --> s4["4. Allocate SPICE nodes and compile IBIS models with package-fed die rails into the channel netlist<br/><small>buffers, simulation</small>"]
+  s1 --> s4["4. Allocate SPICE nodes, group package pins that share board and die nodes, and compile IBIS models into the channel netlist<br/><small>buffers, simulation</small>"]
   s2 --> s5["5. Assemble delay-bounded coupled ladders with via and oblique corrections into one deck<br/><small>simulation</small>"]
+  pdn[/"Optional board power-delivery network<br/>(caller-supplied lumped values)"/] -->|"validates input and derived values"| s1
+  pdn -->|"sets ball counts and die capacitance"| s4
+  pdn -->|"adds board PDN behind package rails"| s5
   s3 --> s5
   s4 --> s5
   s5 --> s6["6. Run one transient per channel simulation and admit only complete probe vectors<br/><small>simulation</small>"]
