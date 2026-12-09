@@ -3,6 +3,7 @@ import {
   all_layers,
   type LayerRef,
   type PcbBoard,
+  type PcbComponent,
   type PcbVia,
   type SourceTrace,
 } from "circuit-json"
@@ -197,6 +198,18 @@ function expandedSourceIds({
   return [...extractedSourceIds]
 }
 
+/** Read the owning component's rotation for plated holes without ccw_rotation. */
+function padComponentRotation({
+  pad,
+  componentRotations,
+}: {
+  pad: Pad
+  componentRotations: ReadonlyMap<PcbComponent["pcb_component_id"], number>
+}): number | undefined {
+  if (pad.pcb_component_id === undefined) return undefined
+  return componentRotations.get(pad.pcb_component_id)
+}
+
 /** Select the channel's copper and its nearby copper. */
 export function channelCopperScope(options: CopperScopeOptions): CopperScope {
   return channelCopperScopeWithBounds(options).scope
@@ -234,6 +247,11 @@ export function channelCopperScopeWithBounds({
   const vias = db.pcb_via.list()
   const pours = db.pcb_copper_pour.list()
   const pcbPorts = db.pcb_port.list()
+  const componentRotations = new Map<PcbComponent["pcb_component_id"], number>(
+    db.pcb_component
+      .list()
+      .map((component) => [component.pcb_component_id, component.rotation]),
+  )
   const sourcePortIdByPcbPortId = new Map<PcbPortId, SourcePortId>(
     pcbPorts.map((pcbPort) => [pcbPort.pcb_port_id, pcbPort.source_port_id]),
   )
@@ -281,7 +299,13 @@ export function channelCopperScopeWithBounds({
     const sourcePortId = sourcePortIdByPcbPortId.get(pad.pcb_port_id)
     if (sourcePortId === undefined || !channelSourceIds.has(sourcePortId))
       continue
-    channelBoxes.push(padBox({ pad, boardLayers }))
+    channelBoxes.push(
+      padBox({
+        pad,
+        boardLayers,
+        componentRotation: padComponentRotation({ pad, componentRotations }),
+      }),
+    )
   }
   for (const via of vias) {
     if (
@@ -332,7 +356,14 @@ export function channelCopperScopeWithBounds({
     if (
       sourcePortId === undefined ||
       referenceAndRailSourceIds.has(sourcePortId) ||
-      !isNearby({ candidate: padBox({ pad, boardLayers }), proximity })
+      !isNearby({
+        candidate: padBox({
+          pad,
+          boardLayers,
+          componentRotation: padComponentRotation({ pad, componentRotations }),
+        }),
+        proximity,
+      })
     )
       continue
     nearbySourceIds.push(sourcePortId)
