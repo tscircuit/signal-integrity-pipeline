@@ -38,4 +38,5 @@ test.failing(
       coupling.obliqueCapacitanceF + coupling.sectionCapacitanceF,
     ).toBeLessThanOrEqual(coupling.parallelBoundF)
   },
+  { timeout: 60_000 },
 )

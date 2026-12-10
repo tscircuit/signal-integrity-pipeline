@@ -29,8 +29,8 @@ const PAIR_PITCH_MM = 0.2
 /** Centreline radius of each tuning bend and height of the meander, in millimetres. */
 const BEND_RADIUS_MM = 0.5
 const MEANDER_HEIGHT_MM = 1
-/** Length-tuned routes draw each bend as short straight wires; six degrees gives about 0.05 mm wires. */
-const BEND_STEP_DEGREES = 6
+/** Length-tuned routes draw each bend as short straight wires; 30 per bend gives 0.03 to 0.07 mm wires. */
+const BEND_WIRES = 30
 /** Meander extent, lead ends and pad positions along x, in millimetres. */
 const MEANDER_START_X_MM = -3
 const MEANDER_BENDS = 6
@@ -38,7 +38,12 @@ const LEAD_END_X_MM = 5.5
 const PAD_X_MM = 6.5
 const PAD_Y_MM = 0.5
 
-/** One semicircular tuning bend from `startX`, over the top when `isTop`, as centreline points. */
+/**
+ * One semicircular tuning bend from `startX`, over the top when `isTop`, as
+ * centreline points. The rational circle parametrisation uses only arithmetic,
+ * which rounds the same on every platform, so the snapshot copper is identical
+ * everywhere; `Math.sin` and `Math.cos` may differ in the last bit.
+ */
 function bendPoints({
   startX,
   isTop,
@@ -47,18 +52,20 @@ function bendPoints({
   isTop: boolean
 }): Point[] {
   let centreY = -MEANDER_HEIGHT_MM
-  let direction = 1
+  let side = -1
   if (isTop) {
     centreY = MEANDER_HEIGHT_MM
-    direction = -1
+    side = 1
   }
   const centreX = startX + BEND_RADIUS_MM
   const points: Point[] = []
-  for (let degrees = 0; degrees <= 180; degrees += BEND_STEP_DEGREES) {
-    const radians = Math.PI + (direction * degrees * Math.PI) / 180
+  for (let wire = 0; wire <= BEND_WIRES; wire++) {
+    const t = -1 + (2 * wire) / BEND_WIRES
+    const cosine = (1 - t * t) / (1 + t * t)
+    const sine = (2 * t) / (1 + t * t)
     points.push({
-      x: centreX + BEND_RADIUS_MM * Math.cos(radians),
-      y: centreY + BEND_RADIUS_MM * Math.sin(radians),
+      x: centreX + BEND_RADIUS_MM * sine,
+      y: centreY + side * BEND_RADIUS_MM * cosine,
     })
   }
   return points
@@ -85,8 +92,10 @@ function centrelinePoints(): Point[] {
 
 /** Left-hand unit normal of the wire from `start` to `end`. */
 function unitNormal({ start, end }: { start: Point; end: Point }): Point {
-  const length = Math.hypot(end.x - start.x, end.y - start.y)
-  return { x: -(end.y - start.y) / length, y: (end.x - start.x) / length }
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const length = Math.sqrt(dx * dx + dy * dy)
+  return { x: -dy / length, y: dx / length }
 }
 
 /**
@@ -112,11 +121,9 @@ function legPoints({
       start: points[Math.min(points.length - 2, index)],
       end: points[Math.min(points.length - 1, index + 1)],
     })
-    const mitreLength = Math.hypot(before.x + after.x, before.y + after.y)
-    const mitre = {
-      x: (before.x + after.x) / mitreLength,
-      y: (before.y + after.y) / mitreLength,
-    }
+    const sum = { x: before.x + after.x, y: before.y + after.y }
+    const sumLength = Math.sqrt(sum.x * sum.x + sum.y * sum.y)
+    const mitre = { x: sum.x / sumLength, y: sum.y / sumLength }
     const scale = offsetMm / (mitre.x * before.x + mitre.y * before.y)
     return {
       x: point.x + scale * mitre.x - startPad.x,
