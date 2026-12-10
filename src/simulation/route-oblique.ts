@@ -69,6 +69,116 @@ type ObliqueRouteCorrection = {
   solves: number
 }
 
+/** An unshielded encounter waiting for its share of the two wires' length. */
+interface ObliqueCandidate {
+  recordIndex: number
+  firstWire: TraceWire
+  secondWire: TraceWire
+  angleSine: number
+  distanceMm: number
+  /** The encounter's own length limit: the shorter wire, or the crossing window. */
+  lengthLimitMm: number
+  capacitancePerM: number
+  first: NearestRouteNode
+  second: NearestRouteNode
+}
+
+/** An encounter charged with the surrogate capacitance. */
+type ChargedEncounter = ObliqueEncounter & { capacitanceF: number }
+
+/** The surrogate record of a candidate charged over `lengthMm`. */
+function obliqueRecord({
+  candidate,
+  lengthMm,
+}: {
+  candidate: ObliqueCandidate
+  lengthMm: number
+}): ChargedEncounter {
+  const { firstWire, secondWire, angleSine, distanceMm, first, second } =
+    candidate
+  return {
+    wires: [firstWire.wireIndex, secondWire.wireIndex],
+    policy: "local parallel electrostatic surrogate; magnetic term omitted",
+    angleSine,
+    distanceMm,
+    lengthMm,
+    capacitanceF: (candidate.capacitancePerM * lengthMm) / MM_PER_METRE,
+    nodePlacementErrorMm: [first.errorMm, second.errorMm],
+  }
+}
+
+/** Length each wire already faces each other trace, in millimetres, indexed by wire index. */
+type FacedLengths = Partial<Record<TraceWire["sourceTraceId"], number>>[]
+
+/** Length each wire faces each other trace inside its solved coupled sections. */
+function sectionFacedLengths({
+  geometry,
+  extracted,
+}: {
+  geometry: Copper
+  extracted: Rlgc
+}): FacedLengths {
+  const faced: FacedLengths = geometry.wires.map(() => ({}))
+  for (const section of extracted.solvedWireSections) {
+    const lengthMm = section.endMm - section.startMm
+    const traces = new Set(section.wires.map((wire) => wire.sourceTraceId))
+    for (const wire of section.wires) {
+      for (const sourceTraceId of traces) {
+        if (sourceTraceId === wire.sourceTraceId) continue
+        const before = faced[wire.wireIndex][sourceTraceId] ?? 0
+        faced[wire.wireIndex][sourceTraceId] = before + lengthMm
+      }
+    }
+  }
+  return faced
+}
+
+/**
+ * Give each encounter, nearest first, the length both wires still have free
+ * to face the other trace. A wire faces another trace over at most its own
+ * length, so finely segmented arcs cannot multiply the coupling.
+ */
+function allotObliqueLengths({
+  geometry,
+  extracted,
+  candidates,
+}: {
+  geometry: Copper
+  extracted: Rlgc
+  candidates: readonly ObliqueCandidate[]
+}): number[] {
+  const faced = sectionFacedLengths({ geometry, extracted })
+  const nearestFirst = [...candidates.keys()].sort(
+    (a, b) => candidates[a].distanceMm - candidates[b].distanceMm,
+  )
+  const lengthsMm = candidates.map(() => 0)
+  for (const index of nearestFirst) {
+    const { firstWire, secondWire, lengthLimitMm } = candidates[index]
+    const firstFacedMm =
+      faced[firstWire.wireIndex][secondWire.sourceTraceId] ?? 0
+    const secondFacedMm =
+      faced[secondWire.wireIndex][firstWire.sourceTraceId] ?? 0
+    const lengthMm = Math.max(
+      0,
+      Math.min(
+        lengthLimitMm,
+        firstWire.longitudinalMaxMm -
+          firstWire.longitudinalMinMm -
+          firstFacedMm,
+        secondWire.longitudinalMaxMm -
+          secondWire.longitudinalMinMm -
+          secondFacedMm,
+      ),
+    )
+    lengthsMm[index] = lengthMm
+    faced[firstWire.wireIndex][secondWire.sourceTraceId] =
+      firstFacedMm + lengthMm
+    faced[secondWire.wireIndex][firstWire.sourceTraceId] =
+      secondFacedMm + lengthMm
+  }
+  return lengthsMm
+}
+
 /** Bounded weak-coupling electrostatic correction for oblique encounters; no silent angular rejection. */
 export function routeOblique({
   geometry,
@@ -85,8 +195,8 @@ export function routeOblique({
   materials: Dielectric
   panels?: number
 }): ObliqueRouteCorrection {
-  const lines: string[] = []
   const records: ObliqueEncounter[] = []
+  const candidates: ObliqueCandidate[] = []
   const cache = new Map<CrossSectionKey, number>()
   let solveMilliseconds = 0
   const selected = new Set(scope.channelPcbTraceIds)
@@ -215,7 +325,7 @@ export function routeOblique({
           Math.abs(ref.surfaceZMm - layerHeight),
         ),
       )
-      const lengthMm = Math.min(
+      const lengthLimitMm = Math.min(
         a.longitudinalMaxMm - a.longitudinalMinMm,
         b.longitudinalMaxMm - b.longitudinalMinMm,
         (2 * referenceGap) / sine,
@@ -230,25 +340,33 @@ export function routeOblique({
         point: near.secondPoint,
         wireNodes: ladder.wireNodes,
       })
-      const capacitanceF = (capacitancePerM * lengthMm) / MM_PER_METRE
-      if (
-        first.node !== second.node &&
-        capacitanceF > MIN_OBLIQUE_CAPACITANCE
-      ) {
-        lines.push(
-          `COB${records.length} ${first.node} ${second.node} ${capacitanceF}`,
-        )
-      }
-      records.push({
-        wires: [a.wireIndex, b.wireIndex],
-        policy: "local parallel electrostatic surrogate; magnetic term omitted",
+      const candidate: ObliqueCandidate = {
+        recordIndex: records.length,
+        firstWire: a,
+        secondWire: b,
         angleSine: sine,
         distanceMm: near.distanceMm,
-        lengthMm,
-        capacitanceF,
-        nodePlacementErrorMm: [first.errorMm, second.errorMm],
-      })
+        lengthLimitMm,
+        capacitancePerM,
+        first,
+        second,
+      }
+      candidates.push(candidate)
+      // Placeholder until the candidate's length is allotted below.
+      records.push(obliqueRecord({ candidate, lengthMm: 0 }))
     }
+  }
+  const lengthsMm = allotObliqueLengths({ geometry, extracted, candidates })
+  const lines: string[] = []
+  for (const [index, candidate] of candidates.entries()) {
+    const record = obliqueRecord({ candidate, lengthMm: lengthsMm[index] })
+    records[candidate.recordIndex] = record
+    const { first, second } = candidate
+    if (first.node === second.node) continue
+    if (record.capacitanceF <= MIN_OBLIQUE_CAPACITANCE) continue
+    lines.push(
+      `COB${candidate.recordIndex} ${first.node} ${second.node} ${record.capacitanceF}`,
+    )
   }
   return {
     lines,
