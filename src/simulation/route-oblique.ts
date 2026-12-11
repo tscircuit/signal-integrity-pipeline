@@ -1,10 +1,11 @@
 import { Box } from "@flatten-js/core"
-import type { TraceWire } from "../board"
 import type { Copper, Dielectric, Rlgc, Scope } from "../model"
 import { buildCrossSection, calculateCapacitanceMatrix } from "../rlgc"
+import { allotObliqueLengths } from "./allot-oblique-lengths"
 import { nearestRouteNode } from "./nearest-route-node"
+import { obliqueRecord } from "./oblique-record"
 import type { RouteLadder } from "./route-ladder"
-import type { NearestRouteNode } from "./route-oblique-shared"
+import type { ObliqueCandidate, ObliqueEncounter } from "./route-oblique-shared"
 import { findClosestWirePoints } from "./wire-proximity"
 
 /** Serialized cross-section geometry used to reuse capacitance solves. */
@@ -25,26 +26,11 @@ const MIN_OBLIQUE_CAPACITANCE = 1e-23
 /** Micrometres per millimetre, used to round gaps outward. */
 const MICROMETRES_PER_MM = 1000
 
-/** Millimetres in a metre, for converting the integration length. */
-const MM_PER_METRE = 1000
-
 /** Panel count used when the route does not specify a field resolution. */
 const DEFAULT_OBLIQUE_PANELS = 12
 
 /** The approximation estimates coupling on the same or adjacent copper layers only. */
 const MAX_OBLIQUE_LAYER_DISTANCE = 1
-
-/** Report one pair of wires considered by the oblique approximation. */
-interface ObliqueEncounter {
-  wires: [TraceWire["wireIndex"], TraceWire["wireIndex"]]
-  policy: string
-  distanceMm: number
-  references?: Rlgc["solvedWireSections"][number]["references"]
-  angleSine?: number
-  lengthMm?: number
-  capacitanceF?: number
-  nodePlacementErrorMm?: [first: number, second: number]
-}
 
 /** SPICE lines, encounter records and solve statistics for oblique route coupling. */
 type ObliqueRouteCorrection = {
@@ -52,116 +38,6 @@ type ObliqueRouteCorrection = {
   records: ObliqueEncounter[]
   solveMilliseconds: number
   solves: number
-}
-
-/** An unshielded encounter waiting for its share of the two wires' length. */
-interface ObliqueCandidate {
-  recordIndex: number
-  firstWire: TraceWire
-  secondWire: TraceWire
-  angleSine: number
-  distanceMm: number
-  /** The encounter's own length limit: the shorter wire, or the crossing window. */
-  lengthLimitMm: number
-  capacitancePerM: number
-  first: NearestRouteNode
-  second: NearestRouteNode
-}
-
-/** An encounter charged with the surrogate capacitance. */
-type ChargedEncounter = ObliqueEncounter & { capacitanceF: number }
-
-/** The surrogate record of a candidate charged over `lengthMm`. */
-function obliqueRecord({
-  candidate,
-  lengthMm,
-}: {
-  candidate: ObliqueCandidate
-  lengthMm: number
-}): ChargedEncounter {
-  const { firstWire, secondWire, angleSine, distanceMm, first, second } =
-    candidate
-  return {
-    wires: [firstWire.wireIndex, secondWire.wireIndex],
-    policy: "local parallel electrostatic surrogate; magnetic term omitted",
-    angleSine,
-    distanceMm,
-    lengthMm,
-    capacitanceF: (candidate.capacitancePerM * lengthMm) / MM_PER_METRE,
-    nodePlacementErrorMm: [first.errorMm, second.errorMm],
-  }
-}
-
-/** Length each wire already faces each other trace, in millimetres, indexed by wire index. */
-type FacedLengths = Partial<Record<TraceWire["sourceTraceId"], number>>[]
-
-/** Length each wire faces each other trace inside its solved coupled sections. */
-function sectionFacedLengths({
-  geometry,
-  extracted,
-}: {
-  geometry: Copper
-  extracted: Rlgc
-}): FacedLengths {
-  const faced: FacedLengths = geometry.wires.map(() => ({}))
-  for (const section of extracted.solvedWireSections) {
-    const lengthMm = section.endMm - section.startMm
-    const traces = new Set(section.wires.map((wire) => wire.sourceTraceId))
-    for (const wire of section.wires) {
-      for (const sourceTraceId of traces) {
-        if (sourceTraceId === wire.sourceTraceId) continue
-        const before = faced[wire.wireIndex][sourceTraceId] ?? 0
-        faced[wire.wireIndex][sourceTraceId] = before + lengthMm
-      }
-    }
-  }
-  return faced
-}
-
-/**
- * Give each encounter, nearest first, the length both wires still have free
- * to face the other trace. A wire faces another trace over at most its own
- * length, so finely segmented arcs cannot multiply the coupling.
- */
-function allotObliqueLengths({
-  geometry,
-  extracted,
-  candidates,
-}: {
-  geometry: Copper
-  extracted: Rlgc
-  candidates: readonly ObliqueCandidate[]
-}): number[] {
-  const faced = sectionFacedLengths({ geometry, extracted })
-  const nearestFirst = [...candidates.keys()].sort(
-    (a, b) => candidates[a].distanceMm - candidates[b].distanceMm,
-  )
-  const lengthsMm = candidates.map(() => 0)
-  for (const index of nearestFirst) {
-    const { firstWire, secondWire, lengthLimitMm } = candidates[index]
-    const firstFacedMm =
-      faced[firstWire.wireIndex][secondWire.sourceTraceId] ?? 0
-    const secondFacedMm =
-      faced[secondWire.wireIndex][firstWire.sourceTraceId] ?? 0
-    const lengthMm = Math.max(
-      0,
-      Math.min(
-        lengthLimitMm,
-        firstWire.longitudinalMaxMm -
-          firstWire.longitudinalMinMm -
-          firstFacedMm,
-        secondWire.longitudinalMaxMm -
-          secondWire.longitudinalMinMm -
-          secondFacedMm,
-      ),
-    )
-    lengthsMm[index] = lengthMm
-    faced[firstWire.wireIndex][secondWire.sourceTraceId] =
-      firstFacedMm + lengthMm
-    faced[secondWire.wireIndex][firstWire.sourceTraceId] =
-      secondFacedMm + lengthMm
-  }
-  return lengthsMm
 }
 
 /** Bounded weak-coupling electrostatic correction for oblique encounters; no silent angular rejection. */
