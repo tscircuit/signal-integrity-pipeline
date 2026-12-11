@@ -1,50 +1,7 @@
 import type { Dielectric, Stackup } from "../model"
+import { buildLaminateLayer } from "./build-laminate-layer"
 import type { CrossSectionDielectricLayer } from "./cross-section"
-import { fail } from "./diagnostics"
-
-type LaminateLayer = Stackup["dielectrics"][number]
-
-/** Use the adjacent laminate whose center is closer to the interior copper slot. */
-function findNearestLaminate({
-  lowerLaminate,
-  upperLaminate,
-  centerMm,
-}: {
-  lowerLaminate: LaminateLayer
-  upperLaminate: LaminateLayer
-  centerMm: number
-}): LaminateLayer {
-  const lowerCenterMm = (lowerLaminate.zMinMm + lowerLaminate.zMaxMm) / 2
-  const upperCenterMm = (upperLaminate.zMinMm + upperLaminate.zMaxMm) / 2
-  if (centerMm - lowerCenterMm <= upperCenterMm - centerMm) return lowerLaminate
-  return upperLaminate
-}
-
-/** Convert one stackup interval to the planar laminate model. */
-function buildLaminateLayer({
-  laminate,
-  zMinMm,
-  zMaxMm,
-  lossTangent,
-}: {
-  laminate: LaminateLayer
-  zMinMm: number
-  zMaxMm: number
-  lossTangent: number
-}): CrossSectionDielectricLayer {
-  const { relativePermittivity } = laminate
-  if (relativePermittivity === undefined)
-    fail({
-      code: "cross_section_geometry",
-      text: `Laminate at z=${laminate.zMinMm} mm needs declared relative permittivity`,
-    })
-  return {
-    zMm: zMinMm,
-    thicknessMm: zMaxMm - zMinMm,
-    relativePermittivity,
-    lossTangent,
-  }
-}
+import { findNearestLaminate } from "./find-nearest-laminate"
 
 /** Fill interior copper slots with adjacent laminate and model both outer faces with soldermask. */
 export function buildDielectricLayers({

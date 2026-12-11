@@ -1,3 +1,4 @@
+/// <reference path="./stdlib-math.d.ts" />
 import atan from "@stdlib/math/base/special/atan/lib/index.js"
 import log from "@stdlib/math/base/special/ln/lib/index.js"
 import { hypotenuse } from "../kernel"

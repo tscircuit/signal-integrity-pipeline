@@ -1,181 +1,18 @@
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
-import type { GraphicsObject, Line, Text, Viewbox } from "graphics-debug"
+import type { GraphicsObject } from "graphics-debug"
 import type { Copper } from "../model"
 import { drawJoin } from "./copper/draw-join"
-import { getWirePoint } from "./copper/get-wire-point"
 import { toBoardPoint } from "./copper/to-board-point"
-import { drawSectionLabel } from "./copper-geometry-label"
 import { drawContacts } from "./copper-geometry-marks"
-import type {
-  ReferencePour,
-  TraceWire,
-  WireSection,
-} from "./copper-geometry-types"
+import { drawBoard } from "./draw-board"
+import { drawOriginalWires } from "./draw-original-wires"
+import { drawSection } from "./draw-section"
 import { drawPlanPolygon } from "./plan/draw-plan-polygon"
 import { getBoardBounds } from "./plan/get-board-bounds"
-import { getBoxPoints } from "./plan/get-box-points"
-import { getTraceColor, planColors, planPourFills } from "./plan-visual-types"
+import { planColors, planPourFills } from "./plan-visual-types"
 
 /** Fit annotation and marker sizes to the physical board width. */
 const BOARD_UNITS = 80
-/** Boundary and reference annotation for one section interval. */
-interface SectionMarks {
-  lines: Line[]
-  text?: Text
-}
-
-/** Ticks stay outside the copper so ideal joins remain visible inside it. */
-function drawSectionBoundary({
-  wire,
-  positionMm,
-  unitMm,
-}: {
-  wire: TraceWire
-  positionMm: number
-  unitMm: number
-}): Line[] {
-  const [centerX, centerY] = getWirePoint({ wire, positionMm })
-  const [x, y] = wire.direction
-  const innerMm = wire.widthMm / 2 + unitMm * 0.08
-  const outerMm = innerMm + unitMm * 0.5
-  return [-1, 1].map((side) => ({
-    points: [innerMm, outerMm].map((distanceMm) => ({
-      x: centerX - y * side * distanceMm,
-      y: centerY + x * side * distanceMm,
-    })),
-    strokeWidth: unitMm * 0.18,
-    strokeColor: planColors.ink,
-  }))
-}
-
-/** Draw one section with the layer and net of its reference. */
-function drawSection({
-  section,
-  pours,
-  index,
-  db,
-  unitMm,
-}: {
-  section: WireSection
-  pours: readonly ReferencePour[]
-  index: number
-  db: CircuitJsonUtilObjects
-  unitMm: number
-}): SectionMarks {
-  const { startMm, endMm, wires, references } = section
-  const color = getTraceColor(index)
-  const label = references
-    .map(({ layer, sourceNetId, lateralGapMm }) => {
-      const name = db.source_net.get(sourceNetId)?.name || sourceNetId
-      if (lateralGapMm === undefined) return `${name} (${layer})`
-      return `${name} edge (${layer})`
-    })
-    .join(" / ")
-  const lines = wires.flatMap((wire): Line[] => [
-    {
-      points: [startMm, endMm].map((positionMm) =>
-        toBoardPoint(getWirePoint({ wire, positionMm })),
-      ),
-      strokeWidth: wire.widthMm,
-      strokeColor: color,
-      label: `${wire.layer} wire · ${label}`,
-    },
-    ...[startMm, endMm].flatMap((positionMm) =>
-      drawSectionBoundary({ wire, positionMm, unitMm }),
-    ),
-  ])
-  return {
-    lines,
-    text: drawSectionLabel({ section, pours, label, color, unitMm }),
-  }
-}
-
-/** Draw the original trace as a light outline behind the modeled wire. */
-function drawOriginalWires({
-  db,
-  pcbTraceIds,
-  unitMm,
-}: {
-  db: CircuitJsonUtilObjects
-  pcbTraceIds: ReadonlySet<TraceWire["pcbTraceId"]>
-  unitMm: number
-}): Line[] {
-  return db.pcb_trace.list().flatMap(({ pcb_trace_id, route }): Line[] => {
-    if (!pcbTraceIds.has(pcb_trace_id)) return []
-    return route.flatMap((end, index): Line[] => {
-      if (index === 0) return []
-      const start = route[index - 1]
-      if (
-        start.route_type === "through_pad" ||
-        end.route_type === "through_pad"
-      )
-        return []
-      if (start.x === end.x && start.y === end.y) return []
-      let widthMm = unitMm
-      if (start.route_type === "wire") widthMm = start.width
-      else if (end.route_type === "wire") widthMm = end.width
-      return [
-        {
-          points: [start, end].map(({ x, y }) => ({ x, y })),
-          strokeColor: planColors.excluded,
-          strokeWidth: widthMm + unitMm * 0.65,
-        },
-      ]
-    })
-  })
-}
-
-/** Draw the board title, caption and outline before adding copper. */
-function drawBoard({
-  db,
-  board,
-  unitMm,
-  error,
-}: {
-  db: CircuitJsonUtilObjects
-  board: Viewbox
-  unitMm: number
-  error?: string
-}): GraphicsObject {
-  let outline = getBoxPoints(board)
-  const boardOutline = db.pcb_board.getWhere({})?.outline
-  if (boardOutline?.length) outline = boardOutline
-  const title = "Copper geometry extraction"
-  let statusColor: string = planColors.quiet
-  if (error) statusColor = planColors.failure
-  return {
-    title,
-    coordinateSystem: "cartesian",
-    polygons: [
-      {
-        points: outline,
-        stroke: planColors.excluded,
-        strokeWidth: unitMm * 0.2,
-        fill: "none",
-      },
-    ],
-    texts: [
-      {
-        x: board.minX,
-        y: board.maxY + unitMm * 3.9,
-        anchorSide: "bottom_left",
-        text: title,
-        fontSize: unitMm * 2.7,
-        color: planColors.ink,
-      },
-      {
-        x: board.minX,
-        y: board.maxY + unitMm * 1.7,
-        anchorSide: "bottom_left",
-        text:
-          error ||
-          "Ticks mark section boundaries. Circles mark pad contacts and vias. Dashes mark ideal joins.",
-        fontSize: unitMm * 1.45,
-        color: statusColor,
-      },
-    ],
-  }
-}
 
 /** Draw physical reference copper, section boundaries, contacts, vias and joins. */
 export function drawCopperGeometry({

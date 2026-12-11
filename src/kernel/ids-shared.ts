@@ -1,0 +1,4 @@
+const ID_CHARACTERS =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"
+
+export { ID_CHARACTERS }

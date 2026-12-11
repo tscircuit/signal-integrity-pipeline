@@ -1,8 +1,6 @@
+import { isLineBreak } from "./is-line-break"
 import { skipWhitespace } from "./netlist/skip-whitespace"
 import { subcircuitNameRange } from "./netlist/subcircuit-name-range"
-
-/** JavaScript line feed, carriage return, line separator and paragraph separator. */
-const LINE_TERMINATORS = ["\n", "\r", "\u2028", "\u2029"]
 
 /** A SPICE subcircuit name and its unparsed terminal field. */
 type SpiceSubcircuitHeader = [name: string, terminals: string]
@@ -32,9 +30,4 @@ export function spiceSubcircuitHeader(
     ]
   }
   return null
-}
-
-/** Recognize all JavaScript line terminators. */
-function isLineBreak(character: string): boolean {
-  return LINE_TERMINATORS.includes(character)
 }

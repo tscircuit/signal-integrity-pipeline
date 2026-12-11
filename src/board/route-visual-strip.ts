@@ -1,28 +1,13 @@
 import type { Viewbox } from "graphics-debug"
 import type { RouteDrawing } from "./route-primitives/route-drawing"
 import { routeText } from "./route-primitives/route-text"
+import { routeStripX } from "./route-strip-x"
 import { routeTones } from "./route-visual"
 import { type RouteBuffer, routeBuffers } from "./route-visual/route-buffers"
 import { routePane } from "./route-visual/route-pane"
 import type { RouteStripRow } from "./route-visual/route-strip-row"
 import { withRouteDrawing } from "./route-visual/with-route-drawing"
 import { routeCanvas } from "./route-visual-primitives"
-
-/** Convert position along a net to its x coordinate in the pane. */
-function routeStripX({
-  position,
-  scale,
-}: {
-  position: number
-  scale: {
-    left: number
-    right: number
-    longest: number
-  }
-}): number {
-  const { left, right, longest } = scale
-  return left + (position / longest) * (right - left)
-}
 
 /**
  * Every net unrolled into a to-scale bar in the pane, with a quiet name and the longest length; buffer glyphs

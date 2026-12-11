@@ -1,4 +1,3 @@
-/* eslint-disable local/max-file-lines -- Stage drawings use the same intermediate state as network compilation. */
 import { cju } from "@tscircuit/circuit-json-util"
 import { BaseSolver } from "@tscircuit/solver-utils"
 import type { GraphicsObject } from "graphics-debug"
@@ -8,7 +7,6 @@ import {
   findPadContactWire,
   getSourcePortConnectivityMapFromCircuitJson,
   getWirePoint,
-  type Point,
   type RouteStripRow,
   routeBoardDrawing,
   routeDisplayItems,
@@ -19,7 +17,6 @@ import {
   routeUnrolled,
   routeVia,
   routeView,
-  type SourcePortId,
   sourceNetMembers,
   type TraceWire,
   withRouteDrawing,
@@ -27,31 +24,40 @@ import {
 import { type Artifact, rootScope, sha256, snapshot } from "../kernel"
 import type { Deck, Experiment } from "../model"
 import { branchSaves } from "./branch-saves"
+import { createRouteEndpoint } from "./create-route-endpoint"
 import { lowestStimulusFrequencyHz } from "./lowest-stimulus-frequency-hz"
 import { namespaceSpice } from "./netlist/namespace-spice"
 import { spiceWords } from "./netlist/spice-words"
+import { offsetPoint } from "./offset-point"
 import { type RouteContactKey, routeContactKey } from "./route-contact-key"
 import type { RouteLadder } from "./route-ladder"
 import { routeLadderSteps } from "./route-ladder-steps"
 import { routeOblique } from "./route-oblique"
 import { routeTransitions } from "./route-transitions"
 import { routedControl } from "./routed-control"
+import { routedNode } from "./routed-node"
 import { routedRequest } from "./routed-request"
 import { spiceSubcircuitHeader } from "./spice-header"
 import { findClosestWirePoints } from "./wire-proximity"
 
 /** Small series resistance joins aliases without creating an ideal-voltage loop (ohms). */
 const JOIN_RESISTANCE = "1e-6"
+
 /** Weak DC anchor for otherwise floating neighbouring copper (ohms). */
 const BIAS_RESISTANCE = "1e9"
+
 /** Default SPICE current convergence tolerance (amperes). */
 const DEFAULT_CURRENT_TOLERANCE = 1e-9
+
 /** Relative convergence tolerance for transient voltages and currents. */
 const RELATIVE_TOLERANCE = "1e-4"
+
 /** Absolute voltage convergence tolerance in volts. */
 const VOLTAGE_TOLERANCE = "1e-6"
+
 /** Restrict Gear integration to second order. */
 const GEAR_MAX_ORDER = 2
+
 /** Relative pivot threshold used by ngspice during sparse elimination. */
 const PIVOT_TOLERANCE = "0.1"
 
@@ -710,59 +716,8 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
   }
 }
 
-/** Every physical port was allocated by the channel netlist. */
-function routedNode({
-  nodeMap,
-  id,
-}: {
-  nodeMap: NonNullable<Experiment["netlist"]>["nodeMap"]
-  id: SourcePortId
-}): string {
-  const node = nodeMap[id]
-  if (node === undefined)
-    throw new Error(`Unknown routed electrical port ${id}`)
-  return node
-}
-
 /** Resolves a physical point on a routed wire to its electrical node. */
 export type RouteEndpoint = (input: {
   wire: TraceWire
   point: Readonly<CopperPoint>
 }) => string
-
-/** Rail wires are explicit ideal AC electrodes; all other route junctions share physical coordinates. */
-function createRouteEndpoint({
-  scope,
-  known,
-}: {
-  scope: Experiment["scope"]
-  known: ReadonlyMap<RouteContactKey, string>
-}): RouteEndpoint {
-  const nodes = new Map(known)
-  return ({ wire, point }) => {
-    if (scope.nearbyRailPcbTraceIds.includes(wire.pcbTraceId)) return "0"
-    const id = routeContactKey({ layer: wire.layer, point })
-    const existing = nodes.get(id)
-    if (existing) return existing
-    const node = `route${nodes.size}`
-    nodes.set(id, node)
-    return node
-  }
-}
-
-/** Project a position along a wire at a different transverse offset. */
-function offsetPoint({
-  wire,
-  position,
-  transverse,
-}: {
-  wire: TraceWire
-  position: number
-  transverse: number
-}): Point {
-  const [x, y] = getWirePoint({
-    wire: { ...wire, lateralOffsetMm: transverse },
-    positionMm: position,
-  })
-  return { x, y }
-}

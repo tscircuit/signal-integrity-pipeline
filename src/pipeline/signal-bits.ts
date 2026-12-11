@@ -1,5 +1,6 @@
 import type { DriverPattern } from "../board"
 import { Diagnostic } from "../kernel"
+import { isBitPattern } from "./is-bit-pattern"
 import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
 import { prbsPatterns } from "./timing"
 
@@ -8,15 +9,6 @@ const INTERVAL_ROUNDING_ULPS = 8
 
 /** The bit-string boundary must fit in one string in the supported Node runtime. */
 const MAX_PATTERN_BITS = 2 ** 29 - 24
-
-/** Check for a nonempty string of literal binary digits. */
-function isBitPattern(pattern: string): boolean {
-  if (pattern.length === 0) return false
-  for (const bit of pattern) {
-    if (bit !== "0" && bit !== "1") return false
-  }
-  return true
-}
 
 /** Generate only the part of the seeded PRBS needed for the requested recording. */
 export function signalBits({

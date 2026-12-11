@@ -1,20 +1,8 @@
 import { cju, getPourPolygon } from "@tscircuit/circuit-json-util"
-import {
-  all_layers,
-  type LayerRef,
-  type PcbBoard,
-  type PcbVia,
-  type SourceTrace,
-} from "circuit-json"
+import type { SourceTrace } from "circuit-json"
 import type { Scope } from "../../model"
-import type { ConnectivityMap } from "../connectivity"
-import { getTraceMembers } from "../connectivity/get-trace-members"
-import {
-  type PassiveBridge,
-  passiveBridges,
-} from "../connectivity/passive-bridges"
+import { passiveBridges } from "../connectivity/passive-bridges"
 import type { SourceConnectionGroup } from "../connectivity/source-connection-group"
-import { sourceNetMembers } from "../connectivity/source-net-members"
 import { fail } from "../diagnostics"
 import type {
   PcbPortId,
@@ -26,26 +14,16 @@ import type {
 } from "../ids"
 import type { CircuitJson } from "../schema"
 import { type CopperBox, copperBox } from "./copper-box"
+import { copperLayers } from "./copper-layers"
 import type { CopperScopeOptions } from "./copper-scope-options"
+import { expandedSourceIds } from "./expanded-source-ids"
+import { isNearby } from "./is-nearby"
 import { type Pad, padBox } from "./pad-box"
 import { getChannelCopperBounds } from "./scope-bounds"
 import { traceBoxes } from "./trace-boxes"
+import { traceMembers } from "./trace-members"
 import { viaBox } from "./via-box"
-
-/** Nearby copper can be one layer above or below the channel copper. */
-const ADJACENT_LAYER_OFFSET = 1
-
-/** Ports and nets associated with PCB traces and their routed vias. */
-interface CopperAssociations {
-  sources: Map<SourceTraceId, SourceTrace>
-  traceSources: Map<PcbTraceId, SourceTraceId | undefined>
-}
-
-/** Bounds of the channel copper and the maximum nearby XY gap. */
-interface CopperProximity {
-  channelBoxes: CopperBox[]
-  nearbyGapMm: number
-}
+import { viaMembers } from "./via-members"
 
 /** Scope result and the channel's occupied bounds used by its proximity screen. */
 interface CopperScopeWithBounds {
@@ -57,110 +35,6 @@ interface CopperScopeWithBounds {
 interface ScopedPour {
   net: SourceNetId
   box: CopperBox
-}
-
-/** Ports and nets associated with routing stay independent of spatial proximity. */
-function traceMembers({
-  id,
-  sources,
-}: {
-  id: SourceTraceId | undefined
-  sources: Map<SourceTraceId, SourceTrace>
-}): SourceConnectionGroup {
-  if (!id) return []
-  const trace = sources.get(id)
-  if (!trace) return []
-  return getTraceMembers(trace)
-}
-
-/** Copper layer names in top-to-bottom order. */
-function copperLayers(board: PcbBoard): LayerRef[] {
-  const boardLayers = all_layers.slice(0, board.num_layers)
-  boardLayers.push(...boardLayers.splice(1, 1))
-  return boardLayers
-}
-
-/** Native route vias can inherit their electrical association from the PCB trace. */
-function viaMembers({
-  via,
-  associations,
-}: {
-  via: PcbVia
-  associations: CopperAssociations
-}): SourceConnectionGroup {
-  const { sources, traceSources } = associations
-  let sourceTraceId = via.source_trace_id
-  if (sourceTraceId === undefined && via.pcb_trace_id !== undefined)
-    sourceTraceId = traceSources.get(via.pcb_trace_id)
-  const ids = traceMembers({ id: sourceTraceId, sources })
-  if (via.source_net_id) ids.push(via.source_net_id)
-  return ids
-}
-
-/** Euclidean distance between bounding boxes is a lower bound on copper distance. */
-function isNearby({
-  candidate,
-  proximity,
-}: {
-  candidate: CopperBox
-  proximity: CopperProximity
-}): boolean {
-  const { channelBoxes, nearbyGapMm } = proximity
-  return channelBoxes.some((channelBox) => {
-    const adjacentLayers =
-      candidate.firstLayer <= channelBox.lastLayer + ADJACENT_LAYER_OFFSET &&
-      channelBox.firstLayer <= candidate.lastLayer + ADJACENT_LAYER_OFFSET
-    if (!adjacentLayers) return false
-
-    const xGap = Math.max(
-      0,
-      channelBox.xy.xmin - candidate.xy.xmax,
-      candidate.xy.xmin - channelBox.xy.xmax,
-    )
-    const yGap = Math.max(
-      0,
-      channelBox.xy.ymin - candidate.xy.ymax,
-      candidate.xy.ymin - channelBox.xy.ymax,
-    )
-    return Math.hypot(xGap, yGap) <= nearbyGapMm
-  })
-}
-
-/** Expand nearby nets in discovery order and include nets reached through passive bridges. */
-function expandedSourceIds({
-  nearbySourceIds,
-  channelSourceIds,
-  connectivity,
-  bridges,
-}: {
-  nearbySourceIds: SourceConnectionGroup
-  channelSourceIds: ReadonlySet<SourcePortId | SourceNetId>
-  connectivity: ConnectivityMap
-  bridges: PassiveBridge[]
-}): SourceConnectionGroup {
-  const extractedSourceIds = new Set(channelSourceIds)
-  for (const id of nearbySourceIds) {
-    if (extractedSourceIds.has(id)) continue
-    for (const connected of sourceNetMembers({ connectivity, memberId: id }))
-      extractedSourceIds.add(connected)
-  }
-  let changed = true
-  while (changed) {
-    changed = false
-    for (const pins of bridges) {
-      if (!pins.some((pin) => extractedSourceIds.has(pin))) continue
-      for (const pin of pins) {
-        if (extractedSourceIds.has(pin)) continue
-        for (const connected of sourceNetMembers({
-          connectivity,
-          memberId: pin,
-        }))
-          extractedSourceIds.add(connected)
-        changed = true
-      }
-    }
-  }
-  return [...extractedSourceIds]
 }
 
 /**

@@ -1,109 +1,13 @@
 import { BaseSolver } from "@tscircuit/solver-utils"
 import type { GraphicsObject } from "graphics-debug"
 import { renderPlanDrawing } from "../board"
-import { hashIbisSource } from "../buffers"
-import { type Artifact, Diagnostic, rootScope, snapshot } from "../kernel"
+import { type Artifact, Diagnostic } from "../kernel"
 import type { Board, Experiment } from "../model"
-
+import { buildExperiment } from "./build-experiment"
+import { experimentManifest } from "./experiment-manifest"
 import { captureBoard } from "./plan/capture-board"
-import {
-  type ValidatedBoard,
-  type ValidatedChannelSimulation,
-  validatePlanningBoard,
-} from "./plan/input"
+import { type ValidatedBoard, validatePlanningBoard } from "./plan/input"
 import { buildPlanVisualScene, type FailedPlanAttempt } from "./plan/visual"
-import { resolveReceiverTracePaths } from "./resolve-receiver-paths"
-import { compareNames } from "./signal-names"
-import { prepareChannelSimulation } from "./signals"
-
-/** Planning starts with the base route mesh resolution. */
-const BASE_REFINEMENT = 1
-
-/** Lower a validated declaration into one routed experiment. */
-function buildExperiment({
-  input,
-  nearbyGapMm,
-  validatedChannelSimulation,
-}: {
-  input: Board
-  nearbyGapMm: number
-  validatedChannelSimulation: ValidatedChannelSimulation
-}): Experiment {
-  const { channelSimulation, simulationPcbTransientChannelSimulationId } =
-    validatedChannelSimulation
-  const prepared = prepareChannelSimulation({
-    boardCircuitJson: input.circuitJson,
-    sources: input.ibisSources,
-    ...validatedChannelSimulation,
-    nearbyGapMm,
-    captureDrivers: input.captureDrivers,
-    disabledAggressorPorts: input.disabledAggressorPorts,
-  })
-  const artifactPrefix = `channelSimulations/${simulationPcbTransientChannelSimulationId}`
-  const circuitJson = snapshot(prepared.circuit)
-  const { copperScope, traceContacts, ...modeling } = prepared.settings
-  const requiredSourcePortIds = Object.freeze([
-    ...new Set(
-      traceContacts.flatMap(({ fromSourcePortId, toSourcePortId }) => [
-        fromSourcePortId,
-        toSourcePortId,
-      ]),
-    ),
-  ])
-  const receiverPaths = snapshot(
-    resolveReceiverTracePaths({ prepared, traceContacts }),
-  )
-  return Object.freeze({
-    id: simulationPcbTransientChannelSimulationId,
-    name: channelSimulation.name ?? simulationPcbTransientChannelSimulationId,
-    circuitJson,
-    scope: snapshot(copperScope),
-    requiredSourcePortIds,
-    receiverPaths,
-    traceContacts: snapshot(traceContacts),
-    modeling: snapshot(modeling),
-    controls: snapshot(prepared.controls),
-    timing: Object.freeze({
-      fastestEdgeSeconds: prepared.fastestEdgeSeconds,
-      refinement: BASE_REFINEMENT,
-    }),
-    warnings: snapshot(prepared.warnings || []),
-    artifactPrefix,
-    ibisSwitchingCoefficientTolerance: input.ibisSwitchingCoefficientTolerance,
-    ibisSources: input.ibisSources,
-    materials: input.materials,
-  })
-}
-
-/** Record the planned simulations and their exact IBIS source hashes. */
-function experimentManifest({
-  experiments,
-  ibisSources,
-}: {
-  experiments: readonly Experiment[]
-  ibisSources: Board["ibisSources"]
-}): Artifact {
-  const channelSimulations = experiments.map(({ id, name, warnings }) => ({
-    simulationPcbTransientChannelSimulationId: id,
-    name,
-    warnings,
-  }))
-  const assetPaths = Object.keys(ibisSources).sort((a, b) =>
-    compareNames({ a, b }),
-  )
-  const models = Object.fromEntries(
-    assetPaths.map((assetPath) => [
-      assetPath,
-      hashIbisSource({ sources: ibisSources, path: assetPath }),
-    ]),
-  )
-  return Object.freeze(
-    rootScope("pipeline").json("transient-channel-simulation-plan.json", {
-      channelSimulations,
-      models,
-    }),
-  )
-}
 
 /** The plan solver performs exactly one channel simulation's lowering per step. */
 export class TransientChannelSimulationPlanSolver extends BaseSolver {

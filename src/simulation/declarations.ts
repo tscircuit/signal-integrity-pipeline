@@ -1,85 +1,21 @@
 import { cju } from "@tscircuit/circuit-json-util"
-import type { SourceComponentBase, SourceGroup } from "circuit-json"
 import { subcircuitTree } from "../board"
 import type { Control, Probe } from "../model"
+import { componentScope } from "./component-scope"
 import type { CircuitNodesInput } from "./connections/circuit-nodes-input"
 import { collectPassiveModelContacts } from "./connections/collect-passive-model-contacts"
 import { collectRequiredContacts } from "./connections/collect-required-contacts"
 import { resolveRoutedNodes } from "./connections/resolve-routed-nodes"
 import { fail } from "./diagnostics"
+import { exactly } from "./exactly"
 import { MILLISECONDS_PER_SECOND } from "./netlist/milliseconds-per-second"
 import { validateRoutedContacts } from "./routed-contacts"
+import { secondsFromMilliseconds } from "./seconds-from-milliseconds"
 import { transmittedBits } from "./stimulus"
 import type { Declarations } from "./types"
 
 /** Relative slack for rounding when comparing the stimulus and experiment durations. */
 const RELATIVE_DURATION_TOLERANCE = 1e-12
-
-/** Validates a declared time in milliseconds and returns it in seconds. */
-function secondsFromMilliseconds({
-  value,
-  label,
-  positive = false,
-}: {
-  value: number | undefined
-  label: string
-  positive?: boolean
-}): number {
-  if (
-    typeof value === "number" &&
-    Number.isFinite(value) &&
-    (value > 0 || (!positive && value === 0))
-  ) {
-    return value / MILLISECONDS_PER_SECOND
-  }
-  let range = "nonnegative"
-  if (positive) range = "positive"
-  return fail(
-    "simulation_timing",
-    `${label}: finite ${range} milliseconds required`,
-  )
-}
-
-/** Returns the single matching record, failing when a reference matches none or several. */
-const exactly = <T>({ items, label }: { items: T[]; label: string }): T => {
-  if (items.length !== 1)
-    fail(
-      "simulation_reference",
-      `${label}: expected exactly one record, got ${items.length}`,
-    )
-  return items[0]
-}
-
-/** Finds a modeled component's subcircuit through its groups, or returns null at board level. */
-function componentScope({
-  id,
-  components,
-  groups,
-}: {
-  id: SourceComponentBase["source_component_id"] | undefined
-  components: readonly SourceComponentBase[]
-  groups: ReadonlyMap<SourceGroup["source_group_id"], SourceGroup>
-}): NonNullable<SourceComponentBase["subcircuit_id"]> | null {
-  const component = components.find(
-    (record) => record.source_component_id === id,
-  )
-  if (!component)
-    fail("simulation_scope", "Missing component for scoped physical port")
-  if (component.subcircuit_id) return component.subcircuit_id
-  let groupId = component.source_group_id
-  const visited = new Set<SourceGroup["source_group_id"]>()
-  while (groupId) {
-    if (visited.has(groupId))
-      fail("simulation_scope", "Cyclic source-group ownership")
-    visited.add(groupId)
-    const group = groups.get(groupId)
-    if (!group)
-      fail("simulation_scope", "Missing source group for modeled component")
-    if (group.subcircuit_id) return group.subcircuit_id
-    groupId = group.parent_source_group_id
-  }
-  return null
-}
 
 /**
  * Combines experiment timing and probes with the lowered IBIS run controls.

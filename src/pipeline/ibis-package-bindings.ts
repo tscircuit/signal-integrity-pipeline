@@ -2,49 +2,9 @@ import {
   formatCapacitanceSignWarnings,
   resolveCoupledPackage,
 } from "@tscircuit/ibis-to-spice"
-import { type ConnectivityMap, sourceNetMembers } from "../board"
+import type { ConnectivityMap } from "../board"
 import type { InspectedPins } from "../buffers"
-
-/** First mapped pin and board net for one package matrix pin. */
-interface MappedPackageRail {
-  packagePinName: string
-  netMembers: ReturnType<typeof sourceNetMembers>
-}
-
-/** Reject mapped rail pins that would join distinct board nets at one package branch. */
-function validateMergedRailNets({
-  connectivity,
-  sourcePortIdByPackagePinName,
-  mergedPins,
-  componentName,
-}: {
-  connectivity: ConnectivityMap
-  sourcePortIdByPackagePinName: Readonly<Record<string, string>>
-  mergedPins: Readonly<Record<string, string>>
-  componentName: string
-}): void {
-  const railsByMatrixPinName = new Map<string, MappedPackageRail>()
-  for (const [packagePinName, matrixPinName] of Object.entries(mergedPins)) {
-    let rail = railsByMatrixPinName.get(matrixPinName)
-    if (rail === undefined) {
-      let firstMappedPinName = matrixPinName
-      if (sourcePortIdByPackagePinName[matrixPinName] === undefined)
-        firstMappedPinName = packagePinName
-      rail = {
-        packagePinName: firstMappedPinName,
-        netMembers: sourceNetMembers({
-          connectivity,
-          memberId: sourcePortIdByPackagePinName[firstMappedPinName],
-        }),
-      }
-      railsByMatrixPinName.set(matrixPinName, rail)
-    }
-    if (!rail.netMembers.has(sourcePortIdByPackagePinName[packagePinName]))
-      throw new Error(
-        `${componentName}: merged package pins ${packagePinName} and ${rail.packagePinName} require the same board net`,
-      )
-  }
-}
+import { validateMergedRailNets } from "./validate-merged-rail-nets"
 
 /** Validate mapped packages against board nets and return capacitance sign warnings. */
 export function validateIbisPackageBindings({

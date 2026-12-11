@@ -1,29 +1,13 @@
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import { getPinName, type PlanVisualScene } from "../../board"
+import { describeExtraTraces } from "./describe-extra-traces"
 import { describeSeriesPart } from "./describe-series-part"
 import { findPinPart } from "./find-pin-part"
 import { formatCount } from "./format-count"
 import { formatMillimeters } from "./format-millimeters"
 import { getSegmentKey } from "./get-segment-key"
 import { joinParts } from "./join-parts"
-import { orderExtraTraces } from "./order-extra-traces"
 import type { PlanTopology } from "./visual-topology"
-
-/** Choose the final clause that explains how the diagram includes extra copper. */
-function describeExtraTraces({
-  topology,
-  db,
-}: {
-  topology: PlanTopology
-  db: CircuitJsonUtilObjects
-}): string {
-  const extras = orderExtraTraces(topology)
-  if (!extras.length) return ""
-  if (extras.length > 1) return `; ${extras.length} extra traces are included.`
-  const part = findPinPart({ sourcePortId: extras[0].toSourcePortId, db })?.name
-  if (part) return `; 1 extra trace to ${part} is included.`
-  return "; 1 extra trace is included."
-}
 
 /** Summarize the signal routes and provide scope wording for a cropped copper area. */
 export function summarizePlan({

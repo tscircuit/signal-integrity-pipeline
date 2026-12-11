@@ -1,4 +1,4 @@
-import { type CircuitJsonUtilObjects, cju } from "@tscircuit/circuit-json-util"
+import { cju } from "@tscircuit/circuit-json-util"
 import type {
   CircuitJson,
   DriverPattern,
@@ -6,24 +6,12 @@ import type {
   SourcePortId,
 } from "../board"
 import { type InspectedPin, pinCapabilities } from "../buffers"
+import { aggressorName } from "./aggressor-name"
 import type { SignalPins } from "./signal-pins"
 import { prbsPatterns } from "./timing"
 
 /** An enabled pattern or a disabled output for each output-capable pin without a channel driver role. */
 export type Aggressors = Map<SourcePortId, DriverPattern | null>
-
-/** Identify the pin in diagnostics by the circuit's component and port names. */
-function aggressorName({
-  db,
-  pin,
-}: {
-  db: CircuitJsonUtilObjects
-  pin: InspectedPin
-}): string {
-  const component = db.source_component.get(pin.model.source_component_id)
-  const port = db.source_port.get(pin.port)
-  return `${component?.name ?? "unnamed component"}.${port?.name ?? pin.pin}`
-}
 
 /** Resolve the declared drive or disable state of every aggressor in source-port order. */
 export function planAggressors({

@@ -1,3 +1,4 @@
+import { containsHtmlOpening } from "./contains-html-opening"
 import { fail } from "./diagnostics"
 import { failInvalidIbisSource } from "./fail-invalid-ibis-source"
 import { hashLoadedIbisSource } from "./hash-loaded-ibis-source"
@@ -8,31 +9,8 @@ import type {
   ModelSourceRequest,
 } from "./types"
 
-/** ASCII characters that can continue a word after an HTML tag name. */
-const WORD_CHARACTERS =
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_"
-
-/** HTML tag used to identify assets served as HTML instead of model data. */
-const HTML_OPENING_TAG = "<html"
-
 /** ZIP archive headers begin with the ASCII characters P and K. */
 const ZIP_SIGNATURE = [0x50, 0x4b]
-
-/** Detects common HTML document openings in place of IBIS text. */
-function containsHtmlOpening(text: string): boolean {
-  let opening = text.trimStart()
-  if (opening.slice(0, "<!doctype".length).toLowerCase() === "<!doctype") {
-    const rest = opening.slice("<!doctype".length)
-    if (rest === rest.trimStart()) return false
-    opening = `<${rest.trimStart()}`
-  }
-  if (
-    opening.slice(0, HTML_OPENING_TAG.length).toLowerCase() !== HTML_OPENING_TAG
-  )
-    return false
-  const next = opening[HTML_OPENING_TAG.length] ?? ""
-  return next === "" || !WORD_CHARACTERS.includes(next)
-}
 
 /**
  * Validates the caller-supplied IBIS bytes for one model: checks the path, format and UTF-8 text,

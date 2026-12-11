@@ -1,27 +1,25 @@
-import type { CopperPoint, TraceWire } from "../board"
 import { causalLossPoles, causalLossResponse } from "../extraction"
 import { hypotenuse } from "../kernel"
-import type { SolvedWireSection } from "../rlgc"
 import { projectAcGroundedSeries } from "./ac-grounded-series"
+import { arcPoint } from "./arc-point"
+import { delaySecondsPerMetre } from "./delay-seconds-per-metre"
 import { maximumSkinCrossoverRate } from "./energy/maximum-skin-crossover-rate"
 import { seriesEnergy } from "./energy/series-energy"
 import { shuntEnergy } from "./energy/shunt-energy"
 import { skinEnergy } from "./energy/skin-energy"
+import { maxCellDelay } from "./max-cell-delay"
 import { type RouteContactKey, routeContactKey } from "./route-contact-key"
 import { RouteEnergy } from "./route-energy"
 import type { RouteLadder } from "./route-ladder"
 import type { RouteLadderInput } from "./route-ladder-input"
-
-/** Significant digits kept from the field-derived skin resistance. */
-const SKIN_RESISTANCE_PRECISION = 9
-
-/** The Wheeler wall recession amplifies rounding noise before the network is assembled. */
-function skinResistanceForDeck(resistance: number): number {
-  return Number(resistance.toPrecision(SKIN_RESISTANCE_PRECISION))
-}
-
-/** Tolerance for finding the arc cell that contains a point (mm). */
-const CELL_POSITION_TOLERANCE = 1e-7
+import {
+  type ArcCell,
+  type ArcWire,
+  CELL_POSITION_TOLERANCE,
+  MM_PER_METRE,
+} from "./route-ladder-steps-shared"
+import { skinResistanceForDeck } from "./skin-resistance-for-deck"
+import { wirePosition } from "./wire-position"
 
 /** Distance below which touching wire ends belong to the same run (mm). */
 const WIRE_JOIN_TOLERANCE = 1e-6
@@ -46,107 +44,6 @@ const THROUGH_CONTACT_COUNT = 2
 
 /** The causal dielectric fit preserves the per-length C value at 1 GHz. */
 const DIELECTRIC_REFERENCE_HZ = 1e9
-
-/** Millimetres in one metre. */
-const MM_PER_METRE = 1000
-
-/** Largest absolute row sum of a per-length matrix. */
-function matrixInfinityNorm(
-  matrix: SolvedWireSection["rlgcMatrices"]["externalInductanceHenriesPerMeter"],
-): number {
-  return Math.max(
-    ...matrix.map((row) =>
-      row.reduce((total, entry) => total + Math.abs(entry), 0),
-    ),
-  )
-}
-
-/** Deliberately conservative modal delay upper bound from matrix infinity norms. */
-function delaySecondsPerMetre(slice: SolvedWireSection): number {
-  const inductanceNorm = matrixInfinityNorm(
-    slice.rlgcMatrices.externalInductanceHenriesPerMeter,
-  )
-  const capacitanceNorm = matrixInfinityNorm(
-    slice.rlgcMatrices.capacitanceFaradsPerMeter,
-  )
-  return Math.sqrt(inductanceNorm * capacitanceNorm)
-}
-
-interface ArcCell {
-  start: number
-  end: number
-  before: string
-  after: string
-}
-
-interface ArcWire {
-  offset: number
-  length: number
-  cells: number[]
-  sign: number
-}
-
-/** Longest propagation time across the current set of arc cells. */
-function maxCellDelay({
-  cells,
-  delaySecondsPerMetre,
-}: {
-  cells: ArcCell[]
-  delaySecondsPerMetre: number
-}): number {
-  return Math.max(
-    ...cells.map(
-      (cell) => ((cell.end - cell.start) / MM_PER_METRE) * delaySecondsPerMetre,
-    ),
-  )
-}
-
-/** A wire and the board coordinates of a point on its route arc. */
-type ArcPoint = {
-  wire: TraceWire
-  position: Readonly<CopperPoint>
-}
-
-/** Locate a physical point along the original (simplified) polyline, including its bends. */
-function arcPoint({
-  distance,
-  run,
-  arc,
-}: {
-  distance: number
-  run: TraceWire[]
-  arc: ReadonlyMap<number, ArcWire>
-}): ArcPoint {
-  const wire =
-    run.find((wire) => {
-      const { offset, length } = arc.get(wire.wireIndex)!
-      return distance <= offset + length + CELL_POSITION_TOLERANCE
-    }) ?? run.at(-1)!
-  const entry = arc.get(wire.wireIndex)!
-  const fraction = Math.max(
-    0,
-    Math.min(1, (distance - entry.offset) / entry.length),
-  )
-  const x =
-    wire.startPoint[0] + fraction * (wire.endPoint[0] - wire.startPoint[0])
-  const y =
-    wire.startPoint[1] + fraction * (wire.endPoint[1] - wire.startPoint[1])
-  return { wire, position: [x, y] }
-}
-
-/** Project arc distance onto the wire's signed longitudinal axis. */
-function wirePosition({
-  wire,
-  entry,
-  distance,
-}: {
-  wire: TraceWire
-  entry: ArcWire
-  distance: number
-}): number {
-  if (entry.sign > 0) return wire.longitudinalMinMm + distance - entry.offset
-  return wire.longitudinalMaxMm - distance + entry.offset
-}
 
 /** Integrate every local matrix energy onto delay-bounded route-arc cells, independent of curve tessellation. */
 export function* routeLadderSteps({

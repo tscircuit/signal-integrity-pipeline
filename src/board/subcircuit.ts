@@ -1,4 +1,6 @@
+import { commonScope } from "./common-scope"
 import { fail } from "./diagnostics"
+import { scopeChain } from "./scope-chain"
 
 interface ScopeRecord {
   type: string
@@ -11,45 +13,6 @@ interface ScopeRecord {
 export type SubcircuitTree = {
   within: (scope: { inner: unknown; outer: unknown }) => boolean
   common: (scopes: readonly unknown[]) => unknown
-}
-
-/** A scope's ancestors, innermost first and ending with the unscoped root. */
-type ScopeChain = unknown[]
-
-/** Walks from a scope to the unscoped root and rejects cyclic ownership. */
-function scopeChain({
-  parents,
-  scope,
-}: {
-  parents: ReadonlyMap<unknown, unknown>
-  scope: unknown
-}): ScopeChain {
-  const scopes: ScopeChain = []
-  for (
-    let current = scope;
-    current !== undefined && current !== null;
-    current = parents.get(current)
-  ) {
-    if (scopes.includes(current))
-      fail("simulation_scope", "Cyclic subcircuit ownership")
-    scopes.push(current)
-  }
-  return [...scopes, undefined]
-}
-
-/** Finds the nearest subcircuit containing every scope. */
-function commonScope({
-  parents,
-  scopes,
-}: {
-  parents: ReadonlyMap<unknown, unknown>
-  scopes: readonly unknown[]
-}): unknown {
-  if (!scopes.length) return undefined
-  const chains = scopes.map((scope) => scopeChain({ parents, scope }))
-  return chains[0].find((scope) =>
-    chains.every((other) => other.includes(scope)),
-  )
 }
 
 /**

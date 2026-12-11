@@ -1,42 +1,12 @@
-import { type CircuitJsonUtilObjects, cju } from "@tscircuit/circuit-json-util"
-import { type SourceTraceId, selectPort } from "../../board"
-import type { Channel, Contact } from "../../model"
-import { fail } from "../diagnostics"
+import { cju } from "@tscircuit/circuit-json-util"
+import { selectPort } from "../../board"
+import type { Contact } from "../../model"
 import { buildReceiverGraphs } from "../receiver-paths"
 import type { CircuitNodes } from "../types"
 import type { CircuitNodesInput } from "./circuit-nodes-input"
+import { extractTraceContacts } from "./extract-trace-contacts"
 import { numberCircuitNodes } from "./number-circuit-nodes"
 import { validateRoutedNodes } from "./validate-routed-nodes"
-
-/** Extract physical contacts from the traces in receiver paths. */
-function extractTraceContacts({
-  db,
-  receiverPaths,
-}: {
-  db: CircuitJsonUtilObjects
-  receiverPaths: readonly Channel[]
-}): Contact[] {
-  const contactsBySourceTraceId = new Map<SourceTraceId, Contact>()
-  for (const { sourceTraceId, sourceTraceIds } of receiverPaths) {
-    for (const pathSourceTraceId of sourceTraceIds ?? [sourceTraceId]) {
-      if (contactsBySourceTraceId.has(pathSourceTraceId)) continue
-      const ports =
-        db.source_trace.get(pathSourceTraceId)?.connected_source_port_ids
-      if (ports?.length !== 2)
-        return fail(
-          "channel_net",
-          `${pathSourceTraceId}: expected two physical trace endpoints`,
-        )
-      const [fromSourcePortId, toSourcePortId] = ports
-      contactsBySourceTraceId.set(pathSourceTraceId, {
-        sourceTraceId: pathSourceTraceId,
-        fromSourcePortId,
-        toSourcePortId,
-      })
-    }
-  }
-  return [...contactsBySourceTraceId.values()]
-}
 
 /** Trace contacts and SPICE nodes shared by validation. */
 interface ResolvedRoutedNodes {

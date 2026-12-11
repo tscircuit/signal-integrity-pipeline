@@ -1,15 +1,12 @@
-import { cju } from "@tscircuit/circuit-json-util"
 import type { GraphicsObject } from "graphics-debug"
-import type { Copper, Experiment } from "../model"
 import { cloneCircuitJson } from "./clone-circuit-json"
 import { CopperGeometryExtractionSolver as BoardCopperGeometryExtractionSolver } from "./copper-geometry-extraction"
-import { extractTraceWires } from "./copper-geometry-traces"
 import type { TraceWire } from "./copper-geometry-types"
+import { getDrawingGeometry } from "./get-drawing-geometry"
 import {
   type RouteNet,
   routeCanvas,
   routeFailure,
-  routeHue,
   routeStroke,
   routeTones,
   routeView,
@@ -21,61 +18,11 @@ import { routeUnrolled } from "./route-visual/route-unrolled"
 import { routeVia } from "./route-visual/route-via"
 import { withRouteDrawing } from "./route-visual/with-route-drawing"
 import { routeStrip } from "./route-visual-strip"
-import type { CircuitJson } from "./schema"
-
-type DrawingGeometry = Pick<Copper, "wires" | "vias">
-
-/** Reconstruct completed steps on demand for the pipeline's animated drawing. */
-function getDrawingGeometry({
-  solver,
-  input,
-  circuit,
-}: {
-  solver: BoardCopperGeometryExtractionSolver
-  input: Experiment
-  circuit: CircuitJson
-}): DrawingGeometry {
-  if (solver.solved) return solver.getOutput().copper!
-  const traceCount = Number(solver.stats.traces) || 0
-  const traceIds = new Set(input.scope.extractedPcbTraceIds)
-  const db = cju(circuit)
-  const traces = db.pcb_trace
-    .list()
-    .filter((trace) => traceIds.has(trace.pcb_trace_id))
-    .slice(0, traceCount)
-  const wires: TraceWire[] = []
-  const vias: Copper["vias"][number][] = []
-  for (const trace of traces) {
-    const extracted = extractTraceWires({
-      circuit,
-      trace,
-      firstWireIndex: wires.length,
-    })
-    wires.push(...extracted.wires)
-    vias.push(...extracted.vias)
-  }
-  return { wires, vias }
-}
+import { sectionColor } from "./section-color"
 
 type PcbTraceId = TraceWire["pcbTraceId"]
-type RouteNetLabel = RouteNet["label"]
 
-/** Alternate light and dark sections of the same net, keeping unassigned copper neutral. */
-function sectionColor({
-  net,
-  index,
-}: {
-  net: RouteNet | undefined
-  index: number
-}): string {
-  if (!net) return routeTones.copper
-  let shift = -6
-  if (index % 2) shift = 16
-  return routeHue({
-    hue: net.hue,
-    lightness: Math.min(86, net.lightness + shift),
-  })
-}
+type RouteNetLabel = RouteNet["label"]
 
 /** Draw route sections in the composed pipeline's shared board and length panes. */
 export const CopperGeometryExtractionStage: typeof BoardCopperGeometryExtractionSolver = class CopperGeometryExtractionSolver extends BoardCopperGeometryExtractionSolver {

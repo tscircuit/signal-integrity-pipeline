@@ -1,6 +1,7 @@
-import { multiply, transpose } from "../extraction"
-import { type Matrix, snapshot, symmetrize } from "../kernel"
+import { transpose } from "../extraction"
+import { snapshot } from "../kernel"
 import { calculateMatrixInverse, type RlgcMatrices } from "../rlgc"
+import { projectMatrix } from "./project-matrix"
 
 /** Inductance and skin resistance in the original conductor indexing after projection. */
 type AcGroundedSeriesMatrices = Pick<
@@ -9,24 +10,6 @@ type AcGroundedSeriesMatrices = Pick<
   | "totalSkinResistanceOhmsPerMeterPerSqrtHz"
   | "conductorSkinResistanceOhmsPerMeterPerSqrtHz"
 >
-
-/** Apply the same current projection to both axes and remove rounding asymmetry. */
-function projectMatrix({
-  matrix,
-  conductorCurrents,
-  transposedCurrents,
-}: {
-  matrix: readonly (readonly number[])[]
-  conductorCurrents: Matrix
-  transposedCurrents: Matrix
-}): Matrix {
-  return symmetrize(
-    multiply({
-      a: transposedCurrents,
-      b: multiply({ a: matrix, b: conductorCurrents }),
-    }),
-  )
-}
 
 /** Enforce zero inductive voltage on grounded rails and use those currents for skin loss. */
 export function projectAcGroundedSeries({

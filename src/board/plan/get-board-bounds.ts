@@ -1,7 +1,7 @@
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
-import type { PcbTrace } from "circuit-json"
-import type { Point, Viewbox } from "graphics-debug"
+import type { Viewbox } from "graphics-debug"
 import { getPointBounds } from "./get-point-bounds"
+import { getTracePoints } from "./get-trace-points"
 
 /** The board's physical extent, including unscoped copper on boards without a boundary. */
 /** @internal */
@@ -34,12 +34,4 @@ export function getBoardBounds(db: CircuitJsonUtilObjects): Viewbox {
   if (positioned !== undefined) return positioned
   // Keep the empty PCB coordinate system visible for planning errors.
   return { minX: -1, maxX: 1, minY: -1, maxY: 1 }
-}
-
-/** Include a through-pad route's two endpoints in its planar bounds. */
-function getTracePoints(trace: PcbTrace): Point[] {
-  return trace.route.flatMap((point) => {
-    if (point.route_type === "through_pad") return [point.start, point.end]
-    return [point]
-  })
 }

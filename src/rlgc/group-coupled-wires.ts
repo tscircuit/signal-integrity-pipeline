@@ -1,24 +1,7 @@
 import type { TraceWire, WireSection } from "../board"
+import { findGroup } from "./find-group"
+import type { WireIndex } from "./group-coupled-wires-shared"
 import type { PairCoupling } from "./pair-coupling"
-
-type WireIndex = TraceWire["wireIndex"]
-
-/** Follow parent links to a coupled group's representative. */
-function findGroup({
-  parents,
-  wireIndex,
-}: {
-  parents: ReadonlyMap<WireIndex, WireIndex>
-  wireIndex: WireIndex
-}): WireIndex {
-  let groupIndex = wireIndex
-  let parentIndex = parents.get(groupIndex)
-  while (parentIndex !== undefined) {
-    groupIndex = parentIndex
-    parentIndex = parents.get(groupIndex)
-  }
-  return groupIndex
-}
 
 /** Group transitively coupled wires in their original order. */
 export function groupCoupledWires({

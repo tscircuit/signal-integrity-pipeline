@@ -1,19 +1,14 @@
-import { type CircuitJsonUtilObjects, cju } from "@tscircuit/circuit-json-util"
+import { cju } from "@tscircuit/circuit-json-util"
 import type { Point } from "graphics-debug"
 import type { Scope } from "../model"
-import type { PcbPortId, PcbTraceId, SourcePortId, SourceTraceId } from "./ids"
+import type { PcbPortId } from "./ids"
 import { getBoardBounds } from "./plan/get-board-bounds"
 import { getPointBounds } from "./plan/get-point-bounds"
-import { type RouteFrame, routeFrame } from "./route-visual/route-frame"
-import { routeHue } from "./route-visual/route-hue"
+import { routeViewNets } from "./route-view-nets"
+import { routeFrame } from "./route-visual/route-frame"
 import { routeOutline } from "./route-visual/route-outline"
-import type { RouteSourceNet } from "./route-visual/route-source-net"
-import { routeSourceNets } from "./route-visual/route-source-nets"
+import type { RouteView } from "./route-visual-view-shared"
 import type { CircuitJson } from "./schema"
-import {
-  endpointPorts,
-  type SimulationPcbDriverReceiverChannel,
-} from "./signals"
 
 /** Fixed roles over the dark board; nets get their own bright hues. */
 export const routeTones = {
@@ -31,28 +26,6 @@ export const routeTones = {
   envelope: "rgba(203, 213, 225, 0.3)",
   failure: "#f87171",
 } as const
-
-/** One electrical net's drawing style; a differential pair shares a hue at two lightnesses. */
-export interface RouteNet {
-  label: string
-  hue: number
-  lightness: number
-  color: string
-  /** Bit period of the channel that drives this net, when one does. */
-  unitIntervalSeconds?: number
-  /** One leg of a differential pair. */
-  differential: boolean
-}
-
-/** The name of a declared driver/receiver channel. */
-type SignalName = SimulationPcbDriverReceiverChannel["name"]
-
-/** A problem's framing plus its nets, shared by every stage so the camera and colours never move. */
-export interface RouteView extends RouteFrame {
-  traces: Set<PcbTraceId>
-  sources: Map<SourceTraceId, RouteNet>
-  ports: Map<SourcePortId, RouteNet>
-}
 
 /** Limit contact with large packages and extend the camera to nearby board edges. */
 const FOCUS_REACH_RATIO = 0.25
@@ -146,89 +119,4 @@ export function routeView({
   return view
 }
 
-/** Drawing styles keyed by source traces and their connected ports. */
-type RouteNetStyles = Pick<RouteView, "sources" | "ports">
-
-/** The endpoint ports and bit period used to style a channel. */
-interface RouteChannelPorts {
-  ends: SourcePortId[]
-  legs: SourcePortId[]
-  unitIntervalSeconds: number
-}
-
-/** Nets that share one hue, with an optional channel's name and bit period. */
-interface RouteNetGroup {
-  nets: RouteSourceNet[]
-  name?: SignalName
-  unitIntervalSeconds?: number
-}
-
-/** Resolve selected source traces to net styles, pairing differential legs by signal. */
-function routeViewNets({
-  db,
-  traces,
-}: {
-  db: CircuitJsonUtilObjects
-  traces: ReadonlySet<PcbTraceId>
-}): RouteNetStyles {
-  const nets = routeSourceNets({ db, traces })
-  const channels = new Map<SignalName, RouteChannelPorts>()
-  for (const signal of db.simulation_pcb_driver_receiver_channel.list()) {
-    const legs = endpointPorts(signal.driver)
-    channels.set(signal.name, {
-      ends: [...legs, ...signal.receivers.flatMap(endpointPorts)],
-      legs,
-      unitIntervalSeconds: 1 / signal.bit_rate_bps,
-    })
-  }
-  const units: RouteNetGroup[] = []
-  for (const net of nets) {
-    if (units.some((unit) => unit.nets.includes(net))) continue
-    const [name, channel] =
-      [...channels].find(([, entry]) =>
-        entry.ends.some((port) => net.ids.has(port)),
-      ) ?? []
-    const unit = {
-      nets: [net],
-      name,
-      unitIntervalSeconds: channel?.unitIntervalSeconds,
-    }
-    if (channel?.legs.length === 2) {
-      const [positive, negative] = channel.legs.map((port) =>
-        nets.find((entry) => entry.ids.has(port)),
-      )
-      if (positive && negative && positive !== negative)
-        unit.nets = [positive, negative]
-    }
-    units.push(unit)
-  }
-  const sources = new Map<SourceTraceId, RouteNet>()
-  const ports = new Map<SourcePortId, RouteNet>()
-  const sourcePorts = new Set(
-    db.source_port.list().map((port) => port.source_port_id),
-  )
-  for (const [i, unit] of units.entries())
-    for (const [leg, net] of unit.nets.entries()) {
-      const hue = 195 + (i * 360) / units.length
-      const differential = unit.nets.length > 1
-      let lightness = 62
-      if (differential) lightness = [74, 48][leg]
-      const port = [...net.ids].find((id) => sourcePorts.has(id))
-      let label = port ?? net.sources[0]
-      if (unit.name) {
-        label = unit.name
-        if (differential) label = `${label}${[" P", " N"][leg]}`
-      }
-      const style = {
-        label,
-        hue,
-        lightness,
-        color: routeHue({ hue, lightness }),
-        unitIntervalSeconds: unit.unitIntervalSeconds,
-        differential,
-      }
-      for (const id of net.sources) sources.set(id, style)
-      for (const id of net.ids) ports.set(id, style)
-    }
-  return { sources, ports }
-}
+export type { RouteNet, RouteView } from "./route-visual-view-shared"

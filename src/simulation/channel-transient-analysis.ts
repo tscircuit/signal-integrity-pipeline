@@ -1,12 +1,15 @@
 import { BaseSolver } from "@tscircuit/solver-utils"
 import type { GraphicsObject } from "graphics-debug"
 import type { SourcePortId } from "../board"
-import { type Artifact, rootScope, sha256, snapshot } from "../kernel"
-import type { Capture, Deck, Experiment } from "../model"
-import { type SpiceProbeRow, spiceProbeRows } from "../observation"
+import { type Artifact, rootScope, sha256 } from "../kernel"
+import type { Deck, Experiment } from "../model"
+import { spiceProbeRows } from "../observation"
 import { invoke, type SolverContext } from "../solver"
+import { completedCapture } from "./completed-capture"
 import { fail } from "./diagnostics"
+import { hasSolverDiagnostic } from "./has-solver-diagnostic"
 import { routedRequest } from "./routed-request"
+import { validateCoverage } from "./validate-coverage"
 import {
   type ReceiverThreshold,
   receiverThreshold,
@@ -144,84 +147,4 @@ export class ChannelTransientAnalysisSolver extends BaseSolver {
       error,
     })
   }
-}
-
-/** Allow a relative tolerance for rounded ngspice timestamps at the deck boundaries. */
-const TRANSIENT_TIME_TOLERANCE = 1e-8
-
-/** Require samples covering the declared transient either side of timestamp rounding. */
-function validateCoverage({
-  compiled,
-  rows,
-}: {
-  compiled: Deck
-  rows: SpiceProbeRow[]
-}): void {
-  const toleranceSeconds = compiled.durationSeconds * TRANSIENT_TIME_TOLERANCE
-  const firstTimeSeconds = rows[0][0]
-  if (
-    firstTimeSeconds < 0 ||
-    firstTimeSeconds > Math.max(compiled.stepSeconds, toleranceSeconds)
-  ) {
-    fail(
-      "simulation_start",
-      `${compiled.name}: solver output omits the beginning of the transient`,
-    )
-  }
-  const lastTimeSeconds = rows[rows.length - 1][0]
-  if (Math.abs(lastTimeSeconds - compiled.durationSeconds) > toleranceSeconds) {
-    fail(
-      "simulation_duration",
-      `${compiled.name}: solver did not complete the declared duration`,
-    )
-  }
-}
-
-/** Capture the adaptive timestamps and voltage column corresponding to each declared probe. */
-function completedCapture({
-  compiled,
-  rows,
-}: {
-  compiled: Deck
-  rows: SpiceProbeRow[]
-}): Capture {
-  return snapshot<Capture>({
-    kind: "completed",
-    qualification: "candidate-unqualified",
-    timestampsSeconds: rows.map((row) => row[0]),
-    probes: compiled.probes.map((probe, i) => ({
-      name: probe.name,
-      sourcePortId: probe.signalSourceId,
-      voltageLevels: rows.map((row) => row[i + 1]),
-    })),
-  })
-}
-
-const solverDiagnostics = ["error", "fatal", "aborted", "timestep too small"]
-
-/** Detect a fatal diagnostic at ASCII word boundaries in ngspice's output. */
-function hasSolverDiagnostic(line: string): boolean {
-  for (let start = 0; start < line.length; start++) {
-    if (isWordCharacter(line[start - 1])) continue
-    for (const diagnostic of solverDiagnostics) {
-      const end = start + diagnostic.length
-      if (
-        line.slice(start, end).toLowerCase() === diagnostic &&
-        !isWordCharacter(line[end])
-      )
-        return true
-    }
-  }
-  return false
-}
-
-/** Recognize the letters, digits and underscore used in diagnostic word boundaries. */
-function isWordCharacter(character?: string): boolean {
-  if (character === undefined) return false
-  return (
-    character === "_" ||
-    (character >= "a" && character <= "z") ||
-    (character >= "A" && character <= "Z") ||
-    (character >= "0" && character <= "9")
-  )
 }

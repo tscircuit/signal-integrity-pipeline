@@ -1,18 +1,13 @@
 import { cju } from "@tscircuit/circuit-json-util"
-import { type LayerRef, type PcbBoard, pcb_stackup } from "circuit-json"
+import { pcb_stackup } from "circuit-json"
 import type { Stackup } from "../model"
 import { fail } from "./diagnostics"
+import { roundLayerPosition } from "./round-layer-position"
 import type { CircuitJson } from "./schema"
 
 /** Conductivity used for copper layers without a declared value, in siemens per metre. */
 export const defaultCopperConductivitySm = 5.8e7
 
-/** Rounding layer positions to 1e-10 mm prevents drift when summing thicknesses. */
-const LAYER_POSITION_SCALE = 1e10
-
-/** Rounds a layer position in millimetres to the stackup precision. */
-const roundLayerPosition = (value: number): number =>
-  Math.round(value * LAYER_POSITION_SCALE) / LAYER_POSITION_SCALE
 /** A copper layer in the extracted stackup. */
 export type CopperLayer = Stackup["copperLayers"][number]
 
