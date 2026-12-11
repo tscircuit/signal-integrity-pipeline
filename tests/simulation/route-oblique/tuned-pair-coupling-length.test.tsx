@@ -6,10 +6,7 @@ import {
   tunedPairCoupling,
 } from "../../fixtures/tuned-pair-coupling"
 
-// A length-tuned pair draws each bend as many short wires. Every wire of one leg
-// meets several wires of the other leg within the search gap, and each encounter
-// was charged the full wire length, so the arcs were charged many times over.
-test.failing(
+test(
   "charges a tuned pair no more P-N coupling than a fully parallel pair of the same length",
   async () => {
     const { circuit, geometry, extracted, ladder, scope, materials } =
