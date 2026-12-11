@@ -1,3 +1,4 @@
+/// <reference path="./stdlib-math.d.ts" />
 // Node ESM needs the file paths. Keep the corresponding upstream declarations.
 declare module "@stdlib/math/base/special/atan/lib/index.js" {
   export { default } from "@stdlib/math/base/special/atan"

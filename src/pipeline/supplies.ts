@@ -1,13 +1,10 @@
 import { cju } from "@tscircuit/circuit-json-util"
-import type { SimulationVoltageSource } from "circuit-json"
-import {
-  type ConnectivityMap,
-  findConnectedNetworks,
-} from "circuit-json-to-connectivity-map"
-import type { CircuitJson, SourceNetId, SourcePortId } from "../board"
-import { type InspectedPin, referenceVoltages } from "../buffers"
+import type { CircuitJson, SourcePortId } from "../board"
+import { referenceVoltages } from "../buffers"
 import type { Modeling } from "../model"
-import { voltageSourceTerminals } from "../simulation"
+import { netKey } from "./net-key"
+import { retainedVoltageSources } from "./retained-voltage-sources"
+import type { ChannelSimulationSupplyOptions } from "./supplies-shared"
 
 /** Allowed difference between typical IBIS voltages on one reference net. */
 const REFERENCE_VOLTAGE_TOLERANCE_V = 1e-8
@@ -15,73 +12,6 @@ const REFERENCE_VOLTAGE_TOLERANCE_V = 1e-8
 interface ReferenceBias {
   port: SourcePortId
   voltage: number
-}
-
-interface ChannelSimulationSupplyOptions {
-  circuit: CircuitJson
-  connectivity: ConnectivityMap
-  pins: Map<SourcePortId, InspectedPin>
-  retained: ReadonlySet<SourcePortId | SourceNetId>
-  reference: SourcePortId
-}
-
-/** Canonical connectivity-map net, or the original port/net for an isolated endpoint. */
-function netKey({
-  connectivity,
-  id,
-}: {
-  connectivity: ConnectivityMap
-  id: SourcePortId | SourceNetId
-}): string {
-  return connectivity.getNetConnectedToId(id) ?? id
-}
-
-/** Retained voltage sources and all their terminal nets, including the shared reference. */
-interface RetainedSupplies {
-  sources: Set<SimulationVoltageSource>
-  sourceNets: Set<SourceNetId>
-}
-
-/** Include sources reachable from the retained nets without traversing the shared reference. */
-function retainedVoltageSources({
-  voltageSources,
-  connectivity,
-  pins,
-  retained,
-  reference,
-}: Omit<ChannelSimulationSupplyOptions, "circuit"> & {
-  voltageSources: SimulationVoltageSource[]
-}): RetainedSupplies {
-  const candidates = voltageSources.map((source) => {
-    const terminals = voltageSourceTerminals(source)
-    const nets = terminals
-      .filter((id) => id !== undefined)
-      .map((id) => netKey({ connectivity, id }))
-    return { source, nets }
-  })
-  const seeds = new Set([...retained].map((id) => netKey({ connectivity, id })))
-  for (const pin of pins.values()) {
-    for (const port of Object.values(pin.references)) {
-      if (port !== undefined) seeds.add(netKey({ connectivity, id: port }))
-    }
-  }
-  const ground = netKey({ connectivity, id: reference })
-  seeds.delete(ground)
-  const connections = candidates.map(({ nets }) =>
-    nets.filter((net) => net !== ground),
-  )
-  const groups = Object.values(findConnectedNetworks(connections))
-  const reachable = new Set(
-    groups.filter((nets) => nets.some((net) => seeds.has(net))).flat(),
-  )
-  const sources = new Set<SimulationVoltageSource>()
-  const sourceNets = new Set<SourceNetId>()
-  for (const candidate of candidates) {
-    if (!candidate.nets.some((net) => reachable.has(net))) continue
-    sources.add(candidate.source)
-    for (const net of candidate.nets) sourceNets.add(net)
-  }
-  return { sources, sourceNets }
 }
 
 /** Circuit with its retained sources and any inferred supplies. */

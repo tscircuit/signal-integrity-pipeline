@@ -1,41 +1,8 @@
 import type { Viewbox } from "graphics-debug"
+import { failureLines } from "./failure-lines"
 import { routeCopperTones } from "./route-copper-tones"
 import type { RouteDrawing } from "./route-drawing"
 import { routeText } from "./route-text"
-
-/** Keep the failure message within the reserved drawing area. */
-const FAILURE_LINE_LIMIT = 3
-
-/** Find at most three line endings at whitespace without breaking identifiers. */
-function failureLines({
-  message,
-  perLine,
-}: {
-  message: string
-  perLine: number
-}): string[] {
-  const lines: string[] = []
-  let start = 0
-  while (start < message.length && lines.length < FAILURE_LINE_LIMIT) {
-    let boundary = start
-    for (
-      let end = start + 1;
-      end <= Math.min(start + perLine, message.length);
-      end++
-    ) {
-      if ("\r\n\u2028\u2029".includes(message[end - 1])) break
-      if (end === message.length || message[end].trim() === "") boundary = end
-    }
-    if (boundary === start) {
-      start++
-      continue
-    }
-    lines.push(message.slice(start, boundary + 1))
-    start = boundary + 1
-  }
-  if (lines.length === 0) return [message]
-  return lines
-}
 
 /** Wrap the solver's own diagnostic in red inside the reserved region. */
 export function routeFailure({

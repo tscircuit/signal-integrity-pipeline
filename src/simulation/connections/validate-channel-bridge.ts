@@ -1,39 +1,16 @@
 import type { SourcePortId, SourceTraceId } from "../../board"
-import type { DiagnosticSubject } from "../../kernel"
 import { fail } from "../diagnostics"
 import type { Connection } from "./connection"
 import type { ConnectionGraph } from "./connection-graph"
+import { describeSegmentPath } from "./describe-segment-path"
 import { findConnectionPath } from "./find-connection-path"
+import { getSegmentSubjects } from "./get-segment-subjects"
 
 /** The physical contacts of an extracted trace or series passive. */
 export interface ChannelSegment {
   fromSourcePortId: SourcePortId
   toSourcePortId: SourcePortId
   sourceTraceId?: SourceTraceId
-}
-
-/** List the physical contacts that identify a closed path. */
-function describeSegmentPath(segments: readonly ChannelSegment[]): string {
-  return segments
-    .map(
-      ({ sourceTraceId, fromSourcePortId, toSourcePortId }) =>
-        `${sourceTraceId ?? "series passive"} (${fromSourcePortId} to ${toSourcePortId})`,
-    )
-    .join(", ")
-}
-
-/** Attach the path’s trace and port IDs to its diagnostic. */
-function getSegmentSubjects(
-  segments: readonly ChannelSegment[],
-): DiagnosticSubject[] {
-  const recordIds = new Set(
-    segments.flatMap(({ fromSourcePortId, toSourcePortId, sourceTraceId }) =>
-      [fromSourcePortId, toSourcePortId, sourceTraceId].filter(
-        (id) => id !== undefined,
-      ),
-    ),
-  )
-  return [...recordIds].map((id) => ({ kind: "record", id }))
 }
 
 /** Require a connection to be a bridge and report its concrete cycle otherwise. */

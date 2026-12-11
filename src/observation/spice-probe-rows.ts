@@ -1,5 +1,5 @@
 import { fail } from "./diagnostics"
-import type { SpiceVector } from "./spice-vector"
+import { nodeVoltage } from "./node-voltage"
 import { parseSpiceVectors } from "./spice-vectors"
 
 /** The ngspice nodes whose voltage difference is sampled by one probe. */
@@ -10,9 +10,6 @@ interface SpiceProbeNodes {
 
 /** An adaptive sample's time in seconds followed by voltages in probe order. */
 export type SpiceProbeRow = [timestampSeconds: number, ...voltages: number[]]
-
-/** SPICE uses node zero as the implicit ground reference. */
-const GROUND_NODE = "0"
 
 /** Difference receiver and reference vectors at the actual adaptive sample times. */
 export function spiceProbeRows({
@@ -53,20 +50,4 @@ export function spiceProbeRows({
     rows.push([timeSeconds, ...voltages])
   }
   return rows
-}
-
-/** Ground is implicit; every other requested node must be present. */
-function nodeVoltage({
-  name,
-  sample,
-  vectors,
-}: {
-  name: string
-  sample: number
-  vectors: ReadonlyMap<SpiceVector["name"], number[]>
-}): number {
-  if (name === GROUND_NODE) return 0
-  const voltage = vectors.get(`v(${name.toLowerCase()})`)
-  if (!voltage) return fail("waveform", `Missing ngspice vector v(${name})`)
-  return voltage[sample]
 }

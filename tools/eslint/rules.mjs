@@ -196,7 +196,7 @@ function unwrapExpression(node) {
   return node
 }
 
-/** Returns the local identifiers defined with callable syntax by a declaration. */
+/** Returns each callable binding defined in a top-level declaration. */
 function callableBindings(declaration) {
   if (declaration.type === "VariableDeclaration")
     return declaration.declarations
@@ -259,60 +259,43 @@ function isBarrelStatement({ statement, imported, forwarded }) {
   )
 }
 
-/** Resolves value exports to local callables and counts each binding once. */
-function exportedCallables(body) {
-  const definitions = new Map(
-    body
-      .flatMap((statement) =>
-        callableBindings(statement.declaration ?? statement),
-      )
-      .map((id) => [id.name, id]),
-  )
-  const exported = new Set()
+/** Finds top-level definitions regardless of export status; overloads count once. */
+function definedCallables(body) {
+  const named = new Map()
+  const anonymous = []
   for (const statement of body) {
-    if (statement.type === "ExportNamedDeclaration") {
-      if (statement.source || statement.exportKind === "type") continue
-      const ids = statement.declaration
-        ? callableBindings(statement.declaration)
-        : statement.specifiers
-            .filter(({ exportKind }) => exportKind !== "type")
-            .map(({ local }) => local)
-      for (const { name } of ids) {
-        const definition = definitions.get(name)
-        if (definition) exported.add(definition)
-      }
+    const value = unwrapExpression(
+      statement.type === "TSExportAssignment"
+        ? statement.expression
+        : (statement.declaration ?? statement),
+    )
+    for (const id of callableBindings(value)) {
+      if (!named.has(id.name)) named.set(id.name, id)
     }
     if (
-      statement.type === "ExportDefaultDeclaration" ||
-      statement.type === "TSExportAssignment"
+      CALLABLE_EXPRESSIONS.has(value.type) ||
+      (CALLABLE_DECLARATIONS.has(value.type) && !value.id)
     ) {
-      const value = unwrapExpression(
-        statement.declaration ?? statement.expression,
-      )
-      const [binding] = callableBindings(value)
-      const definition = definitions.get(binding?.name ?? value.name)
-      if (definition) exported.add(definition)
-      else if (
-        CALLABLE_DECLARATIONS.has(value.type) ||
-        CALLABLE_EXPRESSIONS.has(value.type)
-      )
-        exported.add(value)
+      anonymous.push(value)
     }
   }
-  return [...exported].sort((a, b) => a.range[0] - b.range[0])
+  return [...named.values(), ...anonymous].sort(
+    (a, b) => a.range[0] - b.range[0],
+  )
 }
 
-/** Implementation files own at most one exported callable; indices forward exports. */
-const oneExportPerFile = {
+/** Implementation files own at most one top-level callable; indices forward exports. */
+const oneFunctionPerFile = {
   meta: {
     type: "suggestion",
     docs: {
       description:
-        "Allow one exported callable per file and only re-exports in indices",
+        "Allow one top-level callable per implementation file and only re-exports in indices",
     },
     schema: [],
     messages: {
-      extraCallable: "Move this exported callable to its own file.",
+      extraCallable:
+        "Move this function or class to its own file (private helpers count).",
       barrelOnly: "An index.ts barrel may only re-export from other files.",
     },
   },
@@ -328,7 +311,7 @@ const oneExportPerFile = {
           }
           return
         }
-        for (const node of exportedCallables(body).slice(1))
+        for (const node of definedCallables(body).slice(1))
           context.report({ node, messageId: "extraCallable" })
       },
     }
@@ -339,7 +322,7 @@ export default {
   meta: { name: "local" },
   rules: {
     "max-file-lines": maxFileLines,
-    "one-export-per-file": oneExportPerFile,
+    "one-function-per-file": oneFunctionPerFile,
     "test-file-matches-source": testFileMatchesSource,
     "typed-signature": typedSignature,
   },

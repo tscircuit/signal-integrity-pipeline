@@ -1,26 +1,9 @@
-import { hypotenuse } from "../kernel"
 import type { Copper } from "../model"
+import { arePointsCoincident } from "./are-points-coincident"
 import type { TraceWire } from "./copper-geometry-types"
 import type { CopperPoint } from "./geometry/types"
 import type { PcbPortId } from "./ids"
 import type { LayerRef } from "./schema"
-
-/** Physical outlines and point contacts use the same tolerance as topology validation. */
-export const CONTACT_TOLERANCE_MM = 1e-5
-
-/** Compare physical endpoints on the copper geometry precision grid. */
-function arePointsCoincident({
-  first,
-  second,
-}: {
-  first: Readonly<CopperPoint>
-  second: Readonly<CopperPoint>
-}): boolean {
-  return (
-    hypotenuse(first[0] - second[0], first[1] - second[1]) <
-    CONTACT_TOLERANCE_MM
-  )
-}
 
 /** Locate the wire a physical PCB pad contacts, including a via on that pad. */
 export function findPadContactWire({
@@ -44,3 +27,5 @@ export function findPadContactWire({
   const wire = geometry.wires[contact.wireIndex]
   return wire
 }
+
+export { CONTACT_TOLERANCE_MM } from "./contact-tolerance"

@@ -1,37 +1,13 @@
-import {
-  convertCircuitJsonToPcbSvg,
-  type PcbColorOverrides,
-} from "circuit-to-svg"
-import {
-  type GraphicsObject,
-  getSvgFromGraphicsObject,
-  type Viewbox,
-} from "graphics-debug"
+import { getSvgFromGraphicsObject } from "graphics-debug"
+import { boardColors } from "./board-picture-shared"
+import { boardSvg } from "./board-svg"
+import { cameraRect } from "./camera-rect"
 import type { BoardPictureInput } from "./picture/board-picture-input"
 import { boardPictureView } from "./picture/board-picture-view"
 import { svgDimensions } from "./picture/svg-dimensions"
-import { getPointBounds } from "./route-visual"
-import type { CircuitJson, Point } from "./schema"
-
-/** Include nearby PCB records so their shapes can extend into the camera. */
-const CROP_MARGIN = 0.1
-
-/** Bound the number of stored crops and SVGs per board. */
-const CACHED_CAMERAS_PER_BOARD = 6
-
-/** Dark, desaturated board colours so bright stage overlays stand out on a realistic top view. */
-export const boardColors = {
-  background: "#0c0f12",
-  overrides: {
-    copper: { top: "#8c7a4e", bottom: "#8c7a4e" },
-    drill: "#07090a",
-    silkscreen: { top: "#5d665f", bottom: "#5d665f" },
-    boardOutline: "#58665e",
-    soldermask: { top: "#0f2a1e", bottom: "#0f2a1e" },
-    soldermaskOverCopper: { top: "#1d4532", bottom: "#1d4532" },
-    soldermaskWithCopperUnderneath: { top: "#163a29", bottom: "#163a29" },
-  } satisfies PcbColorOverrides,
-}
+import { planPicture } from "./plan-picture"
+import { replaceSvgRoot } from "./replace-svg-root"
+import { svgNumber } from "./svg-number"
 
 /** Aligned SVG layers for the board and the stage drawing. */
 export interface BoardPicture {
@@ -39,150 +15,6 @@ export interface BoardPicture {
   board: string
   /** The stage drawing with a transparent background, pixel-aligned with the board. */
   overlay: string
-}
-
-/** The plan drawing carries its own light board context and an explicit header frame. */
-function planPicture(drawing: GraphicsObject): boolean {
-  return drawing.rects?.some((rect) => rect.layer === "frame") === true
-}
-
-/** A point with numeric x and y. */
-function isPoint(item: unknown): item is Point {
-  if (typeof item !== "object" || item === null) return false
-  const { x, y } = item as Partial<Point>
-  return typeof x === "number" && typeof y === "number"
-}
-
-/** Every coordinate a record carries, whatever its shape. */
-function recordPoints(record: object): Point[] {
-  const { center, anchor_position, route, points, outline } = record as Record<
-    string,
-    unknown
-  >
-  const pointLists = [route, points, outline].filter(Array.isArray)
-  return [record, center, anchor_position, ...pointLists.flat()].filter(isPoint)
-}
-
-/** Serialized camera bounds used to cache cropped Circuit JSON. */
-type CameraKey = string
-
-const crops = new WeakMap<CircuitJson, Map<CameraKey, CircuitJson>>()
-
-/**
- * Only records near the camera reach circuit-to-svg, and silkscreen text never does, so the board layer stays
- * small and wordless.
- */
-function cropCircuit({
-  circuit,
-  view,
-}: {
-  circuit: CircuitJson
-  view: Viewbox
-}): CircuitJson {
-  const key = JSON.stringify(view)
-  const cache = crops.get(circuit) ?? new Map<CameraKey, CircuitJson>()
-  crops.set(circuit, cache)
-  const margin =
-    Math.max(view.maxX - view.minX, view.maxY - view.minY) * CROP_MARGIN
-  const cropped =
-    cache.get(key) ??
-    circuit.filter((record) => {
-      if (
-        record.type === "pcb_silkscreen_text" ||
-        record.type.startsWith("pcb_fabrication_note")
-      )
-        return false
-      if (
-        !record.type.startsWith("pcb_") ||
-        record.type === "pcb_board" ||
-        record.type === "pcb_copper_pour"
-      ) {
-        return true
-      }
-      const box = getPointBounds(recordPoints(record))
-      if (!box) return true
-      const overlapsX =
-        box.maxX >= view.minX - margin && box.minX <= view.maxX + margin
-      const overlapsY =
-        box.maxY >= view.minY - margin && box.minY <= view.maxY + margin
-      return overlapsX && overlapsY
-    })
-  cache.set(key, cropped)
-  if (cache.size > CACHED_CAMERAS_PER_BOARD)
-    cache.delete(cache.keys().next().value!)
-  return cropped
-}
-
-/** Serialized bounds and dimensions used to cache board SVGs. */
-type BoardSvgKey = string
-
-const boards = new WeakMap<CircuitJson, Map<BoardSvgKey, string>>()
-
-/** circuit-to-svg is the slow part on large boards, so keep the last few cameras per board. */
-function boardSvg({
-  circuit,
-  view,
-  width,
-  height,
-}: {
-  circuit: CircuitJson
-  view: Viewbox
-  width: number
-  height: number
-}): string {
-  const cache = boards.get(circuit) ?? new Map<BoardSvgKey, string>()
-  boards.set(circuit, cache)
-  const key = JSON.stringify([view, width, height])
-  const svg =
-    cache.get(key) ??
-    convertCircuitJsonToPcbSvg(cropCircuit({ circuit, view }), {
-      width,
-      height,
-      viewport: view,
-      layer: "top",
-      showSolderMask: true,
-      showFabricationNotes: false,
-      backgroundColor: boardColors.background,
-      colorOverrides: boardColors.overrides,
-    })
-  cache.set(key, svg)
-  if (cache.size > CACHED_CAMERAS_PER_BOARD)
-    cache.delete(cache.keys().next().value!)
-  return svg
-}
-
-/** Find the camera rect emitted by graphics-debug. */
-function cameraRect(svg: string): string {
-  let start = svg.indexOf("<rect")
-  while (start >= 0) {
-    const end = svg.indexOf(">", start)
-    if (end < 0) break
-    const rect = svg.slice(start, end + 1)
-    if (rect.includes('data-label="camera"')) return rect
-    start = svg.indexOf("<rect", end + 1)
-  }
-  throw new TypeError("Missing SVG camera rect")
-}
-
-/** Read a nonempty numeric attribute from a generated SVG tag. */
-function svgNumber({ tag, name }: { tag: string; name: string }): number {
-  const prefix = ` ${name}="`
-  let index = tag.indexOf(prefix)
-  while (index >= 0) {
-    const start = index + prefix.length
-    const end = tag.indexOf('"', start)
-    if (end < 0) break
-    if (end > start) return Number(tag.slice(start, end))
-    index = tag.indexOf(prefix, end + 1)
-  }
-  throw new TypeError(`Missing SVG attribute ${name}`)
-}
-
-/** Replace the generated SVG root's opening tag. */
-function replaceSvgRoot({ svg, tag }: { svg: string; tag: string }): string {
-  const end = svg.indexOf(">")
-  if (!svg.startsWith("<svg") || end < 0) return svg
-  return `${tag}${svg.slice(end + 1)}`
 }
 
 /**
@@ -265,3 +97,5 @@ export function boardPicture({
     overlay,
   }
 }
+
+export { boardColors } from "./board-picture-shared"

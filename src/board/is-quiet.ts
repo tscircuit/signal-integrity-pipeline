@@ -1,13 +1,5 @@
 import type { SimulationPcbDriverReceiverChannel } from "circuit-json"
-
-/** Check whether a valid channel pattern repeats a single bit. */
-function isConstantBitPattern(pattern: string): boolean {
-  const first = pattern[0]
-  for (const bit of pattern) {
-    if (bit !== first) return false
-  }
-  return true
-}
+import { isConstantBitPattern } from "./is-constant-bit-pattern"
 
 /** Pattern and timing shared by selected channels and aggressors. */
 export type DriverPattern = Pick<

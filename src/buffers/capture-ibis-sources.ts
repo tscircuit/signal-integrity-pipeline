@@ -1,17 +1,8 @@
 import { capturedIbisSources } from "./captured-ibis-sources"
 import { fail } from "./diagnostics"
 import { failInvalidIbisSource } from "./fail-invalid-ibis-source"
+import { IbisModelBytes } from "./ibis-model-bytes"
 import type { IbisSources } from "./types"
-
-/** Model bytes that serialize as exact UTF-8 in exported solver inputs. */
-class IbisModelBytes extends Uint8Array {
-  /** Decode only when exporting captured model bytes as JSON. */
-  toJSON(): string {
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
-      this,
-    )
-  }
-}
 
 /** Capture original bytes without decoding and give readers copies of byte views. */
 export function captureIbisSources(

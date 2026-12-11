@@ -1,6 +1,6 @@
-import { type GraphicsObject, getBounds, type Viewbox } from "graphics-debug"
-import { getBoardBounds } from "../route-visual/get-board-bounds"
+import type { GraphicsObject, Viewbox } from "graphics-debug"
 import type { CircuitJson } from "../schema"
+import { drawingBounds } from "./drawing-bounds"
 
 /** Keep a visible view box for drawings with coincident coordinates. */
 const MINIMUM_EXTENT_MM = 1e-3
@@ -36,22 +36,4 @@ export function boardPictureView({
     minY: box.minY - margin,
     maxY: box.maxY + margin,
   }
-}
-
-/** Use the board's extent when the drawing carries no geometry. */
-function drawingBounds({
-  circuit,
-  drawing,
-}: {
-  circuit: CircuitJson
-  drawing: GraphicsObject
-}): Viewbox {
-  if (
-    (
-      ["lines", "rects", "circles", "polygons", "points", "texts"] as const
-    ).some((key) => drawing[key]?.length)
-  ) {
-    return getBounds(drawing)
-  }
-  return getBoardBounds(circuit)
 }

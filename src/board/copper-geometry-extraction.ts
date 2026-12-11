@@ -3,61 +3,15 @@ import { BaseSolver } from "@tscircuit/solver-utils"
 import type { GraphicsObject } from "graphics-debug"
 import { type Artifact, rootScope, snapshot } from "../kernel"
 import type { Copper, Experiment } from "../model"
+import { captureInput } from "./capture-input"
 import { cloneCircuitJson } from "./clone-circuit-json"
 import {
   type CopperGeometryExtractionProgress,
   stepCopperGeometryExtraction,
 } from "./copper-geometry-extraction-steps"
-import { findPadContactWire } from "./copper-geometry-pad-contact"
 import { drawCopperGeometry } from "./copper-geometry-visual"
 import type { CircuitJson } from "./schema"
-
-/** Require every input endpoint to contact modeled copper. */
-function validateRequiredPorts({
-  db,
-  input,
-  geometry,
-}: {
-  db: ReturnType<typeof cju>
-  input: Experiment
-  geometry: Copper
-}): void {
-  for (const sourcePortId of input.requiredSourcePortIds) {
-    const pcbPort = db.pcb_port.getWhere({ source_port_id: sourcePortId })
-    if (
-      pcbPort?.layers.some((layer) =>
-        findPadContactWire({
-          geometry,
-          layer,
-          point: [pcbPort.x, pcbPort.y],
-          pcbPortId: pcbPort.pcb_port_id,
-        }),
-      )
-    )
-      continue
-    throw new Error(
-      `required endpoint ${sourcePortId} has no physical wire or via contact`,
-    )
-  }
-}
-
-/** Check whether a planning input can be reused as an immutable input. */
-function isDeeplyFrozen(input: unknown): boolean {
-  if (input === null || typeof input !== "object") return true
-  return Object.isFrozen(input) && Object.values(input).every(isDeeplyFrozen)
-}
-
-/** Read mutable caller inputs once without duplicating already frozen planning values. */
-function captureInput(input: Experiment): Experiment {
-  const captured = {
-    ...input,
-    requiredSourcePortIds: snapshot(input.requiredSourcePortIds),
-  }
-  if (!isDeeplyFrozen(input.circuitJson))
-    captured.circuitJson = snapshot(input.circuitJson)
-  if (!isDeeplyFrozen(input.scope)) captured.scope = snapshot(input.scope)
-  return Object.freeze(captured)
-}
+import { validateRequiredPorts } from "./validate-required-ports"
 
 /** Extract one trace per step, then verify the required endpoint contacts. */
 export class CopperGeometryExtractionSolver extends BaseSolver {

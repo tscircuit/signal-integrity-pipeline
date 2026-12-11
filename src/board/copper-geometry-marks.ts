@@ -1,29 +1,7 @@
 import type { Circle } from "graphics-debug"
 import type { Copper } from "../model"
-import { toBoardPoint } from "./copper/to-board-point"
-import type { CopperPoint } from "./geometry/types"
+import { drawRing } from "./draw-ring"
 import { planColors } from "./plan-visual-types"
-
-/** Graphics circles have fixed stroke widths, so make a ring from two fills. */
-function drawRing({
-  point,
-  radiusMm,
-  borderMm,
-  color,
-  label,
-}: {
-  point: Readonly<CopperPoint>
-  radiusMm: number
-  borderMm: number
-  color: string
-  label: string
-}): Circle[] {
-  const center = toBoardPoint(point)
-  return [
-    { center, radius: radiusMm, fill: color, label },
-    { center, radius: radiusMm - borderMm, fill: "white", label },
-  ]
-}
 
 /** Draw via barrels and pad contact points above the wires. */
 export function drawContacts({

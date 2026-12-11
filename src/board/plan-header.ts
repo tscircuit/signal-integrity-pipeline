@@ -1,22 +1,11 @@
 import type { Line, Rect, Text } from "graphics-debug"
+import { buildHeaderRows } from "./build-header-rows"
+import { getScaleLengthMm } from "./get-scale-length-mm"
 import { estimateTextWidthEms } from "./plan/estimate-text-width-ems"
 import { getPlanTextSizeMm } from "./plan/get-plan-text-size-mm"
-import { wrapPlanText } from "./plan/wrap-plan-text"
+import type { PlanHeaderScene } from "./plan-header-shared"
 import type { PlanFrame } from "./plan-view"
-import { type PlanVisualDiagnostic, planColors } from "./plan-visual-types"
-
-/** One centered line of the plan header. */
-export interface PlanHeaderRow {
-  text: string
-  color?: string
-}
-
-/** Data needed to frame the header, independent of the copper drawing. */
-interface PlanHeaderScene {
-  title: string
-  diagnostic?: PlanVisualDiagnostic
-  rows: readonly PlanHeaderRow[]
-}
+import { planColors } from "./plan-visual-types"
 
 /** Primitives reserved above the highest board mark. */
 interface PlanHeader {
@@ -30,79 +19,6 @@ export const PLAN_BAND_GAP = 1.54
 
 /** Vertical spacing of consecutive text rows, in text-size units. */
 export const PLAN_LINE_STEP = 1.31
-
-/** Readable scale-bar lengths in millimetres. */
-const SCALE_LENGTHS_MM = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100]
-
-/** Pick a standard length near one eighth of the drawn width. */
-function getScaleLengthMm(widthMm: number): number {
-  const targetLengthMm = widthMm / 8
-  return SCALE_LENGTHS_MM.reduce((best, length) => {
-    if (
-      Math.abs(Math.log(length / targetLengthMm)) <
-      Math.abs(Math.log(best / targetLengthMm))
-    )
-      return length
-    return best
-  })
-}
-
-/** A wrapped header row with its font size and optional hover diagnostic. */
-interface SizedHeaderRow extends PlanHeaderRow {
-  fontSizeMm: number
-  label?: string
-}
-
-/** Wrap the summary and append the legend at a size that fits one row. */
-function buildHeaderRows({
-  scene,
-  fontSizeMm,
-  widthMm,
-  legend,
-}: {
-  scene: PlanHeaderScene
-  fontSizeMm: number
-  widthMm: number
-  legend: readonly string[]
-}): SizedHeaderRow[] {
-  let titleColor: string = planColors.ink
-  if (scene.diagnostic) titleColor = planColors.failure
-  const rows = [
-    {
-      text: scene.title,
-      color: titleColor,
-      fontSizeMm: fontSizeMm * 1.32,
-    },
-    {
-      text: scene.diagnostic?.text,
-      color: planColors.failure,
-      fontSizeMm,
-      label: scene.diagnostic?.label,
-    },
-    ...scene.rows.map((row) => ({ ...row, fontSizeMm })),
-  ]
-  const wrapped = rows.flatMap((row) => {
-    if (!row.text) return []
-    return wrapPlanText({
-      text: row.text,
-      maxWidthEms: widthMm / row.fontSizeMm,
-    }).map((text) => ({
-      ...row,
-      text,
-    }))
-  })
-  const legendText = legend.join(" · ")
-  if (legendText)
-    wrapped.push({
-      text: legendText,
-      color: planColors.quiet,
-      fontSizeMm: Math.min(
-        fontSizeMm,
-        widthMm / estimateTextWidthEms(legendText),
-      ),
-    })
-  return wrapped
-}
 
 /** Center each line above the board at its normal reading size. */
 export function buildPlanHeader({
@@ -184,3 +100,5 @@ export function buildPlanHeader({
   })
   return { texts, rects, lines }
 }
+
+export type { PlanHeaderRow } from "./plan-header-shared"

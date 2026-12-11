@@ -1,6 +1,6 @@
 import { BaseSolver } from "@tscircuit/solver-utils"
 import type { GraphicsObject } from "graphics-debug"
-import { cloneCircuitJson, type PcbTrace, type WireSection } from "../board"
+import { cloneCircuitJson, type WireSection } from "../board"
 import { type Artifact, rootScope, snapshot } from "../kernel"
 import type { Copper, CrossSection, Dielectric, Experiment } from "../model"
 import { calculateRlgc, type RlgcMatrices } from "./cross-section"
@@ -8,9 +8,13 @@ import {
   type MaskThicknessSource,
   resolveMaterials,
 } from "./dielectric-materials"
+import { enumerateWirePairs } from "./enumerate-wire-pairs"
 import { groupCoupledWires } from "./group-coupled-wires"
 import type { PairCoupling } from "./pair-coupling"
 import { resolvePanelsPerEdge } from "./resolve-panels-per-edge"
+import { scoreWireSection } from "./score-wire-section"
+import { StageCrossSectionCache } from "./stage-cross-section-cache"
+import type { IndexedWireSection } from "./transmission-line-rlgc-shared"
 import type {
   CrossSectionKey,
   CrossSectionSolution,
@@ -26,64 +30,8 @@ const PARALLEL_COUPLING_WARNING = [
   "The copper scope and adjacent-layer model limit which interactions are considered.",
 ].join(" ")
 
-/** A wire pair or coupled wire group tied to its input section. */
-interface IndexedWireSection {
-  wireSectionIndex: number
-  wireSection: WireSection
-}
-
-/** Enumerate pairs incrementally without allocating an entire work queue. */
-function* enumerateWirePairs(
-  wireSections: readonly WireSection[],
-): IterableIterator<IndexedWireSection> {
-  for (const [wireSectionIndex, wireSection] of wireSections.entries()) {
-    for (const [firstPosition, firstWire] of wireSection.wires.entries()) {
-      for (
-        let secondPosition = firstPosition + 1;
-        secondPosition < wireSection.wires.length;
-        secondPosition++
-      ) {
-        yield {
-          wireSectionIndex,
-          wireSection: {
-            ...wireSection,
-            wires: [firstWire, wireSection.wires[secondPosition]],
-          },
-        }
-      }
-    }
-  }
-}
-
-/** Prioritize channel wires and use section length to break ties. */
-function scoreWireSection({
-  wireSection,
-  channelPcbTraceIds,
-}: {
-  wireSection: WireSection
-  channelPcbTraceIds: ReadonlySet<PcbTrace["pcb_trace_id"]>
-}): number {
-  const channelWireCount = wireSection.wires.filter((wire) =>
-    channelPcbTraceIds.has(wire.pcbTraceId),
-  ).length
-  return channelWireCount * 1e6 + wireSection.endMm - wireSection.startMm
-}
-
-/** Bound the number of matrices retained for reuse across channel simulations. */
-const STAGE_CROSS_SECTION_CACHE_LIMIT = 256
-
 /** Immutable matrices indexed by mesh resolution, geometry and materials. */
 type CrossSectionCache = Map<string, RlgcMatrices>
-
-/** Evict the oldest insertion when a new solve fills the shared cache. */
-class StageCrossSectionCache extends Map<string, RlgcMatrices> {
-  /** Only cache misses insert a matrix. */
-  override set(key: string, matrices: RlgcMatrices): this {
-    if (this.size >= STAGE_CROSS_SECTION_CACHE_LIMIT)
-      this.delete(this.keys().next().value!)
-    return super.set(key, matrices)
-  }
-}
 
 /** Construct channel solvers and release their shared cache at stage exit. */
 interface TransmissionLineRlgcFactory {

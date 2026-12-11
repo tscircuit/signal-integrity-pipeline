@@ -1,7 +1,8 @@
 import { Box } from "@flatten-js/core"
-import type { CopperPoint, TraceWire } from "../board"
+import type { TraceWire } from "../board"
 import type { Copper, Dielectric, Rlgc, Scope } from "../model"
 import { buildCrossSection, calculateCapacitanceMatrix } from "../rlgc"
+import { nearestRouteNode } from "./nearest-route-node"
 import type { RouteLadder } from "./route-ladder"
 import { findClosestWirePoints } from "./wire-proximity"
 
@@ -10,44 +11,27 @@ type CrossSectionKey = string
 
 /** Tolerance for locating contacts on the extracted geometry (mm). */
 const CONTACT_TOLERANCE = 1e-6
+
 /** Ignore pairs whose angle sine is effectively zero. */
 const MIN_ANGLE_SINE = 1e-6
+
 /** Allow one picometre when testing whether a plane intersects a conductor (mm). */
 const PLANE_TOLERANCE = 1e-9
+
 /** Ignore corrections below this capacitance (F). */
 const MIN_OBLIQUE_CAPACITANCE = 1e-23
+
 /** Micrometres per millimetre, used to round gaps outward. */
 const MICROMETRES_PER_MM = 1000
+
 /** Millimetres in a metre, for converting the integration length. */
 const MM_PER_METRE = 1000
+
 /** Panel count used when the route does not specify a field resolution. */
 const DEFAULT_OBLIQUE_PANELS = 12
+
 /** The approximation estimates coupling on the same or adjacent copper layers only. */
 const MAX_OBLIQUE_LAYER_DISTANCE = 1
-
-/** An electrical ladder node and its distance from the requested position in millimetres. */
-type NearestRouteNode = {
-  node: string
-  errorMm: number
-}
-
-/** Nearest existing electrical ladder node; the spatial-error distance is recorded per encounter. */
-function nearestRouteNode({
-  wire,
-  point,
-  wireNodes,
-}: {
-  wire: TraceWire
-  point: Readonly<CopperPoint>
-  wireNodes: RouteLadder["wireNodes"]
-}): NearestRouteNode {
-  const position = point[0] * wire.direction[0] + point[1] * wire.direction[1]
-  const nodes = [...wireNodes.get(wire.wireIndex)!]
-  const node = nodes.sort(
-    (a, b) => Math.abs(a.position - position) - Math.abs(b.position - position),
-  )[0]
-  return { node: node.node, errorMm: Math.abs(node.position - position) }
-}
 
 /** Report one pair of wires considered by the oblique approximation. */
 interface ObliqueEncounter {

@@ -1,44 +1,13 @@
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
-import type { Line, Point } from "graphics-debug"
+import type { Line } from "graphics-debug"
 import type { PcbTraceId, SourceTraceId } from "../ids"
-import { routeCopperTones } from "./route-copper-tones"
+import { drawRouteRun } from "./draw-route-run"
 import type { RouteDrawing } from "./route-drawing"
-import { routeStroke } from "./route-stroke"
-
-/** A route name and its stage-specific display color. */
-interface RouteCopperNet {
-  label: string
-  color: string
-}
-
-/** Contiguous points with the same copper layer and width. */
-interface RouteRun {
-  points: Point[]
-  layer: string
-  width: number
-}
-
-/** A stage can derive a copper tone from a richer net style. */
-type RouteNetColor<Net extends RouteCopperNet> = (
-  net: Net | undefined,
-) => string
-
-/** Draw a contiguous run using its net, or neutral copper for an unassigned route. */
-function drawRouteRun<Net extends RouteCopperNet>({
-  run,
-  net,
-  color,
-}: {
-  run: RouteRun
-  net: Net | undefined
-  color: RouteNetColor<Net> | undefined
-}): Line[] {
-  if (run.points.length <= 1) return []
-  let strokeColor: string = routeCopperTones.copper
-  if (net !== undefined) strokeColor = net.color
-  if (color !== undefined) strokeColor = color(net)
-  return routeStroke({ ...run, color: strokeColor, label: net?.label })
-}
+import type {
+  RouteCopperNet,
+  RouteNetColor,
+  RouteRun,
+} from "./route-nets-shared"
 
 /** Selected copper as layer-aware strokes, one colour per electrical net. */
 /** @internal */

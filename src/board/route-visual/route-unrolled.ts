@@ -1,43 +1,15 @@
 import type { TraceWire } from "../copper-geometry-types"
 import type { RouteNet, RouteView } from "../route-visual-view"
-
-/** A net and the distance along it from the start of its unrolled copper. */
-type UnrolledRoutePosition = {
-  net: RouteNet
-  distance: number
-}
+import { routePositionLookup } from "./route-position-lookup"
+import type {
+  RoutePositionLookup,
+  UnrolledWireOffset,
+} from "./route-unrolled-shared"
 
 /** The length of each unrolled net and a lookup from a wire position to a net distance. */
 type UnrolledRoutes = {
   lengths: Map<RouteNet, number>
   along: RoutePositionLookup
-}
-
-/** A wire's starting distance on its net. */
-interface UnrolledWireOffset {
-  net: RouteNet
-  offset: number
-  start: number
-}
-
-/** Resolve a wire position into a distance from the start of its net. */
-type RoutePositionLookup = (location: {
-  id: TraceWire["wireIndex"]
-  position: number
-}) => UnrolledRoutePosition | undefined
-
-/** Bind a position lookup to the offsets of one unrolled route. */
-function routePositionLookup(
-  offsets: ReadonlyMap<TraceWire["wireIndex"], UnrolledWireOffset>,
-): RoutePositionLookup {
-  return ({
-    id,
-    position,
-  }: Parameters<RoutePositionLookup>[0]): UnrolledRoutePosition | undefined => {
-    const entry = offsets.get(id)
-    if (!entry) return undefined
-    return { net: entry.net, distance: entry.offset + position - entry.start }
-  }
 }
 
 /** Selected section wires laid end to end per net, so a position on a wire becomes a distance along its net. */

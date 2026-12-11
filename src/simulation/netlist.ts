@@ -1,182 +1,18 @@
 import { cju } from "@tscircuit/circuit-json-util"
-import type { SimulationVoltageSource } from "circuit-json"
 import { type CircuitJson, selectPort } from "../board"
 import type { Modeling } from "../model"
+import { dcSpiceTerminals } from "./dc-spice-terminals"
 import { fail } from "./diagnostics"
-import { isSpiceLineBreak } from "./netlist/is-spice-line-break"
-import { isSpiceWordCharacter } from "./netlist/is-spice-word-character"
+import { hasUnsupportedPlacedSpice } from "./has-unsupported-placed-spice"
 import { isZeroOhmResistor } from "./netlist/is-zero-ohm-resistor"
 import { namespaceSpice } from "./netlist/namespace-spice"
 import { passiveSelectionComponents } from "./netlist/passive-selection-components"
 import { placedSubcircuitPins } from "./netlist/placed-subcircuit-pins"
-import { skipSpiceWhitespace } from "./netlist/skip-spice-whitespace"
-import { spiceTokenEnd } from "./netlist/spice-token-end"
 import { voltageSourceTerminals } from "./netlist/voltage-source-terminals"
+import type { SpiceTerminalPair } from "./netlist-shared"
 import type { CircuitNodes, ElectricalSources } from "./types"
-
-/** This many significant digits preserve double-precision values in SPICE decks. */
-const SPICE_SIGNIFICANT_DIGITS = 17
-
-/** One second contains this many milliseconds. */
-const MILLISECONDS_PER_SECOND = 1000
-
-/** Without a declared duty cycle, a square pulse stays high for half the period. */
-const DEFAULT_DUTY_CYCLE = 0.5
-
-interface ElectricalValue {
-  input: unknown
-  label: string
-  positive?: boolean
-}
-
-/** Rejects any input that is not finite and, when required, positive. */
-function finite({ input, label, positive = false }: ElectricalValue): number {
-  if (
-    typeof input === "number" &&
-    Number.isFinite(input) &&
-    (!positive || input > 0)
-  )
-    return input
-  let range = ""
-  if (positive) range = "positive "
-  return fail(
-    "electrical_input",
-    `${label}: explicit finite ${range}value required`,
-  )
-}
-
-/** Checks an electrical input and formats it for the deck. */
-function value(options: ElectricalValue): string {
-  return Number(
-    finite(options).toPrecision(SPICE_SIGNIFICANT_DIGITS),
-  ).toString()
-}
-
-/** Behavioral and controlled-source device prefixes excluded from placed passive subcircuits. */
-const UNSUPPORTED_SPICE_DEVICES = "BESGWFTbesgwft"
-
-const unsupportedSpiceDirectives = [
-  "include",
-  "lib",
-  "control",
-  "end",
-  "tran",
-  "ac",
-  "dc",
-]
-
-/** Find directives and device types excluded from placed passive subcircuits. */
-function hasUnsupportedPlacedSpice(source: string): boolean {
-  for (let start = 0; start < source.length; start++) {
-    if (start > 0 && !isSpiceLineBreak(source[start - 1])) continue
-    start = skipSpiceWhitespace({ source, start })
-    const first = source[start]
-    if (first && UNSUPPORTED_SPICE_DEVICES.includes(first)) return true
-    if (first !== ".") continue
-
-    let end = start + 1
-    while (isSpiceWordCharacter(source[end])) end++
-    const directive = source.slice(start + 1, end).toLowerCase()
-    if (unsupportedSpiceDirectives.includes(directive)) return true
-  }
-  return false
-}
-
-/** The two terminals on a SPICE resistor or inductor line. */
-type SpiceTerminalPair = [first: string, second: string]
-
-/** Resistor and inductor device prefixes used to find DC-connected terminals. */
-const DC_SPICE_DEVICES = "RLrl"
-
-/** Read the terminals of a resistor or inductor line that also has a separator after the second terminal. */
-function dcSpiceTerminals(line: string): SpiceTerminalPair | undefined {
-  const deviceStart = skipSpiceWhitespace({ source: line, start: 0 })
-  const device = line[deviceStart]
-  if (!device || !DC_SPICE_DEVICES.includes(device)) return undefined
-  const first = skipSpiceWhitespace({
-    source: line,
-    start: spiceTokenEnd({ source: line, start: deviceStart }),
-  })
-  const firstEnd = spiceTokenEnd({ source: line, start: first })
-  const second = skipSpiceWhitespace({ source: line, start: firstEnd })
-  const secondEnd = spiceTokenEnd({ source: line, start: second })
-  if (secondEnd === line.length) return undefined
-  return [line.slice(first, firstEnd), line.slice(second, secondEnd)]
-}
-
-/** Formats the source's DC or square-wave expression for the SPICE deck. */
-function voltageSourceExpression(source: SimulationVoltageSource): string {
-  if (source.is_dc_source || !source.wave_shape) {
-    return value({ input: source.voltage, label: "voltage source voltage" })
-  }
-  if (source.wave_shape !== "square") {
-    return fail(
-      "source_capability",
-      `Voltage waveform ${source.wave_shape} is unsupported by this PCB backend`,
-    )
-  }
-  let periodSeconds: number
-  if (source.period === undefined) {
-    periodSeconds =
-      1 /
-      finite({
-        input: source.frequency,
-        label: "source frequency",
-        positive: true,
-      })
-  } else {
-    periodSeconds = source.period / MILLISECONDS_PER_SECOND
-  }
-  const amplitude = finite({
-    input: source.peak_to_peak_voltage ?? source.voltage,
-    label: "source amplitude",
-  })
-  let low = 0
-  if (source.peak_to_peak_voltage !== undefined) {
-    low =
-      finite({ input: source.voltage, label: "source offset" }) - amplitude / 2
-  }
-  const high = low + amplitude
-  const riseSeconds = (source.rise_time ?? 0) / MILLISECONDS_PER_SECOND
-  const fallSeconds = (source.fall_time ?? 0) / MILLISECONDS_PER_SECOND
-  if (riseSeconds <= 0 || fallSeconds <= 0)
-    fail(
-      "source_edge",
-      "Square voltage sources require explicit positive rise/fall times",
-    )
-  const lowValue = value({ input: low, label: "source low" })
-  const highValue = value({ input: high, label: "source high" })
-  const delaySeconds = (source.pulse_delay ?? 0) / MILLISECONDS_PER_SECOND
-  const delay = value({ input: delaySeconds, label: "source delay" })
-  const riseValue = value({
-    input: riseSeconds,
-    label: "source rise",
-    positive: true,
-  })
-  const fallValue = value({
-    input: fallSeconds,
-    label: "source fall",
-    positive: true,
-  })
-  let pulseWidthSeconds: number
-  if (source.pulse_width === undefined) {
-    pulseWidthSeconds =
-      periodSeconds * (source.duty_cycle ?? DEFAULT_DUTY_CYCLE)
-  } else {
-    pulseWidthSeconds = source.pulse_width / MILLISECONDS_PER_SECOND
-  }
-  const width = value({
-    input: pulseWidthSeconds,
-    label: "source width",
-    positive: true,
-  })
-  const periodValue = value({
-    input: periodSeconds,
-    label: "source period",
-    positive: true,
-  })
-  return `PULSE(${lowValue} ${highValue} ${delay} ${riseValue} ${fallValue} ${width} ${periodValue})`
-}
+import { value } from "./value"
+import { voltageSourceExpression } from "./voltage-source-expression"
 
 /**
  * Turns physical voltage sources, declared supplies and selected passives into SPICE lines.

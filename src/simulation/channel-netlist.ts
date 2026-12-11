@@ -1,6 +1,5 @@
 import { cju } from "@tscircuit/circuit-json-util"
 import { BaseSolver } from "@tscircuit/solver-utils"
-import type { PcbComponent, PcbPort } from "circuit-json"
 import type { GraphicsObject } from "graphics-debug"
 import {
   cloneCircuitJson,
@@ -8,7 +7,6 @@ import {
   routeBuffers,
   routeFailure,
   routeLengths,
-  routeOutline,
   routePinDirection,
   routePortPoint,
   routeStrip,
@@ -36,7 +34,7 @@ import { generalDeclarations } from "./declarations"
 import { fail } from "./diagnostics"
 import { electricalSources } from "./netlist"
 import { modelRunDefinition } from "./netlist/model-run-definition"
-
+import { portComponentOutlines } from "./port-component-outlines"
 import type { CircuitNodes, Declarations } from "./types"
 
 /** Validated experiment, electrical nodes and buffer sources for the current run. */
@@ -334,44 +332,4 @@ export class ChannelNetlistSolver extends BaseSolver {
     }
     return drawing
   }
-}
-
-/** Circuit lookups and drawing scale shared by all component outlines. */
-interface PortOutlineContext {
-  pcbPorts: ReadonlyMap<PcbPort["source_port_id"], PcbPort>
-  components: ReadonlyMap<
-    PcbComponent["pcb_component_id"],
-    Readonly<PcbComponent>
-  >
-  unit: number
-}
-
-/** Outline the parts that own the selected ports. */
-function portComponentOutlines({
-  ports,
-  color,
-  label,
-  context,
-}: {
-  ports: Iterable<PcbPort["source_port_id"]>
-  color: string
-  label: string
-  context: PortOutlineContext
-}): NonNullable<GraphicsObject["polygons"]> {
-  const outlines: NonNullable<GraphicsObject["polygons"]> = []
-  const { pcbPorts, components, unit } = context
-  for (const id of new Set(
-    [...ports].map((port) => pcbPorts.get(port)?.pcb_component_id),
-  )) {
-    if (!id) continue
-    const component = components.get(id)
-    if (component)
-      outlines.push({
-        points: routeOutline(component),
-        stroke: color,
-        strokeWidth: unit * 0.2,
-        label,
-      })
-  }
-  return outlines
 }

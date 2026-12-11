@@ -1,22 +1,7 @@
 import { hypotenuse } from "../kernel"
 import type { BoundaryEdge } from "./boundary-edge"
+import { calculatePanelFraction } from "./calculate-panel-fraction"
 import type { BoundaryPanel } from "./cross-section-types"
-
-/** Grade panels toward the ends of each edge with a quartic distribution. */
-const PANEL_GRADING_POWER = 4
-
-/** Quartic grading resolves the integrable corner charge singularity. */
-function calculatePanelFraction({
-  i,
-  steps,
-}: {
-  i: number
-  steps: number
-}): number {
-  const start = i ** PANEL_GRADING_POWER
-  const end = (steps - i) ** PANEL_GRADING_POWER
-  return start / (start + end)
-}
 
 /** Build panels along a straight edge with its outward metal normal. */
 export function buildEdgePanels({
