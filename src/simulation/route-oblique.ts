@@ -4,6 +4,7 @@ import type { Copper, Dielectric, Rlgc, Scope } from "../model"
 import { buildCrossSection, calculateCapacitanceMatrix } from "../rlgc"
 import { nearestRouteNode } from "./nearest-route-node"
 import type { RouteLadder } from "./route-ladder"
+import type { NearestRouteNode } from "./route-oblique-shared"
 import { findClosestWirePoints } from "./wire-proximity"
 
 /** Serialized cross-section geometry used to reuse capacitance solves. */
