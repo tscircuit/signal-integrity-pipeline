@@ -133,7 +133,7 @@ in `eslint.config.mjs` and `tools/eslint/rules.mjs`.
 | `jsdoc/require-jsdoc` | Named functions and methods need a JSDoc comment. Inline callbacks are exempt. |
 | `local/typed-signature` | Named functions need parameter and return types in the signature. Constructors and setters do not need a return type. |
 | `no-restricted-syntax` | Use a string-literal union or an `as const` object in place of an enum. |
-| `local/one-export-per-file` | Each implementation file defines at most one exported callable. Keep private helpers beside their sole caller, name new implementation files for their export, and use `index.ts` only to re-export. |
+| `local/one-function-per-file` | Each source implementation file defines at most one top-level function or class, including private helpers and arrow/function expressions assigned to top-level variables. Move each additional helper into its own file; do not hide it inside another function. Overloads count as one, type declarations and inline callbacks do not count, and methods belong to their class. Name implementation files for their primary callable. Use `index.ts` only to re-export. |
 | `local/max-file-lines` | TypeScript files over 500 lines warn. If a file needs to stay together, document the reason with `/* eslint-disable local/max-file-lines -- <reason> */` at the top. |
 | `local/test-file-matches-source` | Map each behaviour file in `tests/<module>/<source>/` to `src/<module>/<source>.ts` or its directory's `index.ts`. Existing direct test paths also map to their source. Cross-cutting tests in `tests/compat`, `tests/tooling` and `tests/support` are exempt from source-file mapping. |
 

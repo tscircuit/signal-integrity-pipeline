@@ -95,15 +95,15 @@ tester.run("test-file-matches-source", rules["test-file-matches-source"], {
   ],
 })
 
-tester.run("one-export-per-file", rules["one-export-per-file"], {
+tester.run("one-function-per-file", rules["one-function-per-file"], {
   valid: [
-    "function helper() {} export function run() { helper() }",
+    "function helper() {}",
+    "export function run() { return items.map(item => item.name) }",
+    "export class Runner { first() {} second() {} }",
     "export function read(x: number): number; export function read(x: number) { return x }",
     "const run = () => {}; export { run, run as start }; export default run",
     "export class Runner {}; export type Run = () => void; export interface Options {}",
-    "class Runner {}; export type { Runner }; export default () => {}",
     "export default class {}; export const version = 1",
-    "const run = () => {}; export { type run }; export const next = () => {}",
     "export const run = (() => {}) satisfies () => void",
     {
       filename: "src/example/index.ts",
@@ -111,6 +111,15 @@ tester.run("one-export-per-file", rules["one-export-per-file"], {
     },
   ],
   invalid: [
+    {
+      code: "function helper() {} export function run() { helper() }",
+      errors: [{ messageId: "extraCallable", line: 1, column: 38 }],
+    },
+    {
+      code: "const helper = (() => {}) satisfies () => void; const next = () => {}",
+      errors: [{ messageId: "extraCallable" }],
+    },
+
     {
       code: "export function run() {} export async function next() {}",
       errors: [{ messageId: "extraCallable" }],
