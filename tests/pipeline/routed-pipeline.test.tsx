@@ -69,7 +69,7 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(pinnedDeck, async () => {
   const result = network.getOutput().deck!
   assert.equal(result.evidence.geometry_wires, 2)
   assert.equal(result.evidence.sections, 1)
-  assert.equal(Buffer.byteLength(result.deck), 20610)
+  assert.equal(Buffer.byteLength(result.deck), 20622)
   assert.equal(
     sha256(withPinnedPackageText(result.deck)),
     "0f4e6188a64dcc552d9d88f263aae9fc7ca85387881cddc230cc0b5f6ba1a03f",
@@ -92,6 +92,13 @@ function withPinnedPackageText(deck: string): string {
   const capacitanceNames = ["CPKG0a", "CPKG0b", "CPKG1a", "CPKG1b"]
   const packageNames = [...seriesNames, ...capacitanceNames]
   const lines = deck.split("\n")
+  assert.equal(
+    lines[0],
+    "Routed quasi-TEM coupled 2D extraction; Circuit JSON pcb_stackup (4 copper layers)",
+  )
+  // Preserve the original electrical oracle while checking the corrected title separately.
+  lines[0] =
+    "Routed quasi-TEM coupled 2D extraction; JLC standard stackup (assumed)"
   let packageCount = 0
   const pinned: string[] = []
   for (let index = 0; index < lines.length; index++) {
