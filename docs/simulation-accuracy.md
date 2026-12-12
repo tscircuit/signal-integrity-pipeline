@@ -116,7 +116,8 @@ set a 2 ps standard maximum step even for slow data.
 
 ### Supply droop and package bounce
 
-Omit `supplyImpedance` to keep ideal sources and converter die biases.
+Omitting `supplyImpedance` keeps ideal sources. Die biases stay ideal only
+when there are no retained physical voltage sources.
 When supplied, each retained source drives a separate series R and L with
 optional shunt C across its board terminals. All values must be finite and
 nonnegative with R or L positive. The same values apply to every source.
@@ -179,8 +180,8 @@ Choose one `ibisCorner` per board. The selected column drives vendor
 conversion, reference checks, inferred supplies and waveform or ramp edge
 planning, including aggressors. Check `compiled.evidence.ibis_corner` and the
 resolved `stackup` before comparing runs. Explicit sources retain their own
-values. Verify they match the selected vendor bias, especially when ideal
-die biases remain enabled. Missing vendor data can prevent a solve. No
+values. Check the mismatch warning when both terminal references are known.
+A retained physical source releases die biases for all models. Missing vendor data can prevent a solve. No
 automatic sweep, mixed corners, temperature interpolation or worst-case
 ordering is assumed. Visual threshold guides still use scalar model values.
 
@@ -189,3 +190,26 @@ minimum, typical and maximum inferred 3.0, 3.3 and 3.6 V and selected edges
 of 943, 583 and 244 ps respectively. The maximum case produced a 5.01 V
 simulated peak. Investigate overshoot, clamp validity, terminations and
 sensitivity before treating such a peak as a board prediction.
+
+### Diagnosing the maximum-corner peak
+
+The locked LVC1G04_IN_33 input has a ground clamp and no upper power
+clamp. The generated upper clamp carries zero current. Its Vinl and Vinh
+are scalar values. No explicit source was present, and the deck and die
+biases both used 3.6 V. With checked resolution, ngspice 42 produced
+5.014 V at the board pin and 5.199 V inside the receiver package. The
+board peak occurred at 12.873 ns. Maximum board DATA differences were
+6.22 mV under time refinement and 1.58 mV under spatial refinement.
+
+A diagnostic deck with 22 Ω in series at the driver reduced the board
+peak to 4.093 V. This is consistent with underdamped interconnect and
+package dynamics. The added resistor is absent from normal runs. No
+assumed clamp or voltage clipping was applied to the result.
+
+The same maximum corner with the illustrative 0.1 Ω, 1 nH, 10 nF feed
+caused the driver supply to reverse at about 11.86 ns. The pipeline now
+rejects this combination with `supply_reference`. Fixed-bias IBIS currents
+can become nonphysical as internal references move. Inspect `DIE_RAIL_`
+and compare `_DIE` against board-pin waveforms even on accepted runs.
+The guard catches polarity reversal only. It cannot certify valid bias,
+predict damage, or establish compliance. These results are synthetic.

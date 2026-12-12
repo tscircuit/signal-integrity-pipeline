@@ -8,6 +8,7 @@ import type {
 export interface Probe {
   readonly simulationVoltageProbeId: SimulationVoltageProbe["simulation_voltage_probe_id"]
   readonly name: string
+  readonly dieRail?: boolean
   readonly column: number
   readonly signalSourceId:
     | SourcePort["source_port_id"]
