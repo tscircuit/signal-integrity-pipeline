@@ -126,6 +126,10 @@ filament integral without plane spreading. The inverse loop matrix
 gives minimum-energy current fractions under unit total return current.
 Read `returnStitches` for IDs and fractions. In this case `returnInductanceH`
 includes the entire signal span and `inductanceH` is zero. Add them once. Other transitions keep the spreading estimate.
+If any adjacent reference is a power plane, a nearby ground post cannot
+close the loop. The estimate then uses the disclosed 10 mm assumption
+for a height change. No transfer through actual decoupling capacitors
+is inferred. Treat those transitions as unresolved return paths.
 Signal barrel AC loss uses nine passive skin stages on the outside of smooth
 plating. The model omits return post loss, finite plane edges, aperture
 distortion of the magnetic field, slot detours, shared currents between
