@@ -158,7 +158,9 @@ when there are no retained physical voltage sources.
 When supplied, each inferred supply and each physical DC source directly
 across known IBIS references (positive nominal difference) drives series R and L with
 optional shunt C across its board terminals. All values must be finite and
-nonnegative with R or L positive. The same values apply to each eligible rail.
+nonnegative. Explicit zero R and L isolate package impedance by holding the
+board supply ideal and releasing the die biases. Omit C in that case.
+A positive shunt capacitance requires a nonzero series impedance. The same values apply to each eligible rail.
 Square waves, intermediate regulator nodes and unidentified references stay
 ideal. Check which source indices have a `SUPPLY_i` probe before interpreting droop.
 Exclude package parasitics from these inputs. The solver removes paired
@@ -714,3 +716,20 @@ The minimum column limits voltage while the maximum column limits the
 available time. A single “worst” corner would hide this distinction.
 This longer run has no numerical sensitivity check. One deterministic
 cycle does not cover random jitter or establish a bit error rate.
+
+#### Package supply sensitivity
+
+On ohmx-box, the 20 ns typical DDR3 coupon in standard mode gave the
+following results. The board source stays at 1.5 V in both cases.
+
+| Supply boundary | Transmitter die rail (V) | Receiver die rail (V) | Worst data margin at die (mV) | Die before / after (ps) |
+| --- | ---: | ---: | ---: | ---: |
+| Inferred ideal die biases | 1.500 | 1.500 | 359 | 574 / 624 |
+| Explicit zero R and L, package retained | 0.972–2.177 | 1.227–1.758 | 311 | 517 / 610 |
+
+A separate 1 µΩ feed reproduced the package-only margin within 1 µV.
+This checks the zero-impedance boundary. The very large excursions make
+the fixed-bias switching weights suspect even though no data bit missed.
+The synthetic package uses only one supply ball and one return ball per
+end. Real packages can have many parallel supply connections. Do not use
+these rail excursions as predictions for an actual DDR3 board.

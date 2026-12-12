@@ -18,10 +18,10 @@ export function supplyFeed({
   const { resistanceOhms: r, inductanceH: l, capacitanceF: c = 0 } = feed
   if (
     ![r, l, c].every((x) => Number.isFinite(x) && x >= 0) ||
-    !(r > 0 || l > 0)
+    (r === 0 && l === 0 && c > 0)
   )
     throw new Error(
-      "supplyImpedance requires finite nonnegative R, L, C and nonzero R or L",
+      "supplyImpedance requires finite nonnegative R, L, C and a nonzero series impedance for a shunt capacitor",
     )
   const lines: string[] = []
   let node = pos
