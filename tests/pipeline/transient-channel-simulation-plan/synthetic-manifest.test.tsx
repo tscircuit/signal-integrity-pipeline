@@ -60,6 +60,8 @@ test("synthetic planning emits the receiver paths and hashes the supplied bytes"
     ["transient-channel-simulation-plan.json"],
   )
   assert.deepEqual(JSON.parse(artifacts[0].body), {
+    accuracy: "standard",
+    ibisCorner: "typical",
     channelSimulations: [
       { simulationPcbTransientChannelSimulationId, name: "TWO", warnings: [] },
     ],

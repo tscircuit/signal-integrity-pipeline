@@ -31,6 +31,7 @@ import {
 } from "../simulation"
 import type { SolverContext } from "../solver"
 import { captureBoard } from "./plan/capture-board"
+import { type ProbeMeasurement, probeMeasurements } from "./probe-measurements"
 import { resolutionCheck } from "./resolution-check"
 import { resolutionTrials } from "./resolution-trials"
 import { routedStage } from "./routed-stage"
@@ -97,6 +98,7 @@ export interface RoutedChannelSimulationView {
   readonly name: string
   readonly compiled: Deck
   readonly capture: Capture
+  readonly measurements: readonly ProbeMeasurement[]
   readonly resolutionCheck?: ReturnType<typeof resolutionCheck>
 }
 /** Completed channel simulation results and files from every routed stage. */
@@ -148,10 +150,17 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
     if (!this.solved) throw new Error("Routed pipeline is incomplete")
     if (this.output) return this.output
     const trials = this.experimentsAfter("ChannelTransientAnalysisSolver").map(
-      ({ id, name, deck, capture }): RoutedChannelSimulationView => {
+      (experiment): RoutedChannelSimulationView => {
+        const { id, name, deck, capture } = experiment
         if (!deck) throw new Error(`Experiment ${id} is missing deck`)
         if (!capture) throw new Error(`Experiment ${id} is missing capture`)
-        return { id, name, compiled: deck, capture }
+        return {
+          id,
+          name,
+          compiled: deck,
+          capture,
+          measurements: probeMeasurements({ experiment, capture }),
+        }
       },
     )
     const artifacts = this.pipelineDef.flatMap(({ solverName }) =>

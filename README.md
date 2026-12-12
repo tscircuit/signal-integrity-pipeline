@@ -34,6 +34,7 @@ const solver = new RoutedPipelineSolver({
 })
 await solver.solveAsync()
 const { channelSimulations, files } = solver.getOutput()
+for (const run of channelSimulations) console.table(run.measurements)
 ```
 
 ### How much should I trust a capture?
@@ -43,7 +44,8 @@ a denser field mesh and route ladder, half the maximum time step, tighter
 ngspice tolerances and the nine-pole loss fit. Both run once. Set `accuracy: "checked"` for three
 runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
 change from halving the step and refining the mesh separately.
-Check `compiled.evidence.warnings` before using the receiver voltages.
+Read `measurements` for voltage extrema, swing and optional scalar threshold
+entries. Ringing can add entries. Check `compiled.evidence.warnings` before using the receiver voltages.
 Supply rails default to ideal. To model droop, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
 Each retained source gets the same feed and a `SUPPLY_0`, `SUPPLY_1`, …

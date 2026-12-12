@@ -35,10 +35,14 @@ export function resolutionCheck({
     const slack = compiled.durationSeconds * ROUNDING
     if (
       times.length < 2 ||
-      times[0] > slack ||
+      Math.abs(times[0]) > slack ||
       Math.abs(times.at(-1)! - compiled.durationSeconds) > slack ||
       times.some(
-        (t, i) => i > 0 && t - times[i - 1] > compiled.stepSeconds + slack,
+        (t, i) =>
+          !Number.isFinite(t) ||
+          (i > 0 &&
+            (t <= times[i - 1] ||
+              t - times[i - 1] > compiled.stepSeconds + slack)),
       )
     )
       sparse = true
@@ -66,6 +70,8 @@ export function resolutionCheck({
           )
         },
       )
+      if (!Number.isFinite(timeMaxDeltaV) || !Number.isFinite(spaceMaxDeltaV))
+        throw new Error("Non-finite resolution difference")
       return { name, timeMaxDeltaV, spaceMaxDeltaV }
     },
   )
