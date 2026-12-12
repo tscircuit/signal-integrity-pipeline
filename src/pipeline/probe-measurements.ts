@@ -41,10 +41,11 @@ export function probeMeasurements({
       const path = experiment.receiverPaths.find(
         (p) => p.toSourcePortId === sourcePortId,
       )
-      const drives = stimuli.filter((s) => s.name === path?.channelName)
-      const single =
-        drives.length === 1 &&
-        drives[0].source_port_id === path?.fromSourcePortId
+      const drive = stimuli.find(
+        (d) =>
+          d.name === path?.channelName &&
+          d.source_port_id === path?.fromSourcePortId,
+      )
       // A receiver guide applies only to the declared local reference, never its global-ground leg copies.
       const reference = experiment.deck?.probes[index]?.referenceSourceId
       const declared = experiment.netlist?.probes.find(
@@ -52,18 +53,34 @@ export function probeMeasurements({
       )
       if (
         path &&
-        drives.length < 2 &&
         experiment.netlist &&
         declared &&
         reference === declared.referenceSourceId
       ) {
-        const band = receiverThreshold({
-          models: experiment.netlist.models,
-          ibisSources: experiment.ibisSources,
-          receivers: new Set([sourcePortId]),
-        })
-        if (band && band.high > band.low)
-          guides = { ...band, highEntries: 0, lowEntries: 0 }
+        const model = experiment.netlist.models.find((m) =>
+          m.metadata.pins.some((p) => p.port === sourcePortId),
+        )
+        const positive = model?.metadata.pins.find(
+          (p) => p.port === sourcePortId,
+        )
+        if (positive && positive.references.pulldown === reference) {
+          const band = receiverThreshold({
+            models: experiment.netlist.models,
+            ibisSources: experiment.ibisSources,
+            receivers: new Set([sourcePortId]),
+          })
+          if (band && band.high > band.low)
+            guides = { ...band, highEntries: 0, lowEntries: 0 }
+        } else if (positive && model) {
+          const negative = model.metadata.pins.find((p) => p.port === reference)
+          const swing = model.metadata.differentialPins.find(
+            (pair) =>
+              pair.pin === positive.physicalPin &&
+              pair.invertedPin === negative?.physicalPin,
+          )?.voltage
+          if (swing && swing > 0)
+            guides = { low: -swing, high: swing, highEntries: 0, lowEntries: 0 }
+        }
       }
       let minimumV = Infinity
       let maximumV = -Infinity
@@ -95,9 +112,9 @@ export function probeMeasurements({
         swingV: maximumV - minimumV,
         guides,
       }
-      if (guides && single)
+      if (guides && drive)
         result.margin = receiverMargin({
-          stimulus: drives[0],
+          stimulus: drive,
           times,
           values,
           low: guides.low,

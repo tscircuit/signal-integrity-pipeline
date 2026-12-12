@@ -4,7 +4,8 @@ import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
 /** Validity around observed clock edges. Times are available intervals before subtracting device requirements. */
 export interface StrobeTiming {
   clockProbe: string
-  clockCheck: "logic-bands" | "zero-crossing-only"
+  clockCheck: "logic-bands" | "zero-crossing-only" | "differential-swing"
+  differentialThresholdV?: number
   periodSeconds: number
   completeEdges: number
   ambiguousEdges: number
@@ -30,7 +31,7 @@ export function strobeTiming({
   clockProbe: string
   times: readonly number[]
   clock: readonly number[]
-  clockGuides?: { low: number; high: number }
+  clockGuides?: { low: number; high: number; differential?: boolean }
   data: readonly number[]
   low: number
   high: number
@@ -41,6 +42,7 @@ export function strobeTiming({
   if (clockGuides) {
     midpoint = (clockGuides.low + clockGuides.high) / 2
     clockCheck = "logic-bands"
+    if (clockGuides.differential) clockCheck = "differential-swing"
   }
   const period = stimulus.bit_duration_ms / MILLISECONDS_PER_SECOND
   const offset = stimulus.start_time_ms / MILLISECONDS_PER_SECOND
@@ -56,6 +58,8 @@ export function strobeTiming({
     ambiguousBits: [],
     missedBits: [],
   }
+  if (clockGuides?.differential)
+    result.differentialThresholdV = clockGuides.high
   let observedTail = Infinity
   let cursor = 1
   // A 01 clock starts low. The first launched edge is on data bit one.
@@ -165,17 +169,11 @@ export function strobeTiming({
     }
   }
   if (!result.completeEdges) return undefined
-  if (result.ambiguousEdges || result.missedEdges)
-    return {
-      clockProbe,
-      clockCheck,
-      periodSeconds: period,
-      completeEdges: result.completeEdges,
-      ambiguousEdges: result.ambiguousEdges,
-      missedEdges: result.missedEdges,
-      ambiguousBits: result.ambiguousBits,
-      missedBits: result.missedBits,
-    }
+  if (result.ambiguousEdges || result.missedEdges) {
+    delete result.minimumBeforeSeconds
+    delete result.minimumAfterSeconds
+    return result
+  }
   if (observedTail < (result.minimumAfterSeconds ?? Infinity)) {
     result.truncatedAfter = true
     delete result.minimumAfterSeconds

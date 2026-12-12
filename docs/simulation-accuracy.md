@@ -337,7 +337,7 @@ drawing a conclusion. This short pattern cannot bound worst-case crosstalk.
 ### What receiver margins mean
 
 Read `measurements.json` for the reported trial under each channel simulation.
-For driven single-ended receivers with scalar guides, `margin` uses the
+For driven receivers with logic guides, `margin` uses the
 transmitter bit centers, beginning half a bit after the declared offset.
 The command pattern already represents output logic. Linear interpolation
 gives a signed margin of Vinl minus voltage for a zero or voltage minus Vinh
@@ -353,12 +353,12 @@ by 0.710 V and spent 406 ps outside the low band. This is a routing warning.
 It cannot predict a latch event. There is no clock recovery, propagation
 delay compensation, glitch filter or setup/hold specification. A pin
 measurement and a die measurement have different references. Missing
-guides, disabled drivers, differential drive and gaps longer than a bit
+guides, disabled drivers and gaps longer than a bit
 omit the margin.
 
 ### Which sampling phases work?
 
-For a single-ended receiver, `margin.samplingWindow` reports the widest
+For a receiver with guides, `margin.samplingWindow` reports the widest
 continuous interval within one bit where **every complete captured bit**
 meets its expected guide. The start and end are seconds from the start
 of each transmitted bit. The calculation linearly interpolates crossings,
@@ -399,7 +399,7 @@ or independent full-wave result was used.
 
 ### Arrival timing and shared corner windows
 
-For single-ended data, `margin.arrivalWindow` aligns once to the first
+For data with guides, `margin.arrivalWindow` aligns once to the first
 commanded change. The receiver must still be in its initial logic band
 at launch. The first crossing of the midpoint between Vinl and Vinh in
 the commanded direction sets `delaySeconds`. The calculation shifts all
@@ -579,7 +579,7 @@ The optional `strobe` on a data measurement tests a different question from
 `commonWindow`. How much time does the data stay valid around the clock
 that actually arrived in this run? Declare exactly one clock with one
 receiver and the same rate as the data, delayed by half a bit. Every matching
-single-ended lane in the simulation is assumed to use it. Separate unrelated
+lane with input guides in the simulation is assumed to use it. Separate unrelated
 clock domains. A literal `"01"` does not declare a clock.
 
 The first clock edge launches at data bit 1's center (zero-based). Each
@@ -615,7 +615,7 @@ A single-ended clock must reach both logic bands around its received crossing.
 The swing may finish after the next launch but must reach the band before
 the clock crosses the midpoint again.
 A 2 mV ripple around the midpoint otherwise appears to be a valid edge.
-`clockCheck` distinguishes this test from differential `zero-crossing-only`,
+`clockCheck` distinguishes this test from a differential swing check and from `zero-crossing-only`,
 which cannot reject small swings without a differential input specification.
 `ambiguousBits` and `missedBits` list the affected zero-based bit indices.
 
@@ -630,3 +630,33 @@ If data stays valid to the end of the capture, that last observation only
 bounds the time after the clock edge from below. When this bound is shorter
 than all measured intervals, `truncatedAfter` is true and the after minimum
 and combined result are withheld. Extend the capture to resolve it.
+
+### Differential strobe
+
+The receiver's ordered physical pin pair must match a positive `vdiff`
+in IBIS `[Diff Pin]`. The P minus N waveform uses −vdiff for low and
++vdiff for high, following the
+[IBIS Modeling Cookbook, section 5.5.4](https://www.ibis.org/cookbook/cookbook-v4.pdf#page=73).
+This applies to pin and die measurements. Individual legs have no such
+guides. A differential strobe must reach both levels around the zero
+crossing. The crossing must occur in the launch interval, but the swing
+can finish later, before recrossing. Without a usable threshold, the result
+says `zero-crossing-only` and gives no differential logic margin.
+These guides do not check common-mode voltage or slew.
+
+The synthetic `tests/fixtures/ddr-strobe.tsx` has one AM335x package
+driving one W631GG6MB-12 package over three straight 8 mm top-layer
+traces, each 0.24 mm wide over inner1 ground. The data lane uses M3 to E3.
+The strobe uses P1/P2 to F3/G3 with a 0.350 V differential guide.
+It covers 20 ns at 800 Mbps, 16 commanded data bits of a pseudo-random
+binary sequence (PRBS7, seed 37), and a half-bit strobe offset. The
+separate ideal package supplies follow their own vendor columns.
+
+The transmitter uses the vendor's fastest 12 mA, 5% supply settings
+(`Model_351`, `Model_663`, `Model_855`) with `ODT_60` receivers.
+These were selected for compatible supply ranges and settling within
+one bit at every corner. The slower 9 mA strobe `Model_599` failed the
+minimum corner and `Model_658` failed typical. The converter still
+rejects overlapping edges. Do not substitute these settings for a
+board's actual programmed drive strength. This small coupon omits a full
+switching byte, signal vias, training, jitter and protocol timing limits.

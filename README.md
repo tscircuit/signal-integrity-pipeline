@@ -88,7 +88,10 @@ received clock edges. Sweep results report conservative minima in
 [assumptions and missing-edge handling](docs/simulation-accuracy.md#forwarded-clock).
 
 Read `measurements` for voltage extrema, swing and optional scalar threshold
-entries. Inspect `margin.missedCenters` on driven single-ended receivers.
+entries. Inspect `margin.missedCenters` on driven receivers. A differential
+pair needs an ordered IBIS `[Diff Pin]` match with a positive `vdiff`
+for logic margins. Check [the 800 Mbps strobe example](docs/simulation-accuracy.md#differential-strobe)
+for its limits.
 When complete bits include both logic levels, `margin.samplingWindow` gives
 the widest interval of sample phases that worked within every transmitted
 bit. Delay shortens this interval. For a clock that can shift, inspect
@@ -231,7 +234,7 @@ flowchart LR
   disconnect["HTTP client disconnects"] --> queue
   queue --> cancelled["Withdraw queued run or terminate active ngspice"]
   transient --> capture["Actual waveform samples"]
-  capture --> timing["Compare data with an optional forwarded clock at the receiver"]
+  capture --> timing["Check single-ended or differential receiver bands and compare data with the forwarded clock"]
 ```
 
 The backend validates JSON bodies, checks same-origin loopback

@@ -49,9 +49,13 @@ export function forwardedClock({
     const reference = measurements[index]
     const probe = experiment.deck?.probes[index]
     if (!probe || probe.signalSourceId !== ports[0]) return measurement
-    let clockGuides: ProbeMeasurement["guides"]
+    let clockGuides:
+      | { low: number; high: number; differential?: boolean }
+      | undefined
     if (ports.length === 2) {
       if (probe.referenceSourceId !== ports[1]) return measurement
+      if (reference.guides)
+        clockGuides = { ...reference.guides, differential: true }
     } else {
       if (!reference?.guides || !reference.margin) return measurement
       clockGuides = reference.guides
