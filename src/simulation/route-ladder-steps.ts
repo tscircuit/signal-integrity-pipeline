@@ -192,6 +192,7 @@ export function* routeLadderSteps({
         delaySecondsPerMetre: maximumDelaySecondsPerMetre,
       }),
       cappedSkinCells: 0,
+      lossPoleCount: 0,
       wireNodes,
     }
   }
@@ -390,6 +391,7 @@ export function* routeLadderSteps({
       delaySecondsPerMetre: maximumDelaySecondsPerMetre,
     }),
     cappedSkinCells,
+    lossPoleCount: poles.length,
     wireNodes,
   }
 }

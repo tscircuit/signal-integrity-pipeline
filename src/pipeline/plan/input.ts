@@ -23,10 +23,13 @@ export interface ValidatedBoard {
 
 /** Check the board and simulation settings once, including for empty boards. */
 export function validatePlanningBoard({
+  accuracy = "standard",
   circuitJson,
   ibisSwitchingCoefficientTolerance,
   nearbyGapMm,
 }: Board): ValidatedBoard {
+  if (accuracy !== "standard" && accuracy !== "refined")
+    throw new Error("accuracy must be standard or refined")
   validateCircuitRecords(circuitJson)
   validateIbisSwitchingCoefficientTolerance(ibisSwitchingCoefficientTolerance)
   const channelSimulations = listChannelSimulations(circuitJson).map(

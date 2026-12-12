@@ -25,6 +25,7 @@ import { type Artifact, rootScope, sha256, snapshot } from "../kernel"
 import type { Deck, Experiment } from "../model"
 import { branchSaves } from "./branch-saves"
 import { createRouteEndpoint } from "./create-route-endpoint"
+import { finite } from "./finite"
 import { lowestStimulusFrequencyHz } from "./lowest-stimulus-frequency-hz"
 import { namespaceSpice } from "./netlist/namespace-spice"
 import { spiceWords } from "./netlist/spice-words"
@@ -46,14 +47,12 @@ const JOIN_RESISTANCE = "1e-6"
 /** Weak DC anchor for otherwise floating neighbouring copper (ohms). */
 const BIAS_RESISTANCE = "1e9"
 
-/** Default SPICE current convergence tolerance (amperes). */
-const DEFAULT_CURRENT_TOLERANCE = 1e-9
-
-/** Relative convergence tolerance for transient voltages and currents. */
-const RELATIVE_TOLERANCE = "1e-4"
-
-/** Absolute voltage convergence tolerance in volts. */
-const VOLTAGE_TOLERANCE = "1e-6"
+/** Original routed deck tolerances, also used by direct assembly without a plan. */
+export const standardSpiceOptions = {
+  reltol: 1e-4,
+  abstol: 1e-9,
+  vntol: 1e-6,
+} as const
 
 /** Restrict Gear integration to second order. */
 const GEAR_MAX_ORDER = 2
@@ -110,7 +109,6 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       maxStepSeconds: stepSeconds,
       refinement,
       panels,
-      currentToleranceA,
       cellsPerRise,
     } = timing
     if (durationSeconds === undefined)
@@ -163,12 +161,12 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
           )
       }
     }
-    // The IBIS edge estimate does not cover independently switched voltage sources.
+    // Refined runs and independent square sources always use the wide loss fit.
     const hasSquareWave = db.simulation_voltage_source
       .list()
       .some((source) => !source.is_dc_source && source.wave_shape === "square")
     let lowestFrequency = 0
-    if (!hasSquareWave)
+    if (!hasSquareWave && refinement === 1)
       lowestFrequency = lowestStimulusFrequencyHz(controls[id]?.stimuli ?? [])
     const steps = routeLadderSteps({
       extracted,
@@ -201,8 +199,26 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       endpoint,
       groundPort: channelNetlist.groundSourcePortId,
     })
-    const currentTolerance = currentToleranceA ?? DEFAULT_CURRENT_TOLERANCE
-    const convergence = `klu reltol=${RELATIVE_TOLERANCE} abstol=${currentTolerance} vntol=${VOLTAGE_TOLERANCE}`
+    const options = db.simulation_experiment.get(id)?.spice_options
+    const reltol = finite({
+      input: options?.reltol ?? standardSpiceOptions.reltol,
+      label: "reltol",
+      positive: true,
+    })
+    const abstol = finite({
+      input:
+        timing.currentToleranceA ??
+        options?.abstol ??
+        standardSpiceOptions.abstol,
+      label: "abstol",
+      positive: true,
+    })
+    const vntol = finite({
+      input: options?.vntol ?? standardSpiceOptions.vntol,
+      label: "vntol",
+      positive: true,
+    })
+    const convergence = `klu reltol=${reltol.toExponential()} abstol=${abstol} vntol=${vntol.toExponential()}`
     const integration = `method=gear maxord=${GEAR_MAX_ORDER} pivrel=${PIVOT_TOLERANCE}`
     const lines = [
       "Routed quasi-TEM coupled 2D extraction; JLC standard stackup (assumed)",
@@ -389,7 +405,8 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         riseSeconds: fastestEdgeSeconds,
         refinement,
         panels,
-        currentToleranceA,
+        spiceOptions: { reltol, abstol, vntol },
+        currentToleranceA: abstol,
         cellsPerRise,
         stepSeconds,
         durationSeconds,
@@ -397,6 +414,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       scope,
       warnings,
       cells: ladder.cells,
+      loss_poles: ladder.lossPoleCount,
       capped_skin_cells: ladder.cappedSkinCells,
       maximum_cell_delay_s: ladder.maximumDelaySeconds,
       coupling: extracted.pairCouplings,

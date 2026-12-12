@@ -3,7 +3,7 @@ import type { Board, Experiment } from "../model"
 import type { ValidatedChannelSimulation } from "./plan/input"
 import { resolveReceiverTracePaths } from "./resolve-receiver-paths"
 import { prepareChannelSimulation } from "./signals"
-import { BASE_REFINEMENT } from "./transient-channel-simulation-plan-shared"
+import { resolutions } from "./transient-channel-simulation-plan-shared"
 
 /** Lower a validated declaration into one routed experiment. */
 export function buildExperiment({
@@ -17,7 +17,9 @@ export function buildExperiment({
 }): Experiment {
   const { channelSimulation, simulationPcbTransientChannelSimulationId } =
     validatedChannelSimulation
+  const resolution = resolutions[input.accuracy ?? "standard"]
   const prepared = prepareChannelSimulation({
+    resolution,
     boardCircuitJson: input.circuitJson,
     sources: input.ibisSources,
     ...validatedChannelSimulation,
@@ -49,9 +51,11 @@ export function buildExperiment({
     traceContacts: snapshot(traceContacts),
     modeling: snapshot(modeling),
     controls: snapshot(prepared.controls),
+    panelsPerEdge: resolution.panels,
     timing: Object.freeze({
+      panels: resolution.panels,
       fastestEdgeSeconds: prepared.fastestEdgeSeconds,
-      refinement: BASE_REFINEMENT,
+      refinement: resolution.refinement,
     }),
     warnings: snapshot(prepared.warnings || []),
     artifactPrefix,

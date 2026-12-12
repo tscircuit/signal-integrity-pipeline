@@ -8,6 +8,8 @@ export interface Board {
   readonly ibisSources: Readonly<Record<string, Uint8Array | string>>
   /** Maximum absolute IBIS switching-coefficient interpolation error. Defaults to 0.001. Use 0 to retain all knots. */
   readonly ibisSwitchingCoefficientTolerance?: number
+  /** Use refined for a denser mesh, smaller time steps and tighter ngspice tolerances. */
+  readonly accuracy?: "standard" | "refined"
   readonly nearbyGapMm?: number
   readonly captureDrivers?: boolean
   readonly disabledAggressorPorts?: readonly SourcePort["source_port_id"][]

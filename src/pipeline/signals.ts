@@ -11,6 +11,7 @@ import { inspectSignalPins } from "./signal-pins"
 import { prepareSignalSettings } from "./signal-settings"
 import { signalStepSeconds } from "./signal-step-seconds"
 import type { ChannelSimulationOptions } from "./signals-shared"
+import { resolutions } from "./transient-channel-simulation-plan-shared"
 import { validateComponentModels } from "./validate-component-models"
 import { validateSignalPins } from "./validate-signal-pins"
 import { withPreparedChannelControls } from "./with-prepared-channel-controls"
@@ -53,7 +54,9 @@ export function prepareChannelSimulation(
     patterns,
   })
   const fastestEdgeSeconds = Math.min(...edgeTimesSeconds)
+  const resolution = options.resolution ?? resolutions.standard
   const stepSeconds = signalStepSeconds({
+    refinement: resolution.refinement,
     patterns,
     durationSeconds,
     fastestEdgeSeconds,
@@ -70,6 +73,7 @@ export function prepareChannelSimulation(
   return withPreparedChannelControls({
     ...selection,
     stepSeconds,
+    spiceOptions: resolution.spiceOptions,
     fastestEdgeSeconds,
     ...supplied,
     durationSeconds,

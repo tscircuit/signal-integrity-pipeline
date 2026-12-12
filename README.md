@@ -25,12 +25,31 @@ import { RoutedPipelineSolver } from '@tscircuit/signal-integrity-pipeline'
 import { createNativeSolver, loadIbisSources } from '@tscircuit/signal-integrity-pipeline/node'
 
 const solver = new RoutedPipelineSolver({
-  input: { circuitJson, ibisSources: await loadIbisSources({ circuitJson, baseDir: '.' }) },
+  input: {
+    circuitJson,
+    ibisSources: await loadIbisSources({ circuitJson, baseDir: '.' }),
+    accuracy: 'standard', // Use 'refined' to check numerical sensitivity.
+  },
   context: { runSolver: createNativeSolver(), progress: console.log },
 })
 await solver.solveAsync()
 const { channelSimulations, files } = solver.getOutput()
 ```
+
+### How much should I trust a capture?
+
+Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
+a denser field mesh and route ladder, half the maximum time step, tighter
+ngspice tolerances and the nine-pole loss fit. Each mode runs once.
+Check `compiled.evidence.warnings` before using the receiver voltages.
+Ideal power rails, typical IBIS models and approximate via returns limit both
+modes. A completed capture alone cannot establish timing compliance.
+
+See [simulation accuracy and known shortcuts](docs/simulation-accuracy.md)
+for exact settings, evidence fields and an example where refinement helped
+one peak and made another less consistent.
+
+### Model inputs and execution
 
 `loadIbisSources` reads local files inside `baseDir` by default. Pass
 `allowRemote: true` for trusted designs with a direct HTTPS URL such as
@@ -43,9 +62,8 @@ destinations using the first DNS A record on every hop and allows up to
 eight URLs per board, three redirects,
 30 seconds and 16 MiB per download. Downloads run sequentially, so eight
 URLs can take up to four minutes. The solver only reads supplied bytes,
-keyed by the project path or the original HTTPS URL. For reproducible runs,
-pin the SHA-256 of each used file in `modeling.ibisModelAssetSha256` using
-those same keys.
+keyed by the project path or the original HTTPS URL. For reproducible runs, archive the exact model bytes and compare their
+SHA-256 hashes with the plan manifest.
 
 The `Board` input carries Circuit JSON, IBIS sources and board-wide settings.
 Planning attaches one `Experiment` for each declared transient run. The

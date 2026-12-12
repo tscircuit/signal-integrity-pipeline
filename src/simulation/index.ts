@@ -10,7 +10,10 @@
 
 export { branchSaves } from "./branch-saves"
 export { ChannelNetlistSolver } from "./channel-netlist"
-export { ChannelNetworkAssemblySolver } from "./channel-network-assembly"
+export {
+  ChannelNetworkAssemblySolver,
+  standardSpiceOptions,
+} from "./channel-network-assembly"
 export { ChannelTransientAnalysisSolver } from "./channel-transient-analysis"
 export { buildConnectionGraph } from "./connections/build-connection-graph"
 export { findConnectionPath } from "./connections/find-connection-path"
