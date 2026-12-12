@@ -63,11 +63,11 @@ column. These are observed extremes across the selected patterns.
 An [independent Maxwell calculation](docs/simulation-accuracy.md#independent-full-wave-pair-reference)
 found about 1% delay error for one uniform pair near 4.71 GHz. This check
 does not cover vias or receiver voltages. A separate [electrostatic via
-check](docs/simulation-accuracy.md#via-aperture-reference) found a 60%
+check](docs/simulation-accuracy.md#via-aperture-reference) found a 61%
 capacitance overestimate for a 0.3 mm opening in the old coax model.
 All modes now solve the field for through vias with round, centered
-plane openings. The discrepancy on that example falls to 2.3% in
-standard and 1.2% in refined. Shared slots retain a flagged approximation.
+plane openings. The discrepancy on that layered example falls to 2.0% in
+standard and 1.0% in refined. Shared slots retain a flagged approximation.
 
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
 a denser field mesh and route ladder, half the maximum time step, tighter

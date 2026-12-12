@@ -9,11 +9,11 @@ from skfem.helpers import dot, grad
 from microstrip import grid
 
 
-def capacitance(bottom, top, n, extent, inner=False):
+def capacitance(bottom, top, n, extent, inner=False, layered=True):
     r = grid(sorted({0, .068, .1, bottom/2, top/2, .6, 1.2, extent}), n)
     edges = [-extent, -.5, -.035, 0, .0994, .1146, .4812, .8478, .863,
               .9624, .9974, 1.5, .9624 + extent]
-    if inner:
+    if inner or layered:
         edges.extend([.3646, .3798, .5826, .5978])
     z = grid(sorted(edges), n)
     mesh = MeshTri.init_tensor(r, z)
@@ -34,6 +34,12 @@ def capacitance(bottom, top, n, extent, inner=False):
     def field(u, v, w):
         radius, height = w.x
         er = np.where((height > 0) & (height < .9624), 4.2395740905057675, 1.)
+        if layered:
+            # Keep average laminate inside etched foil clearances.
+            for low, high, value in [(0, .0994, 4.1), (.1146, .3646, 4.23),
+                                    (.3798, .5826, 4.4), (.5978, .8478, 4.23),
+                                    (.863, .9624, 4.1)]:
+                er = np.where((height > low) & (height < high), value, er)
         return 2*np.pi*radius*er*dot(grad(u), grad(v))
 
     a = field.assemble(basis)

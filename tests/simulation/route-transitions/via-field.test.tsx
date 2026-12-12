@@ -9,11 +9,11 @@ import { renderViaAntipadCoupon } from "../../fixtures/via-antipad-coupon"
 test("through-via field approaches independent quadratic element capacitance for equal and unequal openings", async () => {
   // Nominal apertures in tools/reference/via.py. The TSX pours have polygonal cutouts.
   for (const [bottomAntipadMm, topAntipadMm, reference, innerPlanes] of [
-    [0.3, 0.3, 187.416],
-    [0.3, 0.3, 235.822, true],
-    [0.6, 0.6, 138.376],
-    [0.3, 0.6, 162.922],
-    [0.6, 0.3, 162.922],
+    [0.3, 0.3, 186.359],
+    [0.3, 0.3, 235.661, true],
+    [0.6, 0.6, 137.97],
+    [0.3, 0.6, 162.191],
+    [0.6, 0.3, 162.191],
   ] as const) {
     const circuit = await renderViaAntipadCoupon({
       bottomAntipadMm,
@@ -45,6 +45,7 @@ test("through-via field approaches independent quadratic element capacitance for
       const error = Math.abs((stamped * 1e15) / reference - 1)
       let limit = 0.02
       if (refinement === 1) limit = 0.03
+      if (refinement === 4) limit = 0.009
       assert.ok(
         error < limit && error < previous,
         `${bottomAntipadMm}/${topAntipadMm} at ${refinement}: ${stamped * 1e15} fF`,

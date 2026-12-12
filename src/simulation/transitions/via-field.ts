@@ -11,20 +11,21 @@ const GRID_SCALE = 1e6
 
 /** Axisymmetric electrostatic energy of a through barrel with annular plane openings. */
 export function viaField({
-  layers,
+  stackup,
   planes,
   diameter,
   pad,
   er,
   count,
 }: {
-  layers: Copper["stackup"]["copperLayers"]
+  stackup: Copper["stackup"]
   planes: readonly PlaneAntipad[]
   diameter: number
   pad: number
   er: number
   count: number
 }): number {
+  const { copperLayers: layers, dielectrics } = stackup
   const bottom = layers[0]
   const top = layers[layers.length - 1]
   const openings = planes.map((plane) => ({
@@ -35,15 +36,8 @@ export function viaField({
   const extent =
     EXTENT_RATIO * Math.max(height, ...openings.map((o) => o.radius))
   const r = viaGrid({
-    edges: [
-      0,
-      diameter / 2,
-      pad / 2,
-      ...openings.map((o) => o.radius),
-      height / 2,
-      height,
-      extent,
-    ],
+    edges: [0, diameter / 2, pad / 2, ...openings.map((o) => o.radius), extent],
+    guides: [height / 2, height],
     count,
   })
   const z = viaGrid({
@@ -53,12 +47,15 @@ export function viaField({
       bottom.zMinMm,
       bottom.zMaxMm,
       ...openings.flatMap((o) => [o.zMinMm, o.zMaxMm]),
-      bottom.zMaxMm + height / 2,
+      ...dielectrics
+        .flatMap((layer) => [layer.zMinMm, layer.zMaxMm])
+        .filter((z) => z > bottom.zMaxMm && z < top.zMinMm),
       top.zMinMm,
       top.zMaxMm,
       top.zMaxMm + height / 2,
       top.zMaxMm + extent,
     ],
+    guides: [bottom.zMaxMm + height / 2],
     count,
   })
   const width = r.length
@@ -67,6 +64,12 @@ export function viaField({
   const right = new Float64Array(size)
   const up = new Float64Array(size)
   for (const [j, y] of z.entries()) {
+    let epsilon = 1
+    if (y >= bottom.zMaxMm && y < top.zMinMm) {
+      // Resin in etched foil openings is unspecified. Use the span average there.
+      const layer = dielectrics.find((d) => y >= d.zMinMm && y < d.zMaxMm)
+      epsilon = layer?.relativePermittivity ?? er
+    }
     for (const [i, x] of r.entries()) {
       const k = j * width + i
       const end = y <= bottom.zMaxMm || y >= top.zMinMm
@@ -81,8 +84,6 @@ export function viaField({
       if (i + 1 === width || j + 1 === z.length) continue
       const dr = r[i + 1] - x
       const dz = z[j + 1] - y
-      let epsilon = 1
-      if (y >= bottom.zMaxMm && y < top.zMinMm) epsilon = er
       // Each cell contributes two half-height radial faces and two annular axial faces.
       const middle = x + dr / 2
       const radial = (epsilon * Math.PI * middle * dz) / dr
