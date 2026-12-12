@@ -8,11 +8,12 @@ const MAX_STITCHES = 8
 
 /** Minimum-energy return through parallel posts between two equipotential planes. */
 interface ReturnLoop {
+  planeSpreading: boolean
   inductanceH: number
   stitches: { id: PcbVia["pcb_via_id"]; currentFraction: number }[]
 }
 
-/** Integrate the Neumann kernel along unequal parallel segments, using outer radius for self terms. */
+/** Use the parallel-plane magnetic Green function for spanning barrels and free filaments for partial spans. */
 export function returnLoop({
   signal,
   candidates,
@@ -27,6 +28,12 @@ export function returnLoop({
   platingMm: number
 }): ReturnLoop {
   const posts = [signal, ...candidates.slice(0, MAX_STITCHES)]
+  const [start, end] = returnSpan
+  const height = Math.abs(end - start)
+  const planeSpreading =
+    (signalSpan[1] - signalSpan[0]) * (end - start) > 0 &&
+    Math.min(...signalSpan) <= Math.min(start, end) &&
+    Math.max(...signalSpan) >= Math.max(start, end)
   const partial = posts.map((a, i) =>
     posts.map((b, j) => {
       let d = hypotenuse(a.x - b.x, a.y - b.y)
@@ -36,6 +43,18 @@ export function returnLoop({
       /** Evaluate the primitive in mm without cancellation for small offsets. */
       const integral = (z: number): number =>
         z * Math.asinh(z / d) - z ** 2 / (hypotenuse(z, d) + d)
+      if (planeSpreading) {
+        // For uniform current through the plane gap, B = mu I/(2 pi r).
+        // Integrating radial energy gives a log kernel. The arbitrary
+        // length reference cancels because every loop has zero net current.
+        const gap = height * Math.log(height / d)
+        if (i !== 0 || j !== 0) return gap
+        // The two exterior signal leads lie on opposite sides of ideal
+        // shielding planes. Keep their separate free-space self terms.
+        return (
+          gap + integral(signalSpan[0] - start) + integral(signalSpan[1] - end)
+        )
+      }
       const [a0, a1] = i === 0 ? signalSpan : returnSpan
       const [b0, b1] = j === 0 ? signalSpan : returnSpan
       return (
@@ -65,6 +84,7 @@ export function returnLoop({
   if (!(total > 0 && Number.isFinite(total)))
     throw new Error("Invalid via loop inductance")
   return {
+    planeSpreading,
     inductanceH: POST_INDUCTANCE_PER_MM / total,
     stitches: weights.map((weight, i) => ({
       id: posts[i + 1].pcb_via_id,

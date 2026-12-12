@@ -95,8 +95,9 @@ Supply rails default to ideal. To model droop, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
 Each inferred rail and identified DC supply gets the same feed and a
 `SUPPLY_i` board-side probe. Square-wave sources keep their specified waveform. Set `input.ibisCorner` to `"minimum"`, `"typical"` (default)
-or `"maximum"` for one vendor model column across the board. Approximate via
-returns and uncertain physical inputs limit every mode. A completed capture alone cannot establish timing compliance.
+or `"maximum"` for one vendor model column across the board. Spanning ground returns
+use an infinite-plane spreading estimate. Slots, finite plane edges
+and cavity modes remain outside the model. A completed capture alone cannot establish timing compliance.
 
 Set only known material values, for example `materials: { copperRoughnessRmsUm: 2 }`
 for 2 µm RMS foil. Other properties retain stackup or default values.

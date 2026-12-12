@@ -25,6 +25,7 @@ test("a second symmetric ground stitch reduces loop inductance and shares the re
       groundPort: db.source_net.getWhere({ name: "GND" })!.source_net_id,
     })
     const via = records.find((record) => record.kind === "via")!
+    assert.equal(via.planeSpreading, true)
     assert.ok(via.nearestGroundVia)
     assert.ok(Number(via.returnInductanceH) > 0)
     assert.ok(lines.some((line) => line.startsWith("RVT0skin8 ")))
