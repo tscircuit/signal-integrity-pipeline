@@ -1,4 +1,3 @@
-import { extractIbis } from "./extract-ibis"
 import { MAX_IBIS_BYTES, readLimited } from "./read-limited"
 import { requestModel } from "./request-model"
 
@@ -6,9 +5,13 @@ import { requestModel } from "./request-model"
 const MAX_REDIRECTS = 3
 const DOWNLOAD_TIMEOUT_MS = 30_000
 
-/** Check each destination before accepting a bounded IBIS file or vendor ZIP. */
+/** Check each destination before accepting a bounded IBIS file. */
 export async function downloadIbis(source: string): Promise<Buffer> {
   let url = new URL(source)
+  if (!url.pathname.toLowerCase().endsWith(".ibs"))
+    throw new Error(
+      "Expected a direct .ibs URL. Extract archives before simulation.",
+    )
   const signal = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS)
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const response = await requestModel({ url, signal })
@@ -25,7 +28,7 @@ export async function downloadIbis(source: string): Promise<Buffer> {
         throw new Error(`IBIS download failed (HTTP ${statusCode})`)
       if (Number(headers["content-length"]) > MAX_IBIS_BYTES)
         throw new Error("IBIS download exceeds 16 MiB")
-      return extractIbis(await readLimited(response))
+      return await readLimited(response)
     } finally {
       response.destroy()
     }

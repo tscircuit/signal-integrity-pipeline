@@ -18,7 +18,6 @@
 threshold: 85
 
 domain:
-  archive: A ZIP file that packages a model and optional supporting files.
   redirect: An HTTP response pointing to another download location.
   hosted: A model served from a public HTTPS address.
   attempt: one evaluation of a declared channel simulation

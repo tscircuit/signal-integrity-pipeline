@@ -1,7 +1,7 @@
-/** Bound both the compressed transfer and the decoded model. */
+/** Limit memory per hosted model, including responses without Content-Length. */
 export const MAX_IBIS_BYTES = 16 * 1024 * 1024
 
-/** Stop consuming a response or ZIP entry as soon as it crosses the limit. */
+/** Stop consuming a response as soon as it crosses the limit. */
 export async function readLimited(
   stream: AsyncIterable<Buffer>,
 ): Promise<Buffer> {
