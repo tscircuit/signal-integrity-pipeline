@@ -12,6 +12,8 @@ export interface StrobeTiming {
   missedEdges: number
   ambiguousBits: number[]
   missedBits: number[]
+  /** Smallest signed data margin sampled at a swing-qualified clock crossing. */
+  minimumDataMarginV?: number
   truncatedAfter?: true
   minimumBeforeSeconds?: number
   minimumAfterSeconds?: number
@@ -126,11 +128,18 @@ export function strobeTiming({
     }
     const fraction = (at - times[edge - 1]) / (times[edge] - times[edge - 1])
     const v = data[edge - 1] + fraction * (data[edge] - data[edge - 1])
-    if (sign * (v - limit) < 0) {
+    const margin = sign * (v - limit)
+    if (clockGuides)
+      result.minimumDataMarginV = Math.min(
+        result.minimumDataMarginV ?? Infinity,
+        margin,
+      )
+    if (margin < 0) {
       result.missedBits.push(bit)
       result.missedEdges++
       continue
     }
+    if (!clockGuides) continue
     for (const direction of [-1, 1]) {
       let i = edge
       if (direction < 0) i--
@@ -169,6 +178,8 @@ export function strobeTiming({
     }
   }
   if (!result.completeEdges) return undefined
+  if (!clockGuides) return result
+  if (result.ambiguousEdges) delete result.minimumDataMarginV
   if (result.ambiguousEdges || result.missedEdges) {
     delete result.minimumBeforeSeconds
     delete result.minimumAfterSeconds

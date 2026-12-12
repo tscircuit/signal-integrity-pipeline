@@ -83,7 +83,9 @@ opening and the shared opening in a resolution check also flags sensitivity.
 For a source-synchronous comparison, put one clock with `pattern="clock"`
 and `offset="0.5UI"` in the same simulation as its zero-offset data lanes.
 Read `measurements[i].strobe` for the shortest valid time before and after
-received clock edges. Sweep results report conservative minima in
+received clock edges and `strobe.minimumDataMarginV` for the worst voltage
+margin at those crossings. A zero crossing alone gives no timing estimate.
+Sweep results report conservative minima in
 `extremes[i].commonStrobe` when all runs support them. Group only lanes that share that clock. See
 [assumptions and missing-edge handling](docs/simulation-accuracy.md#forwarded-clock).
 
@@ -234,7 +236,7 @@ flowchart LR
   disconnect["HTTP client disconnects"] --> queue
   queue --> cancelled["Withdraw queued run or terminate active ngspice"]
   transient --> capture["Actual waveform samples"]
-  capture --> timing["Check single-ended or differential receiver bands and compare data with the forwarded clock"]
+  capture --> timing["Check receiver bands and sample data voltage and timing at qualified clock edges"]
 ```
 
 The backend validates JSON bodies, checks same-origin loopback

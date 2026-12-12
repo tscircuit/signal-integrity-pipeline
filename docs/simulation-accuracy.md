@@ -641,7 +641,17 @@ This applies to pin and die measurements. Individual legs have no such
 guides. A differential strobe must reach both levels around the zero
 crossing. The crossing must occur in the launch interval, but the swing
 can finish later, before recrossing. Without a usable threshold, the result
-says `zero-crossing-only` and gives no differential logic margin.
+says `zero-crossing-only`. Crossing and miss counts remain diagnostic.
+There is no timing, sampled voltage margin or combined strobe result in that case.
+
+`minimumDataMarginV` samples the interpolated data voltage at each qualified
+clock crossing. A one uses voltage minus the high guide and a zero uses
+the low guide minus voltage. A negative minimum quantifies a missed bit.
+Ambiguous clock edges suppress the minimum. With complete, valid timing,
+`commonStrobe` takes the smallest voltage margin across runs independently
+of the two time minima. They may come from different bits or corners.
+A change over 10 mV across numerical trials flags sensitivity even if the
+individual waveforms move less at fixed times.
 These guides do not check common-mode voltage or slew.
 
 The synthetic `tests/fixtures/ddr-strobe.tsx` has one AM335x package
@@ -660,3 +670,21 @@ minimum corner and `Model_658` failed typical. The converter still
 rejects overlapping edges. Do not substitute these settings for a
 board's actual programmed drive strength. This small coupon omits a full
 switching byte, signal vias, training, jitter and protocol timing limits.
+
+#### 800 Mbps numerical check
+
+On ohmx-box the 20 ns coupon took 232 s for all nine transients. Each
+corner had 14 complete clock edges with no ambiguous or missed samples at
+either location. The table takes the smallest time on each side across
+the base, finer time and finer spatial runs. The last column includes all
+probes. These results describe the swing and timing screens in #281,
+before the additional sampled voltage screen.
+
+| IBIS column | Pin before / after (ps) | Die before / after (ps) | Largest waveform change (mV) |
+| --- | ---: | ---: | ---: |
+| Minimum | 546.8 / 618.7 | 570.4 / 618.9 | 1.18 |
+| Typical | 544.9 / 628.5 | 573.9 / 624.5 | 1.90 |
+| Maximum | 532.3 / 619.6 | 569.0 / 616.2 | 2.77 |
+
+The receiver uses scalar 0.6 V and 0.9 V data guides. Neither the short
+pattern nor the convergence screen establishes a DDR3 timing budget.

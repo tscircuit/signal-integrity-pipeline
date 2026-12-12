@@ -32,4 +32,23 @@ test("a 2 mV zero crossing cannot certify receiver timing without a swing thresh
   assert.equal(commonStrobe([diagnostic, diagnostic, diagnostic]), undefined)
   assert.equal(diagnostic?.minimumBeforeSeconds, undefined)
   assert.equal(diagnostic?.minimumAfterSeconds, undefined)
+  assert.equal(diagnostic?.minimumDataMarginV, undefined)
+  const clockGuides = { low: -0.35, high: 0.35, differential: true }
+  const weak = strobeTiming({ ...input, clockGuides })
+  assert.equal(weak?.ambiguousEdges, 1)
+  assert.equal(weak?.minimumDataMarginV, undefined)
+  const qualified = {
+    ...input,
+    clockGuides,
+    clock: input.clock.map((v) => v * 500),
+  }
+  const good = strobeTiming(qualified)
+  assert.ok(Math.abs(good!.minimumDataMarginV! - 0.3) < 1e-12)
+  const miss = strobeTiming({
+    ...qualified,
+    data: input.data.map((v) => v - 0.4),
+  })
+  assert.equal(miss?.missedEdges, 1)
+  assert.ok(Math.abs(miss!.minimumDataMarginV! + 0.1) < 1e-12)
+  assert.equal(miss?.minimumBeforeSeconds, undefined)
 })
