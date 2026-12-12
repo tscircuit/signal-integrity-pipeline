@@ -387,7 +387,11 @@ bit counts differed, or a checked trial was sensitive or undersampled.
 Standard and refined sweeps have no resolution screen. Verify that the
 declared pattern, capture length and clock are appropriate before relying
 on the result. Neither check models setup, hold, jitter or clock recovery.
-A spurious first crossing or missing edge can misalign the pattern.
+If another transition in the same direction has already launched by
+the first crossing, a dropped pulse and long propagation delay can look
+identical. The result sets `margin.ambiguousArrival` and withholds the
+aligned and common windows. A spurious earlier crossing can still
+misalign the pattern.
 Do not infer channel flight time alone from a delay that includes the driver.
 
 On ohmx-box the checked SN74LVC1G04 two-trace sweep at 25 Mbps used

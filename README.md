@@ -83,6 +83,8 @@ When complete bits include both logic levels, `margin.samplingWindow` gives
 the widest interval of sample phases that worked within every transmitted
 bit. Delay shortens this interval. For a clock that can shift, inspect
 `margin.arrivalWindow` for the opening aligned to the first receiver edge.
+If a later command could explain that edge, `margin.ambiguousArrival`
+flags the ambiguity and the aligned opening is withheld.
 The sweep's `extremes[i].commonWindow` intersects all observed openings
 across comparable corners. Times include the delay from transmission.
 These are finite-pattern checks without clock recovery.

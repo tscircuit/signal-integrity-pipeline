@@ -8,7 +8,7 @@ export interface ArrivalWindow extends SamplingWindow {
 /** Anchor alignment once to the first commanded edge. Never search later cycles for a better opening. */
 export function arrivalWindow(
   input: Parameters<typeof samplingWindow>[0],
-): ArrivalWindow | undefined {
+): ArrivalWindow | "ambiguous" | undefined {
   const { bits, times, values, low, high, period, offset, slack } = input
   const rising = bits[0] === "0"
   let change = bits.indexOf("0")
@@ -39,6 +39,13 @@ export function arrivalWindow(
     if (!rising && (a <= midpoint || b > midpoint)) continue
     const crossing =
       times[i - 1] + ((times[i] - times[i - 1]) * (midpoint - a)) / (b - a)
+    // Another command of the same polarity makes a missing pulse
+    // indistinguishable from a long flight time without an external reference.
+    let commands = bits
+    if (input.repeat) commands += bits
+    const next = commands.indexOf(bits.slice(change - 1, change + 1), change)
+    if (next >= 0 && crossing + slack >= offset + (next + 1) * period)
+      return "ambiguous"
     const delaySeconds = Math.max(0, crossing - launch)
     const window = samplingWindow({ ...input, offset: offset + delaySeconds })
     if (!window) return undefined

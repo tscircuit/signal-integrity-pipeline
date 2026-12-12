@@ -30,6 +30,7 @@ test("a dropped first pulse cannot masquerade as two extra bits of flight time",
       high: 2,
     })
     assert.ok(result && result.missedCenters > 0)
+    assert.equal(result.ambiguousArrival, true)
     assert.equal(result.arrivalWindow, undefined)
   }
 })
