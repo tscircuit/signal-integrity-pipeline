@@ -10,13 +10,13 @@ const RELATIVE_TOLERANCE = 1e-9
 /** The shared multiport needs one diffusion time across its return surfaces. */
 export function planeDiffusion({
   geometry,
-  extracted,
+  sections,
 }: {
   geometry: Copper
-  extracted: Rlgc
+  sections: Rlgc["solvedWireSections"]
 }): number | undefined {
   const layers = new Set(
-    extracted.solvedWireSections.flatMap((section) =>
+    sections.flatMap((section) =>
       section.references.map((reference) => reference.layer),
     ),
   )

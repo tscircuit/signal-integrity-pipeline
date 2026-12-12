@@ -456,9 +456,15 @@ sheet resistance at DC. The current footprint still comes from the
 high-frequency field solution. The shared remainder includes mutual and
 capped conductor terms as well as plane loss. Its DC resistance is an
 estimate. No spatial plane or return-current spreading solve is performed.
-Standard mode and unequal reference diffusion times retain the infinite
-thickness model with a warning. Comparing standard and refined can therefore
-change the physical model. Checked keeps the same foil model in all trials.
+Standard retains the infinite thickness model. In refined and checked runs
+with unequal diffusion times, inspect `cell_plane_diffusion_seconds` in
+ladder cell order. Independent groups use their own sheets. Cells connected
+by a nonzero mutual skin term, even indirectly, must share a response to
+keep the loss matrix reciprocal. A group with conflicting return times
+keeps the half-space approximation (null). One cell may span multiple
+reference surfaces. Changing the mesh can split such a cell, so inspect
+the per-trial coverage when interpreting a sensitive result. This is still
+an approximation for different foils above and below one stripline.
 
 ### Independent full-wave pair reference
 

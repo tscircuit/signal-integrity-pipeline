@@ -72,7 +72,7 @@ standard and 1.0% in refined. Shared slots retain a flagged approximation.
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
 a denser field mesh and route ladder, half the maximum time step, tighter
 ngspice tolerances, the nine-pole loss fit and finite reference-foil loss
-when the reference layers share a diffusion time. Refined runs also retain
+when the reference layers in each coupled group share a diffusion time. Refined runs also retain
 weak neighbors whose combined coupling reaches the screening threshold. Both run once. Set `accuracy: "checked"` for three
 runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
 change from halving the step and refining the mesh separately. Check
@@ -280,7 +280,7 @@ flowchart TD
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes and compile IBIS models"]
-  s4 -->|"Netlist"| s5["5. Assemble coupled ladders and emit the SPICE deck"]
+  s4 -->|"Netlist"| s5["5. Group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
   s6 -->|"Capture, receiver margins, edge alignment and optional decision sensitivity check"| out[/"Inspection and sealed artifact ledger"/]

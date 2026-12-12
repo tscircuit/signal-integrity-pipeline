@@ -5,6 +5,7 @@ import { arcPoint } from "./arc-point"
 import { delaySecondsPerMetre } from "./delay-seconds-per-metre"
 import { maximumSkinCrossoverRate } from "./energy/maximum-skin-crossover-rate"
 import { seriesEnergy } from "./energy/series-energy"
+import { sharedPlaneTimes } from "./energy/shared-plane-times"
 import { shuntEnergy } from "./energy/shunt-energy"
 import { skinEnergy } from "./energy/skin-energy"
 import { maxCellDelay } from "./max-cell-delay"
@@ -48,6 +49,7 @@ const DIELECTRIC_REFERENCE_HZ = 1e9
 /** Integrate every local matrix energy onto delay-bounded route-arc cells, independent of curve tessellation. */
 export function* routeLadderSteps({
   planeDiffusionSeconds,
+  sectionPlaneTimes,
   extracted,
   endpoint,
   riseSeconds,
@@ -209,7 +211,9 @@ export function* routeLadderSteps({
     nodeNames.length,
   ].map((size) => new RouteEnergy({ size }))
   const strip = cells.map(() => 0)
-  for (const slice of extracted.solvedWireSections) {
+  const surfaces =
+    sectionPlaneTimes && cells.map(() => new Set<number | undefined>())
+  for (const [sectionIndex, slice] of extracted.solvedWireSections.entries()) {
     const grounded = slice.wires.flatMap((wire, i) => {
       if (arc.has(wire.wireIndex)) return []
       return [i]
@@ -252,6 +256,8 @@ export function* routeLadderSteps({
         })
         if (index === undefined)
           throw new Error("Route arc cell did not cover a geometric section")
+        if (sectionPlaneTimes)
+          surfaces![index].add(sectionPlaneTimes[sectionIndex])
         const { before, after } = cells[index]
         if (entry.sign > 0) {
           return {
@@ -347,8 +353,9 @@ export function* routeLadderSteps({
       })
   const stages = poles.map((_, p) => cells.map((_, i) => `ARCp${p}n${i}`))
   const stripStages = poles.map((_, p) => cells.map((_, i) => `ARCq${p}n${i}`))
+  const cellTimes = surfaces && sharedPlaneTimes({ skin, surfaces })
   const { lines: skinLines, cappedSkinCells } = skinEnergy({
-    planeDiffusionSeconds,
+    cellTimes: cellTimes ?? cells.map(() => planeDiffusionSeconds),
     tag: "ARC",
     before: current,
     stripStages,
@@ -399,6 +406,7 @@ export function* routeLadderSteps({
       cells,
       delaySecondsPerMetre: maximumDelaySecondsPerMetre,
     }),
+    cellPlaneTimes: cellTimes?.map((t) => t ?? null),
     cappedSkinCells,
     lossPoleCount: poles.length,
     wireNodes,

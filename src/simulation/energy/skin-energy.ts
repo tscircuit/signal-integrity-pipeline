@@ -30,7 +30,7 @@ interface SkinEnergy {
  * sequence gives u = z(s) x. Returns how many rows had their own share reduced by the cap.
  */
 export function skinEnergy({
-  planeDiffusionSeconds,
+  cellTimes,
   tag,
   before,
   stripStages,
@@ -40,7 +40,7 @@ export function skinEnergy({
   dc,
   strip,
 }: {
-  planeDiffusionSeconds?: number
+  cellTimes?: readonly (number | undefined)[]
   tag: string
   before: string[]
   stripStages: SkinStageNodes
@@ -117,7 +117,8 @@ export function skinEnergy({
     for (const kind of ["RS", "LP"] as const) {
       for (let i = 0; i < before.length; i++) {
         if (terms[i].length || (!(rest[i] > 0) && own[i] > 0)) continue
-        if (planeDiffusionSeconds && rest[i] > 0) {
+        const tau = cellTimes?.[i]
+        if (tau && rest[i] > 0) {
           if (p === 0 && kind === "RS")
             lines.push(
               ...planeLoss({
@@ -125,7 +126,7 @@ export function skinEnergy({
                 start: middle[i],
                 end: after[i],
                 scale: rest[i],
-                tau: planeDiffusionSeconds,
+                tau,
                 poles,
               }),
             )
@@ -158,14 +159,15 @@ export function skinEnergy({
         `G${tag}S${i}_${j} ${x} 0 ${tag}Su${j} 0 ${spiceCoefficient(normalized)}`,
       )
     }
-    if (planeDiffusionSeconds) {
+    const tau = cellTimes?.[i]
+    if (tau) {
       lines.push(
         ...planeLoss({
           tag: `${tag}P${i}`,
           start: `${tag}Su${i}`,
           end: "0",
           scale: 1,
-          tau: planeDiffusionSeconds,
+          tau,
           poles,
         }),
       )
