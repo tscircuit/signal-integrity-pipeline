@@ -313,6 +313,31 @@ measurement and a die measurement have different references. Missing
 guides, disabled drivers, differential drive and gaps longer than a bit
 omit the margin.
 
+### Which sampling phases work?
+
+For a single-ended receiver, `margin.samplingWindow` reports the widest
+continuous interval within one bit where **every complete captured bit**
+meets its expected guide. The start and end are seconds from the start
+of each transmitted bit. The calculation linearly interpolates crossings,
+clips each violation to the bit, then excludes all violating phases.
+Ringing can split the interval. Equal widths favor the earlier interval.
+Zero width means no common opening. The field is omitted unless complete
+bits include both levels. Center counts can include a partial final bit.
+
+On ohmx-box with ngspice 42, the typical SN74LVC1G04 two-trace fixture at
+100 Mbps with pattern `0111` and 39 ns duration captured four centers and
+three complete bits. For DATA the window ran from 3.188 to 10.000 ns.
+Standard, refined and checked gave 6.812 ns width to three decimals.
+One sequential run took 0.40, 0.58 and 1.20 seconds respectively after
+rendering. Timings depend on the board, cache and machine.
+
+Only a rising transition was exercised. The converter rejected 60 ns
+runs of `01` and `0011` because switching had not settled before the next
+edge. No samples were synthesized for those runs. This finite-pattern
+window excludes whole-bit latency shifts and clock recovery. It cannot
+establish setup, hold, statistical jitter or a bit error rate. A common
+sampling phase across corners must meet each run's constraints.
+
 ### Independent checks and finite return foil
 
 With `SI_NATIVE_TESTS=1` and the locked models on ngspice 42, the

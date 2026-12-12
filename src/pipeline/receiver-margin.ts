@@ -1,8 +1,11 @@
 import type { Control } from "../model"
 import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
 
+import { type SamplingWindow, samplingWindow } from "./sampling-window"
+
 /** Voltage headroom relative to the commanded level on an unshifted transmitter clock. */
 export interface ReceiverMargin {
+  samplingWindow?: SamplingWindow
   sampledBits: number
   missedCenters: number
   worstCenterV?: number
@@ -27,7 +30,7 @@ export function receiverMargin({
 }): ReceiverMargin | undefined {
   const { bits, repeat } = stimulus.transmission_pattern
   const period = stimulus.bit_duration_ms / MILLISECONDS_PER_SECOND
-  if (!(period > 0) || !bits.length)
+  if (!Number.isFinite(period) || !(period > 0) || !bits.length)
     throw new Error("Invalid receiver stimulus")
   // Allow roundoff when subtracting adjacent solver times and converting milliseconds.
   const slack = Number.EPSILON * Math.max(period, times.at(-1) ?? 0) * 8
@@ -90,5 +93,17 @@ export function receiverMargin({
     result.constantPatternMarginV = worst
     result.outsideBandSeconds = outside
   }
+  if (!constant)
+    result.samplingWindow = samplingWindow({
+      times,
+      values,
+      bits,
+      repeat,
+      period,
+      offset,
+      slack,
+      low,
+      high,
+    })
   return result
 }
