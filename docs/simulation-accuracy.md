@@ -99,11 +99,11 @@ short to answer the engineering question.
 For a ground-to-ground reference change the solver checks layer span and
 same-net pour coverage at each stitch center. It solves up to eight nearest
 parallel posts with equal plane potentials. Integrating the filament kernel
-over the shared height gives partial inductances. The inverse loop matrix
+over both complete spans gives partial inductances, including unequal
+heights and offsets. The inverse loop matrix
 gives minimum-energy current fractions under unit total return current.
 Read `returnStitches` for IDs and fractions. In this case `returnInductanceH`
-includes the common signal span and `inductanceH` covers only the remaining
-leads. Add them once. Other transitions keep the spreading estimate.
+includes the entire signal span and `inductanceH` is zero. Add them once. Other transitions keep the spreading estimate.
 Signal barrel AC loss uses nine passive skin stages on the outside of smooth
 plating. The model omits plane spreading in the parallel solve, return post
 loss, slot detours, shared currents between signal loops and cavity modes.
@@ -213,3 +213,13 @@ can become nonphysical as internal references move. Inspect `DIE_RAIL_`
 and compare `_DIE` against board-pin waveforms even on accepted runs.
 The guard catches polarity reversal only. It cannot certify valid bias,
 predict damage, or establish compliance. These results are synthetic.
+
+Via barrels and open stubs use the thickness-weighted permittivity of the
+dielectrics they cross. The concentric opening estimate removes annular
+pad area over a measured void. Eccentric openings, fringe fields and
+nonfunctional pads remain approximate or omitted. Four pi sections per
+open stub distribute its estimated L, C and plating DC resistance. The
+stub omits skin loss. The ngspice AC test checks the first notch within
+1% of an ideal line with the same total L and C. Independent midpoint
+integration checks unequal post inductance. Neither test establishes
+the actual L or C of a fabricated via.

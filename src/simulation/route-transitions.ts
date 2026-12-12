@@ -27,8 +27,10 @@ import {
 } from "./transitions/barrel-constants"
 import { barrelInductance } from "./transitions/barrel-inductance"
 import { barrelSkin } from "./transitions/barrel-skin"
+import { openStub } from "./transitions/open-stub"
 import { returnLoop } from "./transitions/return-loop"
 import { spanAntipad } from "./transitions/span-antipad"
+import { spanPermittivity } from "./transitions/span-permittivity"
 import { viaPlaneAntipads } from "./via-antipads"
 
 /** Copper conductivity in siemens per metre. */
@@ -156,7 +158,11 @@ export function routeTransitions({
       })
       const clearance = { planes, diameterMm: diameter, assumedMm }
       const antipad = spanAntipad({ ...clearance, lowMm: lo, highMm: hi })
-      const er = geometry.stackup.relativePermittivity!
+      const er = spanPermittivity({
+        stackup: geometry.stackup,
+        lowMm: lo,
+        highMm: hi,
+      })
       let inductanceH = barrelInductance({ height: h, diameter })
       const capacitanceF = barrelCapacitance({
         height: h,
@@ -201,9 +207,16 @@ export function routeTransitions({
             Math.abs(ref.surfaceZMm - layer.zMaxMm),
           )
           if (!(gap > LAYER_HEIGHT_TOLERANCE)) return sum
-          return (
-            sum + (VACUUM_PERMITTIVITY * er * padAreaMm2) / gap / MM_PER_METRE
-          )
+          const opening = planes.find((plane) => plane.layer === ref.layer)
+          let area = padAreaMm2
+          if (opening)
+            area = Math.max(
+              0,
+              (Math.PI *
+                (physical.outer_diameter ** 2 - opening.antipadMm ** 2)) /
+                4,
+            )
+          return sum + (VACUUM_PERMITTIVITY * er * area) / gap / MM_PER_METRE
         }, 0)
       })
       const referenceLayers = [...new Set(references.map((ref) => ref.layer))]
@@ -249,15 +262,15 @@ export function routeTransitions({
         after.length &&
         references.every((ref) => ground.has(ref.sourceNetId))
       ) {
-        const heightMm = Math.min(h, heightDifference)
         loop = returnLoop({
           signal: physical,
           candidates,
-          heightMm,
+          signalSpan: [fromLayerHeight, toLayerHeight],
+          returnSpan: [fromHeight, toHeight],
           platingMm: geometry.stackup.viaPlatingMm!,
         })
-        // The loop includes the signal post. Only add leads outside the common span.
-        inductanceH = barrelInductance({ height: h - heightMm, diameter })
+        // Both complete posts are already integrated into the loop.
+        inductanceH = 0
         returnInductanceH = loop.inductanceH
       } else if (heightDifference >= LAYER_HEIGHT_TOLERANCE) {
         const hole = nearest?.hole_diameter ?? GROUND_VIA_HOLE_MM
@@ -300,11 +313,16 @@ export function routeTransitions({
           height: stub,
           diameter,
           antipad: spanAntipad({ ...clearance, ...stubSpans[i] }),
-          er,
+          er: spanPermittivity({ stackup: geometry.stackup, ...stubSpans[i] }),
         })
         output.lines.push(
-          `L${tag}s${i} ${tap} ${tag}s${i} ${inductance}`,
-          `C${tag}s${i} ${tag}s${i} 0 ${capacitance}`,
+          ...openStub({
+            tag: `${tag}s${i}`,
+            tap,
+            resistance: (resistance * stub) / h,
+            inductance,
+            capacitance,
+          }),
         )
       }
       const record: RouteTransition = {
@@ -312,6 +330,7 @@ export function routeTransitions({
         id: physical.pcb_via_id,
         inductanceH,
         capacitanceF,
+        barrelRelativePermittivity: er,
         returnInductanceH,
         returnStitches: loop?.stitches,
         nearestGroundVia: nearest?.pcb_via_id ?? null,

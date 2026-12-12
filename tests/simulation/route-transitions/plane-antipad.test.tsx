@@ -41,6 +41,7 @@ test("compares DDR3-sized via capacitance at two plane clearances", async () => 
     })
     const transition = records.find(({ kind }) => kind === "via")
     assert(transition?.capacitanceF)
+    assert.deepEqual(transition.padCapacitanceF, [0, 0])
     const { copperLayers, viaPlatingMm, relativePermittivity } =
       geometry.stackup
     const bottom = copperLayers[0]

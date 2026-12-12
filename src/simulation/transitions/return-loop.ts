@@ -12,16 +12,18 @@ interface ReturnLoop {
   stitches: { id: PcbVia["pcb_via_id"]; currentFraction: number }[]
 }
 
-/** Integrate the Neumann kernel along equal parallel segments, using outer radius for self terms. */
+/** Integrate the Neumann kernel along unequal parallel segments, using outer radius for self terms. */
 export function returnLoop({
   signal,
   candidates,
-  heightMm,
+  signalSpan,
+  returnSpan,
   platingMm,
 }: {
   signal: PcbVia
   candidates: PcbVia[]
-  heightMm: number
+  signalSpan: readonly [number, number]
+  returnSpan: readonly [number, number]
   platingMm: number
 }): ReturnLoop {
   const posts = [signal, ...candidates.slice(0, MAX_STITCHES)]
@@ -30,8 +32,19 @@ export function returnLoop({
       let d = hypotenuse(a.x - b.x, a.y - b.y)
       if (i === j) d = a.hole_diameter / 2 + platingMm
       if (!(d > 0)) throw new Error("Overlapping return posts")
-      const length = hypotenuse(heightMm, d)
-      return heightMm * Math.asinh(heightMm / d) - heightMm ** 2 / (length + d)
+      // Twice integrating 1/sqrt(d²+z²) gives this even primitive up to a constant.
+      /** Evaluate the primitive in mm without cancellation for small offsets. */
+      const integral = (z: number): number =>
+        z * Math.asinh(z / d) - z ** 2 / (hypotenuse(z, d) + d)
+      const [a0, a1] = i === 0 ? signalSpan : returnSpan
+      const [b0, b1] = j === 0 ? signalSpan : returnSpan
+      return (
+        (integral(a1 - b0) +
+          integral(a0 - b1) -
+          integral(a0 - b0) -
+          integral(a1 - b1)) /
+        2
+      )
     }),
   )
   // Each loop carries +1 on the signal and -1 on its own ground post.
