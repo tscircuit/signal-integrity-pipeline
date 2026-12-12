@@ -171,9 +171,17 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
     if (!hasSquareWave && refinement === 1)
       lowestFrequency = lowestStimulusFrequencyHz(controls[id]?.stimuli ?? [])
     let planeDiffusionSeconds: number | undefined
-    if (refinement > 1)
-      planeDiffusionSeconds = planeDiffusion({ geometry, extracted })
+    let sectionPlaneTimes: (number | undefined)[] | undefined
+    if (refinement > 1) {
+      const sections = extracted.solvedWireSections
+      planeDiffusionSeconds = planeDiffusion({ geometry, sections })
+      if (!planeDiffusionSeconds)
+        sectionPlaneTimes = sections.map((section) =>
+          planeDiffusion({ geometry, sections: [section] }),
+        )
+    }
     const steps = routeLadderSteps({
+      sectionPlaneTimes,
       planeDiffusionSeconds,
       extracted,
       endpoint,
@@ -403,7 +411,11 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         "not a complete board/PDN simulation.",
       ].join(" "),
     ]
-    if (planeDiffusionSeconds)
+    if (ladder.cellPlaneTimes)
+      warnings.push(
+        "Reference diffusion is local to coupled skin groups. Null cell times use a half-space when return surfaces differ or are unknown.",
+      )
+    if (planeDiffusionSeconds || ladder.cellPlaneTimes?.some((t) => t !== null))
       warnings.push(
         "Finite foil diffusion uses the shared skin remainder, including mutual terms. DC return spreading is approximated by the high-frequency current footprint.",
       )
@@ -432,6 +444,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
     )
     const evidence = {
       plane_diffusion_seconds: planeDiffusionSeconds,
+      cell_plane_diffusion_seconds: ladder.cellPlaneTimes,
       ibis_corner: corner,
       supply_impedance: this.input.modeling.supplyImpedance,
       endpoint_nodes: endpointNodes,
