@@ -163,9 +163,9 @@ board supply ideal and releasing the die biases. Omit C in that case.
 A positive shunt capacitance requires a nonzero series impedance. The same values apply to each eligible rail.
 Square waves, intermediate regulator nodes and unidentified references stay
 ideal. Check which source indices have a `SUPPLY_i` probe before interpreting droop.
-Exclude package parasitics from these inputs. The solver removes paired
-converter VDIE biases on power and ground while retaining VPKG links and
-package elements. Read `compiled.evidence.supply_impedance` and the additional
+Exclude package parasitics from these inputs. The converter connects power and ground through the vendor package
+directly, without ideal die biases or zero-volt current-sensing links.
+This changes deck text and may change adaptive solver timestamps. Read `compiled.evidence.supply_impedance` and the additional
 `SUPPLY_i` probes. These record board voltage, not internal die voltage.
 
 On the 100 Mbps two-trace TSX fixture with SN74LVC1G04 and native ngspice 42,
@@ -781,3 +781,13 @@ shared VSS ball, ignores current crowding and mutual inductance, and has
 no on-die decoupling model. The pipeline does **not** automatically make
 this substitution. Neither row bounds the real hardware response. Use the
 comparison to identify where package data could change a decision.
+
+#### Native package rail conversion
+
+The preceding package comparisons used the former deck rewrite. With the
+native package option in ibis-to-spice 373c4207, the same one-ball 20 ns
+typical case on ohmx-box gave 0.923–2.133 V at the transmitter and
+1.225–1.778 V at the receiver. Die data margin was 313 mV with 515 / 609 ps
+before / after. Both rails still triggered the screen. The converter now
+owns the package nodes and ground shunts. Treat this as a model change
+when comparing old and new deck hashes or waveforms.
