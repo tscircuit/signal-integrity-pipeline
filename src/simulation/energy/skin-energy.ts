@@ -2,6 +2,7 @@ import { crossoverPoles, type LossPole, skinCrossover } from "../../extraction"
 import type { RouteEnergy } from "../route-energy"
 import { conductorSkinShare } from "./conductor-skin-share"
 import { MIN_RESISTIVE_COUPLING } from "./min-resistive-coupling"
+import { planeLoss } from "./plane-loss"
 import { spiceCoefficient } from "./spice-coefficient"
 
 /** Tolerance for checking the diagonally dominant skin loss remainder. */
@@ -21,7 +22,7 @@ interface SkinEnergy {
  * z(s) = sum(skin s / (s + rate)) ~ sqrt(s/pi). Row i's own share a_i is its conductor-wall Wheeler term (`strip`),
  * shifted by its own crossover w_i = pi (R_dc,i / a_i)^2 (`skinCrossover`), so with the series R_dc it gives
  * sqrt(R_dc^2 + a_i^2 s/pi): DC and the conductor's skin loss are not counted twice. The remainder (plane walls and
- * every mutual term) has no DC part and keeps the plain sqrt(f) network. a_i is capped at S_ii - sum_j |S_ij| so
+ * every mutual term) uses the half-space network or a shared finite-sheet diffusion response. a_i is capped at S_ii - sum_j |S_ij| so
  * the remainder stays diagonally dominant, hence positive semidefinite: both parts are passive and reciprocal.
  * Each a_i stage is a scalar R || L chain from `before` through `stripStages`. Remainder rows without mutual terms
  * are scalar chains through `stages`; coupled rows share one normalized multiport: a series VCCS carries
@@ -29,6 +30,7 @@ interface SkinEnergy {
  * sequence gives u = z(s) x. Returns how many rows had their own share reduced by the cap.
  */
 export function skinEnergy({
+  planeDiffusionSeconds,
   tag,
   before,
   stripStages,
@@ -38,6 +40,7 @@ export function skinEnergy({
   dc,
   strip,
 }: {
+  planeDiffusionSeconds?: number
   tag: string
   before: string[]
   stripStages: SkinStageNodes
@@ -114,6 +117,20 @@ export function skinEnergy({
     for (const kind of ["RS", "LP"] as const) {
       for (let i = 0; i < before.length; i++) {
         if (terms[i].length || (!(rest[i] > 0) && own[i] > 0)) continue
+        if (planeDiffusionSeconds && rest[i] > 0) {
+          if (p === 0 && kind === "RS")
+            lines.push(
+              ...planeLoss({
+                tag: `${tag}P${i}`,
+                start: middle[i],
+                end: after[i],
+                scale: rest[i],
+                tau: planeDiffusionSeconds,
+                poles,
+              }),
+            )
+          continue
+        }
         let coefficient = rest[i] * poles[p].skin
         if (kind === "LP") coefficient /= poles[p].rate
         let start = middle[i]
@@ -140,6 +157,19 @@ export function skinEnergy({
       lines.push(
         `G${tag}S${i}_${j} ${x} 0 ${tag}Su${j} 0 ${spiceCoefficient(normalized)}`,
       )
+    }
+    if (planeDiffusionSeconds) {
+      lines.push(
+        ...planeLoss({
+          tag: `${tag}P${i}`,
+          start: `${tag}Su${i}`,
+          end: "0",
+          scale: 1,
+          tau: planeDiffusionSeconds,
+          poles,
+        }),
+      )
+      continue
     }
     for (const [p, pole] of poles.entries()) {
       let node = `${tag}Su${i}`

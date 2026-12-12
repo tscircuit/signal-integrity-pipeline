@@ -18,6 +18,7 @@ Repeat close decisions with refined and keep all physical inputs identical.
 | Target ladder cells per fastest edge before long-route adjustment | 10 | 20 |
 | Maximum time step | Smallest of bit time / 100, edge time / 20 and duration / 2 | Half the standard limit |
 | Skin and dielectric loss fit | 5 poles if eligible, otherwise 9 | 9 poles |
+| Return foil | Infinite thickness | Finite when reference diffusion times agree |
 | Relative, current (A), voltage (V) tolerances | 1e-4, 1e-9, 1e-6 | 1e-5, 1e-12, 1e-8 |
 
 Standard checks the shortest repeating period and twice the longest hold,
@@ -256,23 +257,36 @@ gave the following simulated board-pin values. Each passed the 10 mV screen.
 | IBIS column | DATA peak | First DATA entry at 2 V | VICTIM_0 range |
 | --- | ---: | ---: | ---: |
 | minimum | 3.004 V | 14.625 ns | −0.024 to 0.088 V |
-| typical | 3.589 V | 13.188 ns | −0.259 to 0.301 V |
-| maximum | 5.014 V | 12.457 ns | −0.975 to 1.511 V |
+| typical | 3.589 V | 13.188 ns | −0.260 to 0.301 V |
+| maximum | 5.012 V | 12.458 ns | −0.973 to 1.510 V |
 
 At maximum, the quiet pin left the guaranteed low region (0.8 V) without
 reaching the high guide (2 V). The logic state in between is uncertain.
 Inspect the die waveform and compare termination or spacing changes before
 drawing a conclusion. This short pattern cannot bound worst-case crosstalk.
 
-### Independent checks and a known miss
+### Independent checks and finite return foil
 
 With `SI_NATIVE_TESTS=1` and the locked models on ngspice 42, the
 matched-line delay, open-end reflections, symmetric pair propagation and
 vendor DDR3 fixture replay checks passed. Replay exercises the converter
 against its input data. It cannot validate a fabricated channel.
 
-The mixed-thickness pair in `tests/simulation/route-ladder.test.tsx` is an
-**expected failure**. At 10 MHz, mode 0 gave 0.5830 dB/m against the
-independent filament reference of 0.6525 dB/m (−10.66%). The test runner
-counts the expected failure as a pass. Treat low-frequency attenuation
-for dissimilar traces cautiously even when the resolution screen passes.
+For the mixed-thickness pair in `tests/simulation/route-ladder.test.tsx`,
+mode 0 at 10 MHz originally gave 0.5830 dB/m against a 15.2 µm plane
+filament reference of 0.6525 dB/m (−10.66%). Changing only the reference to
+infinite thickness gave 0.5822 dB/m. With finite foil the ladder gave
+0.6468 dB/m (−0.87%) against the original reference. All three native
+attenuation tests passed the existing limits from 10 MHz to 5 GHz.
+The filament comparison shares the electrostatic capacitance matrix.
+
+In refined and checked modes, inspect `compiled.evidence.plane_diffusion_seconds`.
+For common diffusion time τ = μ₀ σ thickness², a passive resistor and
+inductor ladder approximates x coth(x), with x² = sτ. This retains the
+sheet resistance at DC. The current footprint still comes from the
+high-frequency field solution. The shared remainder includes mutual and
+capped conductor terms as well as plane loss. Its DC resistance is an
+estimate. No spatial plane or return-current spreading solve is performed.
+Standard mode and unequal reference diffusion times retain the infinite
+thickness model with a warning. Comparing standard and refined can therefore
+change the physical model. Checked keeps the same foil model in all trials.

@@ -140,10 +140,12 @@ interface StraightLine {
 
 /** Straight parallel wires along x, one per section conductor; conductor loss is scaled (1e-3 = near-lossless). */
 function straightLine({
+  planeThicknessM,
   section,
   lossScale,
 }: {
   section: CrossSection
+  planeThicknessM?: number
   lossScale: number
 }): StraightLine {
   const solved = calculateRlgc({ crossSection: section })
@@ -199,7 +201,18 @@ function straightLine({
     pairCouplings: [],
   }
   const endpoint = createStraightEndpoint()
-  return { line, ladder: routeLadder({ extracted, endpoint, riseSeconds }) }
+  let planeDiffusionSeconds: number | undefined
+  if (planeThicknessM)
+    planeDiffusionSeconds = 4e-7 * Math.PI * 5.8e7 * planeThicknessM ** 2
+  return {
+    line,
+    ladder: routeLadder({
+      extracted,
+      endpoint,
+      riseSeconds,
+      planeDiffusionSeconds,
+    }),
+  }
 }
 
 /**
@@ -886,7 +899,11 @@ async function modalAttenuation({
   section: CrossSection
   planeThicknessM: number
 }): Promise<ModalAttenuationPoint[]> {
-  const { line, ladder } = straightLine({ section, lossScale: 1 })
+  const { line, ladder } = straightLine({
+    section,
+    lossScale: 1,
+    planeThicknessM,
+  })
   const ports = section.conductors.map((_, i) => i)
   const runs: GoldenRows[] = []
   for (const port of ports) {
@@ -1094,12 +1111,10 @@ test.skipIf(skipNativeTests)(coupledAttenuation, async () => {
   assert.deepEqual(failures, [])
 })
 
-// Known failure: mode 0 is off by -10.7% at 10 MHz (the model planes are half-spaces).
-// Every other point is within the band.
+// A half-space return underestimates mode 0 by 10.66% at 10 MHz on this finite-foil pair.
 const mixedAttenuation =
   "golden stage 6: mixed-thickness pair modal attenuation follows a 2 x 2 filament reference"
-const mixedAttenuationTest = skipNativeTests ? test.skip : test.failing
-mixedAttenuationTest(mixedAttenuation, async () => {
+test.skipIf(skipNativeTests)(mixedAttenuation, async () => {
   // 0.1 x 0.0152 mm beside 0.2 x 0.035 mm, 0.1 mm gap.
   const { records, failures } = await pairAttenuation({
     label: "mixed 0.1@15.2um / 0.2@35um",
