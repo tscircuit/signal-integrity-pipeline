@@ -1,6 +1,6 @@
 import { type DiagnosticInit, diagnostics } from "../kernel"
 
-/** Reuse the solver's IBIS asset diagnostic for hosted model failures. */
+/** Reuse the buffers module's IBIS asset diagnostic for hosted model failures. */
 const raise = diagnostics("adapters", [
   "file_path",
   "ibis_asset",

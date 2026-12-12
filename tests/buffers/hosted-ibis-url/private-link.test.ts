@@ -1,12 +1,19 @@
-import { test } from "bun:test"
+import { spyOn, test } from "bun:test"
 import assert from "node:assert/strict"
 import { loadIbisSources } from "../../../src/adapters"
-import { loadModelSource } from "../../../src/buffers"
+import * as remote from "../../../src/adapters/download-ibis"
+import { loadModelSource, validateIbisSources } from "../../../src/buffers"
+import { rootScope } from "../../../src/kernel"
 import { renderPackageModel } from "../../fixtures/package-input"
 
-test("reject sensitive hosted keys without repeating them in errors", async () => {
+test("reject archives and sensitive hosted keys without echoing them", async () => {
+  using download = spyOn(remote, "downloadIbis").mockRejectedValue(
+    new Error("Unexpected download"),
+  )
   const model = await renderPackageModel()
   for (const url of [
+    "https://www.ti.com/lit/zip/scem216c",
+    "https://vendor.example/models.zip?file=chip.ibs",
     "https://vendor.example/chip.ibs?token=secret",
     "HTTPS://vendor.example/chip.ibs?token=secret",
     "http://vendor.example/chip.ibs?token=secret",
@@ -32,13 +39,18 @@ test("reject sensitive hosted keys without repeating them in errors", async () =
       }),
       error,
     )
+    const request = { ...record, pipelineId: model.simulation_ibis_model_id }
+    assert.throws(() => loadModelSource({ model: request, sources: {} }), error)
     assert.throws(
       () =>
-        loadModelSource({
-          model: { ...record, pipelineId: model.simulation_ibis_model_id },
-          sources: {},
+        validateIbisSources({
+          models: [request],
+          ibisSources: {},
+          modeling: { ibisModelAssetSha256: {} },
+          scope: rootScope("buffers"),
         }),
       error,
     )
   }
+  assert.equal(download.mock.calls.length, 0)
 })

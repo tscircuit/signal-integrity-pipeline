@@ -4,7 +4,8 @@ import { requestModel } from "./request-model"
 
 /** Allow short vendor redirect chains within one download deadline. */
 const MAX_REDIRECTS = 3
-const DOWNLOAD_TIMEOUT_MS = 30_000
+const DOWNLOAD_TIMEOUT_SECONDS = 30
+const MILLISECONDS_PER_SECOND = 1000
 
 /** HTTP responses that direct the download to the Location header. */
 const REDIRECT_STATUS_CODES = new Set([
@@ -18,11 +19,9 @@ const REDIRECT_STATUS_CODES = new Set([
 /** Check each destination before accepting a bounded IBIS file. */
 export async function downloadIbis(source: string): Promise<Buffer> {
   let url = new URL(source)
-  if (!url.pathname.toLowerCase().endsWith(".ibs"))
-    throw new Error(
-      "Expected a direct .ibs URL. Extract archives before simulation.",
-    )
-  const signal = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS)
+  const signal = AbortSignal.timeout(
+    DOWNLOAD_TIMEOUT_SECONDS * MILLISECONDS_PER_SECOND,
+  )
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const response = await requestModel({ url, signal })
@@ -54,7 +53,10 @@ export async function downloadIbis(source: string): Promise<Buffer> {
     const model = new URL(source)
     const label = model.origin + model.pathname
     if (signal.aborted)
-      fail("ibis_asset", `${label}: IBIS download timed out after 30 seconds`)
+      fail(
+        "ibis_asset",
+        `${label}: IBIS download timed out after ${DOWNLOAD_TIMEOUT_SECONDS} seconds`,
+      )
     if (error instanceof Error) fail("ibis_asset", `${label}: ${error.message}`)
     fail("ibis_asset", `${label}: IBIS download failed`)
   }
