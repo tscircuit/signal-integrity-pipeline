@@ -91,7 +91,8 @@ export function routeTransitions({
   const layers = geometry.stackup.copperLayers
   const viaFields = new Map<string, number>()
   // Cosine intervals per feature, checked against independent quadratic elements.
-  let subdivisions = 12
+  let subdivisions = 8
+  if (refinement > 1) subdivisions = 12
   if (refinement > 2) subdivisions = 16
   const db = cju([...circuit])
   const connectivity = getSourcePortConnectivityMapFromCircuitJson(db.toArray())
@@ -206,12 +207,18 @@ export function routeTransitions({
         { refs: before, name: via.from_layer },
         { refs: after, name: via.to_layer },
       ]
+      if (planes.some((p) => p.irregular))
+        output.warnings.push(
+          `${physical.pcb_via_id}: Irregular plane opening reduced to the nearest copper radius. Coax capacitance may be overestimated.`,
+        )
       const field =
-        refinement > 1 &&
-        planes.length === 2 &&
+        planes.length > 0 &&
         lo === layerHeight({ layers, name: layers[0].name }) &&
         hi === layerHeight({ layers, name: layers[layers.length - 1].name }) &&
-        planes.every((p) => p.antipadMm > diameter + VIA_POSITION_TOLERANCE)
+        planes.every(
+          (p) =>
+            !p.irregular && p.antipadMm > diameter + VIA_POSITION_TOLERANCE,
+        )
       if (field) {
         const pad = physical.outer_diameter
         const key = JSON.stringify([planes, diameter, pad, er])
@@ -446,7 +453,7 @@ export function routeTransitions({
   )
   if (viaFields.size) {
     output.warnings.push(
-      "Vias with viaFieldSubdivisions include both end pads and fringing in an isolated axisymmetric field with averaged substrate and ideal return planes. Other vias use coax and separate pad estimates. Internal pads are omitted.",
+      "Vias with viaFieldSubdivisions include both end pads and fringing in an isolated axisymmetric field with averaged substrate and ideal return planes. Other vias use coax and separate pad estimates, assuming outer pad diameter + 0.20 mm where a clearance is unavailable. Internal pads are omitted.",
     )
   } else {
     output.warnings.push(

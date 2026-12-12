@@ -9,7 +9,7 @@ const EXTENT_RATIO = 4
 /** Merge chordal roundoff in nominally identical apertures, in millimetres. */
 const GRID_SCALE = 1e6
 
-/** Axisymmetric electrostatic energy of a through barrel with two annular plane openings. */
+/** Axisymmetric electrostatic energy of a through barrel with annular plane openings. */
 export function viaField({
   layers,
   planes,
