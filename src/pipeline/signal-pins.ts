@@ -1,4 +1,5 @@
 import { cju } from "@tscircuit/circuit-json-util"
+import type { IbisCorner } from "@tscircuit/ibis-to-spice"
 import {
   type CircuitJson,
   type ConnectivityMap,
@@ -26,9 +27,11 @@ export interface SignalPins extends SignalIndex {
 export function inspectSignalPins({
   circuit,
   sources,
+  corner,
   driverReceiverChannels,
 }: {
   circuit: CircuitJson
+  corner?: IbisCorner
   sources: IbisSources
   driverReceiverChannels: SimulationPcbDriverReceiverChannel[]
 }): SignalPins {
@@ -37,7 +40,12 @@ export function inspectSignalPins({
       [signal.driver, ...signal.receivers].flatMap(endpointPorts),
     ),
   )
-  const selectedPins = inspectPins({ circuit, sources, ports: endpointIds })
+  const selectedPins = inspectPins({
+    circuit,
+    sources,
+    corner,
+    ports: endpointIds,
+  })
   const connectivity = getSourcePortConnectivityMapFromCircuitJson(circuit)
   const rails = collectSignalRailIds({
     db: cju([...circuit]),

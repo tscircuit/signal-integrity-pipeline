@@ -33,7 +33,13 @@ export function prepareChannelSimulation(
   const nearbyGapMm =
     channelSimulation.nearby_copper_inclusion_distance ?? options.nearbyGapMm
   const { circuit, ...selection } = selectChannelSimulation(options)
-  const inspection = { ...selection, circuit, sources, nearbyGapMm }
+  const inspection = {
+    ...selection,
+    circuit,
+    sources,
+    nearbyGapMm,
+    corner: options.ibisCorner,
+  }
   const signalPins = inspectSignalPins(inspection)
   const scopedPins = scopeSignalPins({ ...inspection, signalPins })
   const scoped = { ...selection, ...scopedPins, circuit, signalPins }

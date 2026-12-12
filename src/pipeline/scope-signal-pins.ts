@@ -1,3 +1,4 @@
+import type { IbisCorner } from "@tscircuit/ibis-to-spice"
 import {
   type CircuitJson,
   channelCopperScope,
@@ -11,10 +12,12 @@ import type { SignalPins } from "./signal-pins"
 export function scopeSignalPins({
   circuit,
   sources,
+  corner,
   nearbyGapMm,
   signalPins,
 }: {
   circuit: CircuitJson
+  corner?: IbisCorner
   sources: IbisSources
   nearbyGapMm: number
   signalPins: SignalPins
@@ -31,6 +34,6 @@ export function scopeSignalPins({
   const retained = new Set(copperScope.extractedSourceIds)
   const ports = new Set([...retained].filter((port) => !rails.has(port)))
   for (const port of endpointIds) ports.add(port)
-  const pins = inspectPins({ circuit, sources, ports })
+  const pins = inspectPins({ circuit, sources, corner, ports })
   return { copperScope, retained, pins }
 }

@@ -220,8 +220,9 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
     })
     const convergence = `klu reltol=${reltol.toExponential()} abstol=${abstol} vntol=${vntol.toExponential()}`
     const integration = `method=gear maxord=${GEAR_MAX_ORDER} pivrel=${PIVOT_TOLERANCE}`
+    const stackupLabel = `Circuit JSON pcb_stackup (${geometry.stackup.copperLayers.length} copper layers)`
     const lines = [
-      "Routed quasi-TEM coupled 2D extraction; JLC standard stackup (assumed)",
+      `Routed quasi-TEM coupled 2D extraction; ${stackupLabel}`,
       `.options ${convergence} ${integration}`,
       ...channelNetlist.electricalLines,
     ]
@@ -347,7 +348,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       ...transitions.warnings,
       ...models.flatMap((model) => model.warnings),
       [
-        "JLC standard stackup (assumed): JLC08121H-3313;",
+        stackupLabel,
         `mask thickness ${materials.maskThicknessMm} mm (${maskDescription}).`,
         `Mask er=${materials.maskRelativePermittivity}, tan(delta)=${materials.maskLossTangent}`,
         `and laminate tan(delta)=${materials.laminateLossTangent}; explicit assumptions, not measured material data.`,
@@ -386,6 +387,13 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         "not a complete board/PDN simulation.",
       ].join(" "),
     ]
+    // The full loss basis is fitted through 5 GHz. Use the same two-bandwidth guard as pole selection.
+    const fitLimitHz = 5e9
+    const edgeBandwidthHz = 0.35 / fastestEdgeSeconds
+    if (2 * edgeBandwidthHz > fitLimitHz)
+      warnings.push(
+        "Twice the estimated edge bandwidth exceeds the 5 GHz loss fit. High-frequency loss is extrapolated.",
+      )
     const endpointNodes = Object.fromEntries(
       receiverPaths.flatMap(({ fromSourcePortId, toSourcePortId }) => [
         [
@@ -399,10 +407,12 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       ]),
     )
     const evidence = {
+      ibis_corner: this.input.modeling.ibisCorner ?? "typical",
       supply_impedance: this.input.modeling.supplyImpedance,
       endpoint_nodes: endpointNodes,
       probes,
-      label: "JLC standard stackup (assumed)",
+      label: stackupLabel,
+      stackup: geometry.stackup,
       materials,
       mask_thickness_source: maskThicknessSource,
       options: {

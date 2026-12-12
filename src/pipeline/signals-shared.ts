@@ -1,3 +1,4 @@
+import type { IbisCorner } from "@tscircuit/ibis-to-spice"
 import type {
   CircuitJson,
   SimulationPcbDriverReceiverChannel,
@@ -18,6 +19,7 @@ interface ChannelSelection {
 
 /** A board and one validated simulation declaration with its model sources and radius. */
 interface ChannelSimulationOptions {
+  ibisCorner?: IbisCorner
   resolution?: Resolution
   boardCircuitJson: CircuitJson
   channelSimulation: SimulationPcbTransientChannelSimulation

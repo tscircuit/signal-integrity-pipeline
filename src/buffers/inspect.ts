@@ -13,6 +13,7 @@ import type { IbisSources } from "./types"
 /** Circuit and assets to inspect for the requested source ports. */
 type PinInspectionOptions = {
   circuit: CircuitJson
+  corner?: InspectedPin["corner"]
   sources: IbisSources
   ports: ReadonlySet<SourcePortId>
 }
@@ -29,6 +30,7 @@ export function inspectPins({
   circuit,
   sources,
   ports,
+  corner = "typical",
 }: PinInspectionOptions): InspectedPins {
   const pins: InspectedPins = new Map()
   const inspectedSources = new Map<IbisAssetPath, InspectedIbisSource>()
@@ -63,12 +65,7 @@ export function inspectPins({
       if (boundPorts.has(port))
         fail("ibis_pin_bound_twice", `${port}: more than one IBIS pin binding`)
       boundPorts.add(port)
-      const binding: PinBinding = {
-        port,
-        pin,
-        model,
-        component,
-      }
+      const binding: PinBinding = { corner, port, pin, model, component }
       const name = selectedModelName({ binding, selectors: document.selectors })
       if (name === undefined) continue
       const buffer = document.getBuffer(name)

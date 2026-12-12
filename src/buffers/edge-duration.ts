@@ -7,9 +7,9 @@ import { waveformEdgeDurationSeconds } from "./waveform-edge-duration-seconds"
 const RAMP_TO_EDGE_DURATION = 4 / 3
 
 /**
- * Use the fastest 10–90% edge across all usable typical waveform tables to
+ * Use the fastest 10–90% edge across all usable selected waveform tables to
  * bound the transient timestep, regardless of fixture load or edge direction.
- * Without a usable table, use the fastest typical [Ramp] estimate at R_load.
+ * Without a usable table, use the fastest selected [Ramp] estimate at R_load.
  */
 export function edgeDurationSeconds(pin: InspectedPin): number {
   if (!pinCapabilities(pin).drive)
@@ -18,10 +18,20 @@ export function edgeDurationSeconds(pin: InspectedPin): number {
       `${pin.port}: input-only pin has no IBIS output edge duration`,
     )
 
+  const corner = pin.corner ?? "typical"
+  const index = { typical: 0, minimum: 1, maximum: 2 } as const
+  const column = index[corner]
   const durationsSeconds: number[] = []
   for (const waveform of pin.buffer.waveforms) {
+    const samples: typeof waveform.data = []
+    for (const row of waveform.data) {
+      const voltage = row[column + 1]
+      if (voltage === null) break
+      samples.push([row[0], voltage, null, null])
+    }
+    if (samples.length !== waveform.data.length) continue
     const durationSeconds = waveformEdgeDurationSeconds({
-      samples: waveform.data,
+      samples,
     })
     if (durationSeconds !== undefined && durationSeconds > 0)
       durationsSeconds.push(durationSeconds)
@@ -29,7 +39,7 @@ export function edgeDurationSeconds(pin: InspectedPin): number {
   if (durationsSeconds.length) return Math.min(...durationsSeconds)
 
   const ramp = pin.buffer.ramp
-  const ratios = [ramp?.rising[0], ramp?.falling[0]]
+  const ratios = [ramp?.rising[column], ramp?.falling[column]]
   for (const ratio of ratios) {
     if (!ratio || ratio.voltage <= 0 || ratio.timeSeconds <= 0) continue
     const durationSeconds = ratio.timeSeconds * RAMP_TO_EDGE_DURATION
@@ -38,7 +48,7 @@ export function edgeDurationSeconds(pin: InspectedPin): number {
   if (!durationsSeconds.length)
     fail(
       "ibis_edge_duration_missing",
-      `${pin.port}: IBIS edge duration missing at the typical corner`,
+      `${pin.port}: IBIS edge duration missing at the ${corner} corner`,
     )
   return Math.min(...durationsSeconds)
 }

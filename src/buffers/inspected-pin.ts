@@ -1,6 +1,7 @@
 import type {
   IbisBuffer,
   IbisComponent,
+  IbisCorner,
   IbisPackagePin,
 } from "@tscircuit/ibis-to-spice"
 import type { SimulationIbisModel, SourcePortId } from "../board"
@@ -9,6 +10,7 @@ import type { ReferencePorts } from "./reference-ports"
 
 /** The selected IBIS model, pin binding and rails for one source port. */
 export type InspectedPin = {
+  corner?: IbisCorner
   /** Circuit JSON source port bound to this pin. */
   port: SourcePortId
   /** Physical pin name in the IBIS component. */

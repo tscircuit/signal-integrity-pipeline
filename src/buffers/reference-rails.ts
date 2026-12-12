@@ -23,7 +23,7 @@ export function referenceRails({
       component,
       pin,
       pinToSourcePort: model.ibis_pin_name_to_source_port_id,
-      voltageCheck: { buffer, corner: "typical" },
+      voltageCheck: { buffer, corner: binding.corner ?? "typical" },
       explicitReferences: {
         pullup: explicit?.pullup_reference_source_port_id,
         pulldown: explicit?.pulldown_reference_source_port_id,

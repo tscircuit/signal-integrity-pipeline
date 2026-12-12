@@ -14,8 +14,10 @@ import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
  */
 export function modelRunDefinition({
   model,
+  corner = "typical",
   plan,
 }: {
+  corner?: IbisModelDefinition["corner"]
   model: PipelineIbisModel
   plan: Pick<
     Declarations["experiments"][number],
@@ -90,7 +92,7 @@ export function modelRunDefinition({
       pinMap,
       modelSelections,
       references,
-      corner: "typical",
+      corner,
       packagePolicy,
     },
     run: {
