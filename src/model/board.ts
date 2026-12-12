@@ -14,6 +14,7 @@ export interface Board {
   readonly nearbyGapMm?: number
   readonly captureDrivers?: boolean
   readonly disabledAggressorPorts?: readonly SourcePort["source_port_id"][]
+  readonly ibisCorner?: Modeling["ibisCorner"]
   readonly supplyImpedance?: Modeling["supplyImpedance"]
   readonly materials?: Dielectric
   readonly experiments?: readonly Experiment[]

@@ -45,7 +45,7 @@ export function withChannelSimulationSupplies(
       const port = ports[role]
       if (!Number.isFinite(voltage))
         throw new Error(
-          `${pin.port}: invalid typical ${role} reference voltage.`,
+          `${pin.port}: invalid ${pin.corner ?? "typical"} ${role} reference voltage.`,
         )
       const key = netKey({ connectivity, id: port })
       const previous = netVoltages.get(key)
@@ -54,7 +54,7 @@ export function withChannelSimulationSupplies(
         Math.abs(previous.voltage - voltage) > REFERENCE_VOLTAGE_TOLERANCE_V
       ) {
         throw new Error(
-          `${pin.port}: shared reference has incompatible IBIS typical voltages.`,
+          `${pin.port}: shared reference has incompatible IBIS ${pin.corner ?? "typical"} voltages.`,
         )
       }
       if (!previous) netVoltages.set(key, { port, voltage })

@@ -23,6 +23,7 @@ export interface ValidatedBoard {
 
 /** Check the board and simulation settings once, including for empty boards. */
 export function validatePlanningBoard({
+  ibisCorner = "typical",
   accuracy = "standard",
   circuitJson,
   ibisSwitchingCoefficientTolerance,
@@ -34,6 +35,8 @@ export function validatePlanningBoard({
     accuracy !== "checked"
   )
     throw new Error("accuracy must be standard, refined or checked")
+  if (!["typical", "minimum", "maximum"].includes(ibisCorner))
+    throw new Error("ibisCorner must be typical, minimum or maximum")
   validateCircuitRecords(circuitJson)
   validateIbisSwitchingCoefficientTolerance(ibisSwitchingCoefficientTolerance)
   const channelSimulations = listChannelSimulations(circuitJson).map(

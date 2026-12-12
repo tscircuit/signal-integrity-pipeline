@@ -58,7 +58,7 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 | Straight sections use quasi-TEM 2D fields. Parallel groups use a 0.5% normalized mutual capacitance or inductance screen. | Multiple excluded weak aggressors can add up. Changing the copper scope changes the physical problem. |
 | Nearby pour edges can stand in for displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
 | Vias, stubs and pads use lumped estimates. A missing spanning ground stitch can substitute a 10 mm return distance and 0.15 mm drill. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
-| Field references are ideal. Supply feeds default to ideal. IBIS uses the typical corner and lumped packages. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
+| Field references are ideal. Supply feeds default to ideal. IBIS defaults to the typical corner and lumped packages. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
 | Rectangular foil, smooth by default, no etch taper. Default laminate loss tangent is 0.02. Mask defaults are 0.02 mm, relative permittivity 3.3 and loss tangent 0.025. | Confirm the stackup and supply measured materials when available. Stackup mask thickness overrides the thickness default. Explicit materials take precedence. |
 | Five-pole fit spans 20 MHz–2.5 GHz. Nine-pole fit spans 10 MHz–5 GHz. Neither validates the entire stimulus spectrum. | Check fast edges and long patterns against the fit bands. More poles cannot recover missing material data. |
 | The default IBIS switching coefficient interpolation tolerance is 0.001 in both modes. | Set `ibisSwitchingCoefficientTolerance: 0` separately to test sensitivity to breakpoint thinning. |
@@ -172,3 +172,20 @@ error bound, eye compliance, or comparison with a physical board is implied.
 On the 100 Mbps switching TSX coupon in ngspice 42 the largest change over
 all probes was 0.996 mV for time and 0.803 mV for space. Other geometries,
 loads, edge rates and stimulus sequences need their own checks.
+
+### IBIS corners
+
+Choose one `ibisCorner` per board. The selected column drives vendor
+conversion, reference checks, inferred supplies and waveform or ramp edge
+planning, including aggressors. Check `compiled.evidence.ibis_corner` and the
+resolved `stackup` before comparing runs. Explicit sources retain their own
+values. Verify they match the selected vendor bias, especially when ideal
+die biases remain enabled. Missing vendor data can prevent a solve. No
+automatic sweep, mixed corners, temperature interpolation or worst-case
+ordering is assumed. Visual threshold guides still use scalar model values.
+
+With the locked SN74LVC1G04 model and the same 100 Mbps coupon on ngspice 42,
+minimum, typical and maximum inferred 3.0, 3.3 and 3.6 V and selected edges
+of 943, 583 and 244 ps respectively. The maximum case produced a 5.01 V
+simulated peak. Investigate overshoot, clamp validity, terminations and
+sensitivity before treating such a peak as a board prediction.
