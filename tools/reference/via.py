@@ -9,10 +9,13 @@ from skfem.helpers import dot, grad
 from microstrip import grid
 
 
-def capacitance(bottom, top, n, extent):
+def capacitance(bottom, top, n, extent, inner=False):
     r = grid(sorted({0, .068, .1, bottom/2, top/2, .6, 1.2, extent}), n)
-    z = grid([-extent, -.5, -.035, 0, .0994, .1146, .4812, .8478, .863,
-              .9624, .9974, 1.5, .9624 + extent], n)
+    edges = [-extent, -.5, -.035, 0, .0994, .1146, .4812, .8478, .863,
+              .9624, .9974, 1.5, .9624 + extent]
+    if inner:
+        edges.extend([.3646, .3798, .5826, .5978])
+    z = grid(sorted(edges), n)
     mesh = MeshTri.init_tensor(r, z)
     basis = Basis(mesh, ElementTriP2())
     r, z = basis.doflocs
@@ -22,6 +25,10 @@ def capacitance(bottom, top, n, extent):
                               ((z >= .9624 - tol) & (z <= .9974 + tol)))
     ground = ((r >= bottom/2 - tol) & (z >= .0994 - tol) & (z <= .1146 + tol))
     ground |= (r >= top/2 - tol) & (z >= .8478 - tol) & (z <= .863 + tol)
+
+    if inner:
+        ground |= (r >= bottom/2 - tol) & (z >= .3646 - tol) & (z <= .3798 + tol)
+        ground |= (r >= top/2 - tol) & (z >= .5826 - tol) & (z <= .5978 + tol)
 
     @BilinearForm
     def field(u, v, w):
@@ -39,3 +46,4 @@ if __name__ == "__main__":
     for n, extent in [(5, 3), (8, 3), (10, 6)]:
         for bottom, top in [(.3, .3), (.6, .6), (.3, .6)]:
             print(n, extent, bottom, top, capacitance(bottom, top, n, extent), flush=True)
+        print(n, extent, "four planes", capacitance(.3, .3, n, extent, inner=True), flush=True)

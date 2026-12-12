@@ -8,10 +8,14 @@ export function renderViaAntipadCoupon({
   topAntipadMm,
   bottomAntipadMm,
   stitches = [],
+  innerPlanes = false,
+  adjacent = false,
 }: {
   topAntipadMm: number
   bottomAntipadMm: number
   stitches?: number[]
+  innerPlanes?: boolean
+  adjacent?: boolean
 }): Promise<CircuitJson> {
   const padMm = 0.2
   return renderCoreBoard({
@@ -28,6 +32,17 @@ export function renderViaAntipadCoupon({
       >
         <net name="GND" />
         <net name="SIGNAL" />
+        {adjacent && (
+          <via
+            name="ADJ"
+            pcbX={0}
+            pcbY={0.4}
+            layers={["top", "inner1", "inner2", "inner3", "inner4", "bottom"]}
+            holeDiameter={0.1}
+            outerDiameter={0.2}
+            connectsTo="net.SIGNAL"
+          />
+        )}
         {stitches.map((y) => (
           <Fragment key={y}>
             <via
@@ -41,6 +56,18 @@ export function renderViaAntipadCoupon({
             />
           </Fragment>
         ))}
+        {innerPlanes &&
+          (["inner2", "inner3"] as const).map((layer) => (
+            <Fragment key={layer}>
+              <copperpour
+                connectsTo="net.GND"
+                layer={layer}
+                clearance={(topAntipadMm - padMm) / 2}
+                boardEdgeMargin={0.25}
+                unbroken
+              />
+            </Fragment>
+          ))}
         <CopperTrace
           name="DDR"
           endLayer="bottom"
