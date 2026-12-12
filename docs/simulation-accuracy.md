@@ -530,15 +530,18 @@ for the signal and 0 V for both return planes.
 
 The six-layer TSX coupon has 0.136 mm plated barrel diameter, 0.2 mm
 end pads, 15.2 µm return foils and 0.9624 mm between outer copper inner
-faces. The reference uses the span-average relative permittivity 4.23957
-with air outside. Outer copper is modeled as solid end disks.
+faces. The field and reference resolve the five laminate slices with
+relative permittivities 4.1, 4.23, 4.4, 4.23 and 4.1. Both assume the
+span-average 4.23957 inside etched foil clearances and air outside.
+The earlier uniform laminate reference gave 187.42 fF for 0.3 mm openings.
+Optional mesh guides within 1 nm of a physical edge are omitted. Outer copper is modeled as solid end disks.
 At 10 subdivisions per interval and 6 mm outer extent the results were:
 
 | Bottom / top hole diameter | Reference capacitance | Previous coax estimate |
 | --- | ---: | ---: |
-| 0.3 / 0.3 mm | 187.42 fF | 299.2 fF |
-| 0.6 / 0.6 mm | 138.38 fF | 159.0 fF |
-| 0.3 / 0.6 mm | 162.92 fF | 229.1 fF |
+| 0.3 / 0.3 mm | 186.36 fF | 299.2 fF |
+| 0.6 / 0.6 mm | 137.97 fF | 159.0 fF |
+| 0.3 / 0.6 mm | 162.19 fF | 229.1 fF |
 
 Eight subdivisions with 3 mm extent differed by under 0.1%. This is a
 static comparison for isolated circular holes. No connected traces,
@@ -550,18 +553,18 @@ radial and vertical grid. It integrates flux over annular faces, eliminates
 free potentials and splits the resulting total capacitance equally between
 the two terminals. The two end pads are included once. This equal split
 does not resolve asymmetric longitudinal loading. Exact repeated geometry
-is reused within one deck. On ohmx-box a nominal 0.3 mm pair took about
-18 ms at 12 subdivisions and 49 ms at 16 subdivisions in isolation.
+is reused within one deck. Before resolving individual laminate slices, a nominal 0.3 mm pair took about
+18 ms at 12 subdivisions and 49 ms at 16 subdivisions in isolation on ohmx-box.
 
 | Rendered aperture diameters | Standard, 8 | Refined, 12 | Checked spatial trial, 16 |
 | --- | ---: | ---: | ---: |
-| 0.3 / 0.3 mm | 191.67 fF | 189.58 fF | 188.79 fF |
-| 0.6 / 0.6 mm | 140.35 fF | 139.40 fF | 139.05 fF |
-| 0.3 / 0.6 mm | 165.40 fF | 164.23 fF | 163.79 fF |
-| Four 0.3 mm openings | 241.50 fF | 238.85 fF | 237.84 fF |
+| 0.3 / 0.3 mm | 190.14 fF | 188.31 fF | 187.62 fF |
+| 0.6 / 0.6 mm | 139.79 fF | 138.93 fF | 138.60 fF |
+| 0.3 / 0.6 mm | 164.36 fF | 163.36 fF | 162.98 fF |
+| Four 0.3 mm openings | 241.32 fF | 238.68 fF | 237.68 fF |
 
-Adding the two middle planes gives 235.82 fF in the independent reference.
-The regression allows 3% in standard and 2% in refined including polygonal
+Adding the two middle planes gives 235.66 fF in the independent reference.
+The regression allows 3% in standard, 2% in refined and 0.9% in the spatial trial including polygonal
 aperture error. Inspect `viaFieldSubdivisions` in the transition. Only
 outer-to-outer vias with at least one measured opening clear of the
 barrel qualify. Every measured ring must stay within 2 µm of its

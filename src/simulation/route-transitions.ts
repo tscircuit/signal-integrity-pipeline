@@ -225,7 +225,7 @@ export function routeTransitions({
         let capacitance = viaFields.get(key)
         if (capacitance === undefined) {
           capacitance = viaField({
-            layers,
+            stackup: geometry.stackup,
             planes,
             diameter,
             pad,
@@ -456,7 +456,7 @@ export function routeTransitions({
     )
   if (viaFields.size) {
     output.warnings.push(
-      "Vias with viaFieldSubdivisions include both end pads and fringing in an isolated axisymmetric field with averaged substrate and ideal return planes. Other vias use coax and separate pad estimates, assuming outer pad diameter + 0.20 mm where a clearance is unavailable. Internal pads are omitted.",
+      "Vias with viaFieldSubdivisions include both end pads and fringing in an isolated axisymmetric field with layered substrate, averaged resin in foil clearances and ideal return planes. Other vias use coax and separate pad estimates, assuming outer pad diameter + 0.20 mm where a clearance is unavailable. Internal pads are omitted.",
     )
   } else {
     output.warnings.push(
