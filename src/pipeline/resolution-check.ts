@@ -1,4 +1,6 @@
+import { commonWindow } from "./common-window"
 import type { RoutedChannelSimulationView } from "./routed-pipeline"
+import type { SamplingWindow } from "./sampling-window"
 import { waveformDifference } from "./waveform-difference"
 
 /** Absolute sensitivity screen in volts, independent of receiver protocol. */
@@ -10,7 +12,13 @@ const ROUNDING = 1e-8
 interface ResolutionCheck {
   status: "stable" | "sensitive" | "undersampled"
   thresholdV: number
-  probes: { name: string; timeMaxDeltaV: number; spaceMaxDeltaV: number }[]
+  probes: {
+    name: string
+    timeMaxDeltaV: number
+    spaceMaxDeltaV: number
+    decisionChanged: boolean
+    commonWindow?: SamplingWindow
+  }[]
 }
 
 /** Compare on the union of adaptive timestamps. An incomplete time grid cannot pass the screen. */
@@ -72,11 +80,35 @@ export function resolutionCheck({
       )
       if (!Number.isFinite(timeMaxDeltaV) || !Number.isFinite(spaceMaxDeltaV))
         throw new Error("Non-finite resolution difference")
-      return { name, timeMaxDeltaV, spaceMaxDeltaV }
+      const margins = [base, time, space].map(
+        (run) => run.measurements[i].margin,
+      )
+      const windows = margins.map((margin) => margin?.arrivalWindow)
+      const shared = commonWindow(windows)
+      const decisionChanged =
+        margins.some(
+          (margin) =>
+            margin?.missedCenters !== margins[0]?.missedCenters ||
+            margin?.sampledBits !== margins[0]?.sampledBits ||
+            (margin?.constantPatternMarginV ?? 0) < 0 !==
+              (margins[0]?.constantPatternMarginV ?? 0) < 0,
+        ) ||
+        (windows.some((window) => window !== undefined) && !shared) ||
+        (windows.some((window) => window && window.widthSeconds > 0) &&
+          shared?.widthSeconds === 0)
+      return {
+        name,
+        timeMaxDeltaV,
+        spaceMaxDeltaV,
+        decisionChanged,
+        commonWindow: shared,
+      }
     },
   )
   const sensitive = probes.some(
-    (p) => Math.max(p.timeMaxDeltaV, p.spaceMaxDeltaV) > SCREEN_VOLTS,
+    (p) =>
+      p.decisionChanged ||
+      Math.max(p.timeMaxDeltaV, p.spaceMaxDeltaV) > SCREEN_VOLTS,
   )
   return {
     status: sensitive ? "sensitive" : "stable",

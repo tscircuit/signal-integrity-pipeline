@@ -183,8 +183,17 @@ The final view has one entry per declaration and a `resolution-check.json`.
 
 For each probe, linear interpolation on the union of timestamps gives
 `timeMaxDeltaV` and `spaceMaxDeltaV` relative to the refined waveform.
-The screen reports `sensitive` if either exceeds 10 mV anywhere and
-`stable` otherwise. Missing start coverage or gaps beyond the requested
+The screen reports `sensitive` if either exceeds 10 mV anywhere or
+`decisionChanged` is true for any probe. The latter compares sampled and
+missed center counts, whether a quiet signal left its guaranteed band,
+and whether an observed opening survives all three trials. A missing
+arrival result in one trial or unequal complete bit counts also invalidate
+an otherwise present opening. A shared zero width means no usable window.
+If all three trials lack an opening, agreement alone cannot show a pass.
+A 4 mV change from 0.798 to 0.802 V at a 0.8 V limit is sensitive.
+The sweep uses each checked probe's `commonWindow` across all three
+trials before intersecting corners. This reuses the existing simulations.
+`stable` means neither screen flagged a change. Missing start coverage or gaps beyond the requested
 step give `undersampled` with no deltas. Roundoff allowance is 1e-8 of the
 duration. Use the actual deltas for your noise budget. The 10 mV screen
 is an engineering heuristic. A delay shift alone can change voltage at
