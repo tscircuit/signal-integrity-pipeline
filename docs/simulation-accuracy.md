@@ -819,6 +819,12 @@ The transmitter still exceeded the voltage range, so these measurements
 remain diagnostic. This explicit pin mapping and native ground shunt
 model supersede the temporary scalar substitution above for this test.
 
+When data and clock select separate power references such as E5 and F5
+on the same net, the plan identifies each additional ball it cannot assign
+and lists both candidates. Those branches stay out of the physical model.
+A shared board net alone cannot prove a common die connection. Resolve
+the package mapping before relying on the reported rail excursions.
+
 #### Slower strobe at 800 Mbps
 
 To isolate the effect of clock drive strength on ohmx-box, we left

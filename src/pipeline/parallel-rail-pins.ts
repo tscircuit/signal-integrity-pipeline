@@ -5,6 +5,12 @@ import { netKey } from "./net-key"
 /** Extra package pins by the selected reference port on their board net. */
 export type ParallelRailPins = Record<SourcePortId, string[]>
 
+/** Package connections and explanations for omitted ambiguous branches. */
+interface RailSelection {
+  parallel: ParallelRailPins
+  warnings: string[]
+}
+
 /** Join explicitly mapped like-named supply pins only when they share one selected reference and board net. */
 export function parallelRailPins({
   pins,
@@ -12,7 +18,8 @@ export function parallelRailPins({
 }: {
   pins: InspectedPins
   connectivity: ConnectivityMap
-}): ParallelRailPins {
+}): RailSelection {
+  const warnings: string[] = []
   const result: ParallelRailPins = Object.create(null)
   const models = new Set([...pins.values()].map((pin) => pin.model))
   for (const model of models) {
@@ -36,11 +43,17 @@ export function parallelRailPins({
           netKey({ connectivity, id }) === net
         )
       })
+      if (matches.length > 1) {
+        const names = matches.map(([name]) => name).join(", ")
+        warnings.push(
+          `${model.ibis_component_name}: omitted package ball ${ball} (${pin.signal}) from parallel branches. Selected references ${names} share a board net but their die connection is ambiguous.`,
+        )
+      }
       if (matches.length !== 1) continue
       const id = matches[0][1]
       result[id] ??= []
       result[id].push(ball)
     }
   }
-  return result
+  return { parallel: result, warnings }
 }
