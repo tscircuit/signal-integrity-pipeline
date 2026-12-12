@@ -30,6 +30,7 @@ import {
   ChannelNetworkAssemblySolver,
 } from "../simulation"
 import type { SolverContext } from "../solver"
+import { type CornerRun, cornerExtremes } from "./corner-extremes"
 import { captureBoard } from "./plan/capture-board"
 import { type ProbeMeasurement, probeMeasurements } from "./probe-measurements"
 import { resolutionCheck } from "./resolution-check"
@@ -108,6 +109,12 @@ export interface RoutedInspection {
   readonly files: Readonly<FileMap>
 }
 
+/** Three complete inspections and the extreme values across comparable probes. */
+interface CornerSweep {
+  runs: readonly CornerRun[]
+  extremes: ReturnType<typeof cornerExtremes>
+}
+
 /** A single static pipeline, from admission through live transients. */
 export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
   override MAX_ITERATIONS = Infinity
@@ -118,6 +125,26 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
   constructor({ input, context }: { input: Board; context: SolverContext }) {
     super(captureBoard(input))
     this.context = context
+  }
+  /** Execute each vendor column sequentially, preserving evidence and rejecting incomplete sweeps. */
+  static async sweepIbisCorners({
+    input,
+    context,
+  }: {
+    input: Board
+    context: SolverContext
+  }): Promise<CornerSweep> {
+    const board = captureBoard(input)
+    const runs: CornerRun[] = []
+    for (const corner of ["minimum", "typical", "maximum"] as const) {
+      const solver = new RoutedPipelineSolver({
+        input: { ...board, ibisCorner: corner },
+        context,
+      })
+      await solver.solveAsync()
+      runs.push({ corner, result: solver.getOutput() })
+    }
+    return { runs, extremes: cornerExtremes(runs) }
   }
   /** Reuse extracted copper for independent numerical trials. */
   fieldExperiments(): readonly Experiment[] {
