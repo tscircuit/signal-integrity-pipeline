@@ -8,6 +8,7 @@ export function commonStrobe(
   if (!first) return undefined
   let before = Infinity
   let after = Infinity
+  let margin = Infinity
   for (const trial of trials) {
     if (
       !trial ||
@@ -18,12 +19,19 @@ export function commonStrobe(
       trial.completeEdges !== first.completeEdges ||
       trial.ambiguousEdges ||
       trial.missedEdges ||
+      trial.minimumDataMarginV === undefined ||
       trial.minimumBeforeSeconds === undefined ||
       trial.minimumAfterSeconds === undefined
     )
       return undefined
+    margin = Math.min(margin, trial.minimumDataMarginV)
     before = Math.min(before, trial.minimumBeforeSeconds)
     after = Math.min(after, trial.minimumAfterSeconds)
   }
-  return { ...first, minimumBeforeSeconds: before, minimumAfterSeconds: after }
+  return {
+    ...first,
+    minimumDataMarginV: margin,
+    minimumBeforeSeconds: before,
+    minimumAfterSeconds: after,
+  }
 }

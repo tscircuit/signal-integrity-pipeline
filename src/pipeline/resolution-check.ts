@@ -103,39 +103,43 @@ export function resolutionCheck({
         (run) => run.measurements[i].strobe,
       )
       const strobe = commonStrobe(strobes)
-      const strobeChanged = strobes.some((trial) => {
-        const first = strobes[0]
-        if (!first || !trial) return first !== trial
-        if (
-          trial.truncatedAfter !== first.truncatedAfter ||
-          trial.completeEdges !== first.completeEdges ||
-          trial.missedEdges !== first.missedEdges ||
-          trial.ambiguousEdges !== first.ambiguousEdges ||
-          trial.missedBits.some((bit, j) => bit !== first.missedBits[j]) ||
-          trial.ambiguousBits.some(
-            (bit, j) => bit !== first.ambiguousBits[j],
-          ) ||
-          trial.clockProbe !== first.clockProbe ||
-          trial.clockCheck !== first.clockCheck ||
-          trial.differentialThresholdV !== first.differentialThresholdV ||
-          trial.periodSeconds !== first.periodSeconds
-        )
-          return true
-        if (!strobe) {
-          if (!trial.truncatedAfter) return false
-          const before = strobes.flatMap((s) => s?.minimumBeforeSeconds ?? [])
-          return (
-            Math.max(...before) - Math.min(...before) >
-            SCREEN_BIT_FRACTION * trial.periodSeconds
+      const marginsAtClock = strobes.flatMap((s) => s?.minimumDataMarginV ?? [])
+      const strobeChanged =
+        Math.max(...marginsAtClock) - Math.min(...marginsAtClock) >
+          SCREEN_VOLTS ||
+        strobes.some((trial) => {
+          const first = strobes[0]
+          if (!first || !trial) return first !== trial
+          if (
+            trial.truncatedAfter !== first.truncatedAfter ||
+            trial.completeEdges !== first.completeEdges ||
+            trial.missedEdges !== first.missedEdges ||
+            trial.ambiguousEdges !== first.ambiguousEdges ||
+            trial.missedBits.some((bit, j) => bit !== first.missedBits[j]) ||
+            trial.ambiguousBits.some(
+              (bit, j) => bit !== first.ambiguousBits[j],
+            ) ||
+            trial.clockProbe !== first.clockProbe ||
+            trial.clockCheck !== first.clockCheck ||
+            trial.differentialThresholdV !== first.differentialThresholdV ||
+            trial.periodSeconds !== first.periodSeconds
           )
-        }
-        const tolerance = SCREEN_BIT_FRACTION * trial.periodSeconds
-        return (
-          trial.minimumBeforeSeconds! - strobe.minimumBeforeSeconds! >
-            tolerance ||
-          trial.minimumAfterSeconds! - strobe.minimumAfterSeconds! > tolerance
-        )
-      })
+            return true
+          if (!strobe) {
+            if (!trial.truncatedAfter) return false
+            const before = strobes.flatMap((s) => s?.minimumBeforeSeconds ?? [])
+            return (
+              Math.max(...before) - Math.min(...before) >
+              SCREEN_BIT_FRACTION * trial.periodSeconds
+            )
+          }
+          const tolerance = SCREEN_BIT_FRACTION * trial.periodSeconds
+          return (
+            trial.minimumBeforeSeconds! - strobe.minimumBeforeSeconds! >
+              tolerance ||
+            trial.minimumAfterSeconds! - strobe.minimumAfterSeconds! > tolerance
+          )
+        })
       const decisionChanged =
         strobeChanged ||
         timingSensitive ||

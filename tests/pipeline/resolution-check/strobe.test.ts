@@ -26,6 +26,7 @@ test("a clock-relative change above one percent of a bit invalidates stable volt
           ambiguousBits: [],
           missedBits: [],
           ambiguousEdges: 0,
+          minimumDataMarginV: t,
           minimumBeforeSeconds: t * 1e-9,
           minimumAfterSeconds: 0.42e-9,
         },
@@ -78,6 +79,16 @@ test("a clock-relative change above one percent of a bit invalidates stable volt
   const mismatch = resolutionCheck({ base: small, time: large, space: small })
   assert.equal(mismatch.status, "sensitive")
   assert.equal(mismatch.probes[0].commonStrobe, undefined)
+  const drop = {
+    ...base,
+    measurements: base.measurements.map((m) => ({
+      ...m,
+      strobe: { ...m.strobe, minimumDataMarginV: 0.37 },
+    })),
+  }
+  const changed = resolutionCheck({ base, time: drop, space: base })
+  assert.equal(changed.status, "sensitive")
+  assert.equal(changed.probes[0].commonStrobe?.minimumDataMarginV, 0.37)
   const check = resolutionCheck({ base, time, space })
   assert.equal(check.status, "sensitive")
   assert.equal(check.probes[0].timeMaxDeltaV, 0)
