@@ -4,9 +4,14 @@ import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
 /** Validity around observed clock edges. Times are available intervals before subtracting device requirements. */
 export interface StrobeTiming {
   clockProbe: string
+  clockCheck: "logic-bands" | "zero-crossing-only"
+  periodSeconds: number
   completeEdges: number
   ambiguousEdges: number
   missedEdges: number
+  ambiguousBits: number[]
+  missedBits: number[]
+  truncatedAfter?: true
   minimumBeforeSeconds?: number
   minimumAfterSeconds?: number
 }
@@ -16,7 +21,7 @@ export function strobeTiming({
   clockProbe,
   times,
   clock,
-  midpoint,
+  clockGuides,
   data,
   low,
   high,
@@ -25,33 +30,57 @@ export function strobeTiming({
   clockProbe: string
   times: readonly number[]
   clock: readonly number[]
-  midpoint: number
+  clockGuides?: { low: number; high: number }
   data: readonly number[]
   low: number
   high: number
   stimulus: Control["stimuli"][number]
 }): StrobeTiming | undefined {
+  let midpoint = 0
+  let clockCheck: StrobeTiming["clockCheck"] = "zero-crossing-only"
+  if (clockGuides) {
+    midpoint = (clockGuides.low + clockGuides.high) / 2
+    clockCheck = "logic-bands"
+  }
   const period = stimulus.bit_duration_ms / MILLISECONDS_PER_SECOND
   const offset = stimulus.start_time_ms / MILLISECONDS_PER_SECOND
   const { bits, repeat } = stimulus.transmission_pattern
   const slack = Number.EPSILON * times.at(-1)! * 8
   const result: StrobeTiming = {
     clockProbe,
+    clockCheck,
+    periodSeconds: period,
     completeEdges: 0,
     ambiguousEdges: 0,
     missedEdges: 0,
+    ambiguousBits: [],
+    missedBits: [],
   }
+  let observedTail = Infinity
   let cursor = 1
   // A 01 clock starts low. The first launched edge is on data bit one.
   for (let bit = 1; repeat || bit < bits.length; bit++) {
     const launch = offset + (bit + 0.5) * period
     if (launch + period > times.at(-1)! + slack) break
     result.completeEdges++
+    let minimum = Infinity
+    let maximum = -Infinity
     let edge = -1
     let at = 0
     while (cursor < times.length) {
       const a = clock[cursor - 1]
       const b = clock[cursor]
+      const left = times[cursor - 1]
+      const right = times[cursor]
+      if (right >= launch && left <= launch + period) {
+        const start =
+          a + (b - a) * ((Math.max(launch, left) - left) / (right - left))
+        const end =
+          a +
+          (b - a) * ((Math.min(launch + period, right) - left) / (right - left))
+        minimum = Math.min(minimum, start, end)
+        maximum = Math.max(maximum, start, end)
+      }
       if (a < midpoint !== b < midpoint) {
         const t =
           times[cursor - 1] +
@@ -66,7 +95,12 @@ export function strobeTiming({
       if (times[cursor] >= launch + period) break
       cursor++
     }
-    if (edge < 0) {
+    // One midpoint crossing can be a tiny ripple inside the indeterminate band.
+    if (
+      edge < 0 ||
+      (clockGuides && (minimum > clockGuides.low || maximum < clockGuides.high))
+    ) {
+      result.ambiguousBits.push(bit)
       result.ambiguousEdges++
       continue
     }
@@ -80,6 +114,7 @@ export function strobeTiming({
     const fraction = (at - times[edge - 1]) / (times[edge] - times[edge - 1])
     const v = data[edge - 1] + fraction * (data[edge] - data[edge - 1])
     if (sign * (v - limit) < 0) {
+      result.missedBits.push(bit)
       result.missedEdges++
       continue
     }
@@ -103,6 +138,11 @@ export function strobeTiming({
         i += direction
       }
       const duration = Math.min(period, Math.abs(boundary - at))
+      // Reaching the capture boundary only gives a lower bound on validity.
+      if (i === times.length && duration < period - slack) {
+        observedTail = Math.min(observedTail, duration)
+        continue
+      }
       if (direction < 0)
         result.minimumBeforeSeconds = Math.min(
           result.minimumBeforeSeconds ?? Infinity,
@@ -119,9 +159,17 @@ export function strobeTiming({
   if (result.ambiguousEdges || result.missedEdges)
     return {
       clockProbe,
+      clockCheck,
+      periodSeconds: period,
       completeEdges: result.completeEdges,
       ambiguousEdges: result.ambiguousEdges,
       missedEdges: result.missedEdges,
+      ambiguousBits: result.ambiguousBits,
+      missedBits: result.missedBits,
     }
+  if (observedTail < (result.minimumAfterSeconds ?? Infinity)) {
+    result.truncatedAfter = true
+    delete result.minimumAfterSeconds
+  }
   return result
 }

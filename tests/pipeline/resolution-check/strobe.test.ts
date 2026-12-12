@@ -1,0 +1,57 @@
+import { test } from "bun:test"
+import assert from "node:assert/strict"
+import { resolutionCheck } from "../../../src/pipeline/resolution-check"
+import { routedVisualFixture } from "../../fixtures/routed-visual"
+
+test("a clock-relative change above one percent of a bit invalidates stable voltage comparisons", async () => {
+  const { root } = await routedVisualFixture()
+  const [run] = root.getOutput().channelSimulations
+  const [base, time, space] = [0.4, 0.38, 0.405].map((t) => ({
+    ...run,
+    compiled: { ...run.compiled, stepSeconds: run.compiled.durationSeconds },
+    capture: {
+      ...run.capture,
+      timestampsSeconds: [0, run.compiled.durationSeconds],
+      probes: [{ ...run.capture.probes[0], voltageLevels: [0, 1] }],
+    },
+    measurements: [
+      {
+        ...run.measurements[0],
+        strobe: {
+          clockProbe: "STROBE_0",
+          clockCheck: "logic-bands" as const,
+          periodSeconds: 1e-9,
+          completeEdges: 4,
+          missedEdges: 0,
+          ambiguousBits: [],
+          missedBits: [],
+          ambiguousEdges: 0,
+          minimumBeforeSeconds: t * 1e-9,
+          minimumAfterSeconds: 0.42e-9,
+        },
+      },
+    ],
+  }))
+  const [a, b] = [1, 3].map((bit) => ({
+    ...base,
+    measurements: base.measurements.map((m) => ({
+      ...m,
+      strobe: {
+        ...m.strobe,
+        missedEdges: 1,
+        missedBits: [bit],
+        minimumBeforeSeconds: undefined,
+        minimumAfterSeconds: undefined,
+      },
+    })),
+  }))
+  assert.equal(
+    resolutionCheck({ base: a, time: b, space: a }).status,
+    "sensitive",
+  )
+  const check = resolutionCheck({ base, time, space })
+  assert.equal(check.status, "sensitive")
+  assert.equal(check.probes[0].timeMaxDeltaV, 0)
+  assert.equal(check.probes[0].commonStrobe?.minimumBeforeSeconds, 0.38 * 1e-9)
+  assert.equal(resolutionCheck({ base, time: base, space }).status, "stable")
+})

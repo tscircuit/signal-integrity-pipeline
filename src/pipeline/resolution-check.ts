@@ -1,6 +1,8 @@
+import { commonStrobe } from "./common-strobe"
 import { commonWindow } from "./common-window"
 import type { RoutedChannelSimulationView } from "./routed-pipeline"
 import type { SamplingWindow } from "./sampling-window"
+import type { StrobeTiming } from "./strobe-timing"
 import { waveformDifference } from "./waveform-difference"
 
 /** Absolute sensitivity screen in volts, independent of receiver protocol. */
@@ -21,6 +23,7 @@ interface ResolutionCheck {
     windowLossSeconds?: number
     decisionChanged: boolean
     commonWindow?: SamplingWindow
+    commonStrobe?: StrobeTiming
   }[]
 }
 
@@ -96,7 +99,37 @@ export function resolutionCheck({
         timingSensitive =
           windowLossSeconds > SCREEN_BIT_FRACTION * windows[0].periodSeconds
       }
+      const strobes = [base, time, space].map(
+        (run) => run.measurements[i].strobe,
+      )
+      const strobe = commonStrobe(strobes)
+      const strobeChanged = strobes.some((trial) => {
+        const first = strobes[0]
+        if (!first || !trial) return first !== trial
+        if (
+          trial.truncatedAfter !== first.truncatedAfter ||
+          trial.completeEdges !== first.completeEdges ||
+          trial.missedEdges !== first.missedEdges ||
+          trial.ambiguousEdges !== first.ambiguousEdges ||
+          trial.missedBits.some((bit, j) => bit !== first.missedBits[j]) ||
+          trial.ambiguousBits.some(
+            (bit, j) => bit !== first.ambiguousBits[j],
+          ) ||
+          trial.clockProbe !== first.clockProbe ||
+          trial.clockCheck !== first.clockCheck ||
+          trial.periodSeconds !== first.periodSeconds
+        )
+          return true
+        if (!strobe) return false
+        const tolerance = SCREEN_BIT_FRACTION * trial.periodSeconds
+        return (
+          trial.minimumBeforeSeconds! - strobe.minimumBeforeSeconds! >
+            tolerance ||
+          trial.minimumAfterSeconds! - strobe.minimumAfterSeconds! > tolerance
+        )
+      })
       const decisionChanged =
+        strobeChanged ||
         timingSensitive ||
         margins.some(
           (margin) =>
@@ -115,6 +148,7 @@ export function resolutionCheck({
         decisionChanged,
         windowLossSeconds,
         commonWindow: shared,
+        commonStrobe: strobe,
       }
     },
   )

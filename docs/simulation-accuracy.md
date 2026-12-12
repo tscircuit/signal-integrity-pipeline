@@ -610,3 +610,21 @@ differential DDR3 strobe. These are available intervals before subtracting
 receiver setup, hold, jitter or slew penalties. Scalar guides, a short
 pattern, and a matched pair of short traces limit the inference. No new
 solver run is required to calculate these measurements.
+
+A single-ended clock must reach both logic bands in its launch interval.
+A 2 mV ripple around the midpoint otherwise appears to be a valid edge.
+`clockCheck` distinguishes this test from differential `zero-crossing-only`,
+which cannot reject small swings without a differential input specification.
+`ambiguousBits` and `missedBits` list the affected zero-based bit indices.
+
+Checked mode flags changes in failed bit identity or coverage and changes
+over 1% of a bit in either minimum. A stable failure is still a failure.
+`commonStrobe` takes the smallest interval on each side separately across
+the numerical trials and then the vendor columns. The sweep omits it on
+any failed edge, unequal coverage, or a sensitive or undersampled checked
+run. Standard and refined sweeps omit the numerical screen.
+
+If data stays valid to the end of the capture, that last observation only
+bounds the time after the clock edge from below. When this bound is shorter
+than all measured intervals, `truncatedAfter` is true and the after minimum
+and combined result are withheld. Extend the capture to resolve it.
