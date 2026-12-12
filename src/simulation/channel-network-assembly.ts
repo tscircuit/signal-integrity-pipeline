@@ -363,7 +363,10 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       ].join(" "),
       [
         "Absent copper-layer volume is filled with nearest laminate;",
-        "copper roughness, etch trapezoids and bend excess capacitance omitted.",
+        materials.copperRoughnessRmsUm
+          ? `Hammerstad-Jensen loss on all foil walls at ${materials.copperRoughnessRmsUm} um RMS, smooth barrels.`
+          : "Smooth copper assumed.",
+        "Etch trapezoids and bend excess capacitance omitted.",
       ].join(" "),
       [
         "Oblique corrections apply selected-net to scoped-neighbour encounters within the same/adjacent layers;",

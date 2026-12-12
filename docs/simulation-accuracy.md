@@ -59,7 +59,7 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 | Nearby pour edges can stand in for displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
 | Vias, stubs and pads use lumped estimates. A missing spanning ground stitch can substitute a 10 mm return distance and 0.15 mm drill. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
 | Field references are ideal. Supply feeds default to ideal. IBIS uses the typical corner and lumped packages. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
-| Rectangular smooth copper, no etch taper or roughness. Default laminate loss tangent is 0.02. Mask defaults are 0.02 mm, relative permittivity 3.3 and loss tangent 0.025. | Confirm the stackup and supply measured materials when available. Stackup mask thickness overrides the thickness default. Explicit materials take precedence. |
+| Rectangular foil, smooth by default, no etch taper. Default laminate loss tangent is 0.02. Mask defaults are 0.02 mm, relative permittivity 3.3 and loss tangent 0.025. | Confirm the stackup and supply measured materials when available. Stackup mask thickness overrides the thickness default. Explicit materials take precedence. |
 | Five-pole fit spans 20 MHz–2.5 GHz. Nine-pole fit spans 10 MHz–5 GHz. Neither validates the entire stimulus spectrum. | Check fast edges and long patterns against the fit bands. More poles cannot recover missing material data. |
 | The default IBIS switching coefficient interpolation tolerance is 0.001 in both modes. | Set `ibisSwitchingCoefficientTolerance: 0` separately to test sensitivity to breakpoint thinning. |
 
@@ -133,3 +133,17 @@ since enabling the feed also releases the die biases. These are synthetic
 sensitivity results. The model omits spatial plane impedance, capacitor
 ESR/ESL and regulator dynamics. IBIS switching coefficients retain nominal
 bias. Large rail excursions can exceed their useful range.
+
+### Copper foil
+
+Use `input.materials.copperRoughnessRmsUm` for an RMS height in micrometres.
+Omission or zero keeps smooth copper. Positive values use nine poles even
+in standard mode. The target is the
+[Hammerstad–Jensen conductor loss correction](https://qucs.github.io/tech/node75.html)
+with copper conductivity 58 MS/m. A nonnegative fit adds only skin weights
+before the existing DC crossover. The numerical check samples 201 frequencies
+from 10 MHz to 5 GHz at 0, 0.25, 0.5, 1, 2, 4 and 8 µm. Worst relative error
+in unshifted real surface impedance was 0.82% against that formula.
+This is a fit check. It gives no such bound on phase, shifted loss, total
+insertion loss or measured copper. One RMS represents all trace and reference
+foil faces. Via plating stays smooth. Do not substitute peak-to-valley Rz.

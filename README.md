@@ -44,6 +44,7 @@ ngspice tolerances and the nine-pole loss fit. Each mode runs once.
 Check `compiled.evidence.warnings` before using the receiver voltages.
 Supply rails default to ideal. To model droop, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
+Use `input.materials.copperRoughnessRmsUm` for known foil RMS height.
 Each retained source gets the same feed and a `SUPPLY_0`, `SUPPLY_1`, …
 board-side probe. Typical IBIS models and approximate via returns limit both
 modes. A completed capture alone cannot establish timing compliance.
