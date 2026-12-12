@@ -733,3 +733,16 @@ the fixed-bias switching weights suspect even though no data bit missed.
 The synthetic package uses only one supply ball and one return ball per
 end. Real packages can have many parallel supply connections. Do not use
 these rail excursions as predictions for an actual DDR3 board.
+
+The package-only run triggered `railRange.outside` on the transmitter
+(1.425–1.575 V vendor columns). This screen uses the full capture, including
+startup, and allows 10 nV roundoff. It compares pullup minus pulldown to
+the ordered IBIS voltage endpoints only when distinct, complete, enclosing
+typical and using default references. A missing range means untested.
+The columns describe characterization points, not absolute maximum ratings.
+
+One excursion anywhere in a channel suppresses its common timing windows
+and strobes across checked trials and its combined margins across corners.
+Raw measurements, per-run timing, numerical status and voltage extrema
+remain available for diagnosis. A false `outsideRailRange` means no detected
+excursion. It cannot certify every rail or validate switching under droop.

@@ -58,7 +58,7 @@ export function dieProbes({
         referenceNode,
         signalSourceId: pin.references.pullup,
         referenceSourceId: pin.references.pulldown,
-        dieRail: true,
+        dieRailPort: port,
       })
     }
   }

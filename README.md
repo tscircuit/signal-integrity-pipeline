@@ -89,6 +89,11 @@ Sweep results report conservative minima in
 `extremes[i].commonStrobe` when all runs support them. Group only lanes that share that clock. See
 [assumptions and missing-edge handling](docs/simulation-accuracy.md#forwarded-clock).
 
+Check `measurements[i].railRange` on die rails. An excursion beyond the
+vendor voltage columns sets `outsideRailRange` on the resolution check and
+corner summaries, suppressing combined timing. Missing ranges are untested.
+A stable numerical result can still exceed the modeled voltages.
+
 Read `measurements` for voltage extrema, swing and optional scalar threshold
 entries. Inspect `margin.missedCenters` on driven receivers. A differential
 pair needs an ordered IBIS `[Diff Pin]` match with a positive `vdiff`
@@ -285,9 +290,9 @@ flowchart TD
   s4 -->|"Netlist"| s5["5. Group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
-  s6 -->|"Capture, receiver margins, edge alignment and optional decision sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
+  s6 -->|"Capture, die rail range checks, receiver margins, edge alignment and optional decision sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
-  out -->|"After all three sweep runs"| compare["Compare common probes"]
+  out -->|"After all three sweep runs"| compare["Compare common probes and suppress combined margins outside modeled supply ranges"]
 ```
 
 The pipeline is inspectable with solver-utils. All six stage rows exist before the
@@ -323,7 +328,7 @@ flowchart LR
   s3 -->|"Netlist"| s4
   s4 -->|"Deck"| s5
   s5 <-->|"await RunSolver"| engine["local native ngspice"]
-  s5 -->|"Capture, receiver margins, edge alignment and optional decision sensitivity check"| output["Inspection and sealed artifact ledger"]
+  s5 -->|"Capture, die rail range checks, receiver margins, edge alignment and optional decision sensitivity check"| output["Inspection and sealed artifact ledger"]
 ```
 
 ```mermaid

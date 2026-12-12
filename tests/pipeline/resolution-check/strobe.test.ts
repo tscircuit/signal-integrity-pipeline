@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { cornerExtremes } from "../../../src/pipeline/corner-extremes"
 import { resolutionCheck } from "../../../src/pipeline/resolution-check"
 import { routedVisualFixture } from "../../fixtures/routed-visual"
 
@@ -94,4 +95,36 @@ test("a clock-relative change above one percent of a bit invalidates stable volt
   assert.equal(check.probes[0].timeMaxDeltaV, 0)
   assert.equal(check.probes[0].commonStrobe?.minimumBeforeSeconds, 0.38 * 1e-9)
   assert.equal(resolutionCheck({ base, time: base, space }).status, "stable")
+
+  const excursion = {
+    ...space,
+    measurements: space.measurements.map((m) => ({
+      ...m,
+      railRange: { lowV: 1.425, highV: 1.575, outside: true },
+    })),
+  }
+  const screened = resolutionCheck({ base, time: base, space: excursion })
+  assert.equal(screened.status, "stable")
+  assert.equal(screened.outsideRailRange, true)
+  assert.equal(screened.probes[0].commonStrobe, undefined)
+  const corners = ["minimum", "typical", "maximum"] as const
+  const results = corners.map((corner) => ({
+    corner,
+    result: { ...root.getOutput(), channelSimulations: [base] },
+  }))
+  assert.ok(cornerExtremes(results)[0].commonStrobe)
+  for (const channel of [excursion, { ...base, resolutionCheck: screened }]) {
+    const [row] = cornerExtremes(
+      results.map((run) => {
+        if (run.corner !== "maximum") return run
+        return {
+          ...run,
+          result: { ...run.result, channelSimulations: [channel] },
+        }
+      }),
+    )
+    assert.equal(row.outsideRailRange, true)
+    assert.equal(row.commonStrobe, undefined)
+    assert.ok(row.peak)
+  }
 })

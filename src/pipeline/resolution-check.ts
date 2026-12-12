@@ -16,6 +16,7 @@ const ROUNDING = 1e-8
 interface ResolutionCheck {
   status: "stable" | "sensitive" | "undersampled"
   thresholdV: number
+  outsideRailRange: boolean
   probes: {
     name: string
     timeMaxDeltaV: number
@@ -37,6 +38,9 @@ export function resolutionCheck({
   time: RoutedChannelSimulationView
   space: RoutedChannelSimulationView
 }): ResolutionCheck {
+  const outsideRailRange = [base, time, space].some((run) =>
+    run.measurements.some((m) => m.railRange?.outside),
+  )
   let sparse = false
   for (const { id, capture, compiled } of [base, time, space]) {
     if (
@@ -62,7 +66,12 @@ export function resolutionCheck({
       sparse = true
   }
   if (sparse || !base.capture.probes.length)
-    return { status: "undersampled", thresholdV: SCREEN_VOLTS, probes: [] }
+    return {
+      status: "undersampled",
+      thresholdV: SCREEN_VOLTS,
+      outsideRailRange,
+      probes: [],
+    }
   const probes = base.capture.probes.map(
     ({ name, sourcePortId, voltageLevels }, i) => {
       const sample = {
@@ -153,15 +162,20 @@ export function resolutionCheck({
         (windows.some((window) => window !== undefined) && !shared) ||
         (windows.some((window) => window && window.widthSeconds > 0) &&
           shared?.widthSeconds === 0)
-      return {
+      const comparison = {
         name,
         timeMaxDeltaV,
         spaceMaxDeltaV,
         decisionChanged,
         windowLossSeconds,
-        commonWindow: shared,
-        commonStrobe: strobe,
       }
+      if (outsideRailRange)
+        return {
+          ...comparison,
+          commonWindow: undefined,
+          commonStrobe: undefined,
+        }
+      return { ...comparison, commonWindow: shared, commonStrobe: strobe }
     },
   )
   const sensitive = probes.some(
@@ -172,6 +186,7 @@ export function resolutionCheck({
   return {
     status: sensitive ? "sensitive" : "stable",
     thresholdV: SCREEN_VOLTS,
+    outsideRailRange,
     probes,
   }
 }

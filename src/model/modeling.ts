@@ -3,6 +3,10 @@ import type { SourcePort, SourceSimpleResistor } from "circuit-json"
 
 /** Electrical declarations derived from the selected circuit and IBIS buffers. */
 export interface Modeling {
+  /** Bias envelope by signal pin for buffers using the default supply references. */
+  railRanges?: Readonly<
+    Record<SourcePort["source_port_id"], { lowV: number; highV: number }>
+  >
   ibisCorner?: IbisCorner
   /** Physical DC sources identified during planning across IBIS references. */
   dcRailSourceIds?: readonly string[]

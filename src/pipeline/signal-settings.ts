@@ -59,6 +59,18 @@ export function prepareSignalSettings({
     retained,
     reference,
   })
+  const ranges: [string, { lowV: number; highV: number }][] = []
+  for (const { port, buffer } of pruned.pins.values()) {
+    if (!buffer.voltage || buffer.pullupReference || buffer.pulldownReference)
+      continue
+    const [typical, minimum, maximum] = buffer.voltage
+    if (typical === null || minimum === null || maximum === null) continue
+    const lowV = Math.min(minimum, maximum)
+    const highV = Math.max(minimum, maximum)
+    if (lowV < highV && typical >= lowV && typical <= highV)
+      ranges.push([port, { lowV, highV }])
+  }
+  if (ranges.length) settings.railRanges = Object.fromEntries(ranges)
   if (dcRailSourceIds.length) settings.dcRailSourceIds = dcRailSourceIds
   if (supplies.length) settings.supplies = supplies
   settings.passiveComponents = retainedPassiveComponents({
