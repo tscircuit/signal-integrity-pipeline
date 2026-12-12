@@ -32,6 +32,15 @@ await solver.solveAsync()
 const { channelSimulations, files } = solver.getOutput()
 ```
 
+`loadIbisSources` reads local files inside `baseDir` by default. Pass
+`allowRemote: true` for trusted designs that declare public HTTPS models such as
+`ibisModelUrl="https://www.ti.com/lit/zip/scem216c"`. The Node adapter downloads
+each URL once per call and accepts plain model bytes or a ZIP with one `.ibs`
+member. It checks public IPv4 destinations on every hop and allows up to eight
+URLs, three redirects, 30 seconds per download, 512 ZIP entries and 16 MiB each
+for the download and extracted model. The solver itself only reads supplied
+bytes, keyed by the project path or the original HTTPS URL.
+
 The `Board` input carries Circuit JSON, IBIS sources and board-wide settings.
 Planning attaches one `Experiment` for each declared transient run. The
 `{ runSolver, progress }` context supplies the execution capability. Circuit JSON durations and channel offsets are in milliseconds.
@@ -159,6 +168,9 @@ pipeline rule for receivers that act as aggressors is pending.
 
 ```mermaid
 flowchart TD
+  local["Contained local files"] --> loader["Node adapter · loadIbisSources"]
+  remote["Public HTTPS model or single-model ZIP"] -->|"allowRemote"| loader
+  loader --> board
   board[/"Board · Circuit JSON and IBIS sources"/] --> s1["1. Admit each channel simulation and lower its declarations"]
   s1 --> manifest["Transient channel simulation plan manifest"]
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]

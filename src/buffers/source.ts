@@ -24,7 +24,9 @@ export function loadModelSource({
   sources: IbisSources
 }): LoadedModelSource {
   const asset = model.ibis_model_asset
-  const path = relativeFile(asset.project_relative_path)
+  // A hosted declaration keys supplied bytes by URL. It never becomes a filesystem path.
+  const path = asset.project_relative_path
+  if (path !== asset.url || !path.startsWith("https://")) relativeFile(path)
   if (!sources || !Object.hasOwn(sources, path))
     fail("ibis_asset_missing", `Supply IBIS bytes for ${path} in ibisSources`)
   const source = sources[path]
