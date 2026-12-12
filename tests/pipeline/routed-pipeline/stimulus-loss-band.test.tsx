@@ -9,6 +9,7 @@ test.skipIf(!vendorAvailable(vendorModels.cmos.file))(
   async () => {
     for (const [bitRate, pattern, duration, expectedPoles] of [
       ["50Mbps", "01", 40e-9, 5],
+      ["50Mbps", "010101", 40e-9, 5],
       ["2Mbps", "01", 1e-6, 9],
       ["50Mbps", "001100", 240e-9, 9],
     ] as const) {

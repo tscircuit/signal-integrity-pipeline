@@ -3,7 +3,7 @@ import type { Control } from "../model"
 /** Milliseconds per second. */
 const MILLISECONDS_PER_SECOND = 1000
 
-/** Bound the fast fit by the declared period as well as long holds across its seam. */
+/** Bound the fast fit by the shortest repeating period as well as long holds across its seam. */
 export function lowestStimulusFrequencyHz(stimuli: Control["stimuli"]): number {
   let lowest = Infinity
   for (const stimulus of stimuli) {
@@ -26,7 +26,15 @@ export function lowestStimulusFrequencyHz(stimuli: Control["stimuli"]): number {
     let last = bits.length - start
     if (bits[0] === bits[start]) last += first
     longest = Math.max(longest, last)
-    const periodBits = Math.max(bits.length, 2 * longest)
+    // Only divisors can tile the word. Avoid duplicating large bit strings.
+    let period = bits.length
+    for (let size = 2; size <= bits.length / 2; size++) {
+      if (bits.length % size !== 0) continue
+      if (!bits.startsWith(bits.slice(size))) continue
+      period = size
+      break
+    }
+    const periodBits = Math.max(period, 2 * longest)
     lowest = Math.min(
       lowest,
       MILLISECONDS_PER_SECOND / (periodBits * stimulus.bit_duration_ms),
