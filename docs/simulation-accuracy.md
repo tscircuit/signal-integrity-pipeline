@@ -20,6 +20,14 @@ Repeat close decisions with refined and keep all physical inputs identical.
 | Skin and dielectric loss fit | 5 poles if eligible, otherwise 9 | 9 poles |
 | Relative, current (A), voltage (V) tolerances | 1e-4, 1e-9, 1e-6 | 1e-5, 1e-12, 1e-8 |
 
+Standard checks the declared pattern period and twice the longest hold,
+including a hold spanning the repeat boundary. A ten-bit word at 100 Mbps
+repeats at 10 MHz even if no run exceeds two bits. It gets the wider fit.
+Spelling out many copies of a short word can conservatively select nine
+poles and increase runtime. A switching nonrepeating input or an independent
+square source also uses nine poles. Five poles require an edge of at least
+280 ps and a conductor crossover no greater than 25 MHz.
+
 The mesh adapts to geometry. Integer cell rounding can leave a short segment
 unchanged. Finer meshes use more memory and can hit panel limits. Tighter
 tolerances may slow convergence. Both use Gear integration of order at most two.

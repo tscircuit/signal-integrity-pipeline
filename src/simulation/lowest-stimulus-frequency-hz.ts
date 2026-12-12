@@ -3,7 +3,7 @@ import type { Control } from "../model"
 /** Milliseconds per second. */
 const MILLISECONDS_PER_SECOND = 1000
 
-/** The longest bit run estimates half of the lowest significant cycle. */
+/** Bound the fast fit by the declared period as well as long holds across its seam. */
 export function lowestStimulusFrequencyHz(stimuli: Control["stimuli"]): number {
   let lowest = Infinity
   for (const stimulus of stimuli) {
@@ -22,12 +22,14 @@ export function lowestStimulusFrequencyHz(stimuli: Control["stimuli"]): number {
       if (bits[0] !== String(stimulus.initial_state)) return 0
       continue
     }
+    if (!repeat) return 0
     let last = bits.length - start
-    if (repeat && bits[0] === bits[start]) last += first
+    if (bits[0] === bits[start]) last += first
     longest = Math.max(longest, last)
+    const periodBits = Math.max(bits.length, 2 * longest)
     lowest = Math.min(
       lowest,
-      MILLISECONDS_PER_SECOND / (2 * longest * stimulus.bit_duration_ms),
+      MILLISECONDS_PER_SECOND / (periodBits * stimulus.bit_duration_ms),
     )
   }
   return lowest
