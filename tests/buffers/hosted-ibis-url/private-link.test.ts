@@ -8,6 +8,8 @@ test("reject sensitive hosted keys without repeating them in errors", async () =
   const model = await renderPackageModel()
   for (const url of [
     "https://vendor.example/chip.ibs?token=secret",
+    "HTTPS://vendor.example/chip.ibs?token=secret",
+    "http://vendor.example/chip.ibs?token=secret",
     "https://vendor.example/chip.ibs#secret",
     "https://user:secret@vendor.example/chip.ibs",
   ]) {

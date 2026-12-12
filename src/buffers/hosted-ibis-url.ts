@@ -6,10 +6,12 @@ export function hostedIbisUrl({
   project_relative_path: path,
   url,
 }: ModelSourceRequest["ibis_model_asset"]): boolean {
-  if (typeof path !== "string" || !path.startsWith("https://")) return false
+  if (typeof path !== "string") fail("file_path", "Expected an IBIS asset path")
+  if (!path.includes(":")) return false
   const location = URL.parse(path)
   // The key appears in evidence. Keep credentials and signed links out of it.
   if (
+    !path.toLowerCase().startsWith("https://") ||
     path !== url ||
     !location ||
     location.username ||
@@ -20,7 +22,7 @@ export function hostedIbisUrl({
   )
     fail(
       "file_path",
-      "Expected a direct HTTPS .ibs URL without credentials, query or fragment",
+      "Expected a safe project-relative file path or direct HTTPS .ibs URL without credentials, query or fragment",
     )
   return true
 }
