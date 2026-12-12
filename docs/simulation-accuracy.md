@@ -673,9 +673,10 @@ separate ideal package supplies follow their own vendor columns.
 The transmitter uses the vendor's fastest 12 mA, 5% supply settings
 (`Model_351`, `Model_663`, `Model_855`) with `ODT_60` receivers.
 These were selected for compatible supply ranges and settling within
-one bit at every corner. The slower 9 mA strobe `Model_599` failed the
-minimum corner and `Model_658` failed typical. The converter still
-rejects overlapping edges. Do not substitute these settings for a
+one bit at every corner. The earlier converter rejected the slower 9 mA strobe
+`Model_599` at minimum. See [the rerun](#slower-strobe-at-800-mbps).
+`Model_658` still fails typical because the required settling evidence is missing.
+Do not substitute these settings for a
 board's actual programmed drive strength. This small coupon omits a full
 switching byte, signal vias, training, jitter and protocol timing limits.
 
@@ -817,3 +818,52 @@ The measured die margin was 339 mV with 561 / 626 ps before / after.
 The transmitter still exceeded the voltage range, so these measurements
 remain diagnostic. This explicit pin mapping and native ground shunt
 model supersede the temporary scalar substitution above for this test.
+
+#### Slower strobe at 800 Mbps
+
+To isolate the effect of clock drive strength on ohmx-box, we left
+the data driver at `Model_351` and selected `Model_599` and `Model_791`
+for the two 9 mA clock legs (`<DdrStrobe slowStrobe />`). The 20 ns
+standard runs used inferred ideal die rails. Each had 14 complete die
+clock edges, zero misses and zero ambiguous crossings.
+
+| Vendor column | Worst die margin (mV) | Die before / after (ps) |
+| --- | ---: | ---: |
+| Minimum | 299 | 701 / 489 |
+| Typical | 342 | 662 / 536 |
+| Maximum | 328 | 642 / 544 |
+
+At minimum, the 1.25 ns command spacing is shorter than the measured
+settling intervals of 1.3841 ns and 1.5159 ns. The converter now checks
+that the incoming fixtures stay within 1% of their initial levels relative
+to each fixture swing, and that both switching coefficients stay within
+0.01 of both their initial state and the outgoing cutoff. It checks through
+the first knot at or after the join. The earlier edge finishes while the
+next is still idle. The two clock legs report 134.1 ps and 265.9 ps in
+`metadata.switchingTails[].maxLeadingOverlapSeconds`. Typical and maximum
+needed no such overlap. The switching schedule preserves the absolute
+times of the subsequent knots before the usual coefficient thinning.
+
+This permits a measured initial delay. It cannot simulate active edge
+interruption, pulse history, jitter or receiver training.
+
+At minimum, a separate checked run passed the numerical screen.
+Data die changes peaked at 0.146 mV with a finer time step and 0.127 mV
+with a finer spatial mesh. Across all three trials the die retained
+701.5 / 489.2 ps and 299.3 mV. Relative to the 12 mA checked result
+the clock moves about 130 ps later within the data opening. The sums
+of the two minima differ by less than 2 ps. These minima may come from
+different bits, so their sum alone cannot establish an eye width.
+
+Repeating both typical runs with the same 63 package branches and
+ideal board sources gives the following **diagnostics only**.
+
+| Strobe | Transmitter die (V) | Receiver die (V) | Die margin (mV) | Before / after (ps) |
+| --- | ---: | ---: | ---: | ---: |
+| 12 mA | 1.218–1.645 | 1.431–1.572 | 339 | 561 / 626 |
+| 9 mA | 1.258–1.608 | 1.438–1.561 | 280 | 648 / 540 |
+
+Both transmitter rails exceed the vendor envelope. Neither comparison
+establishes a preferred drive strength. On-die supply decoupling and
+power-aware switching currents are missing. Adding an arbitrary capacitor
+to make the screen pass would not validate either model.

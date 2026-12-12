@@ -194,6 +194,12 @@ transient step by default. Injected runners run sequentially unless configured o
 `context.maxConcurrentRuns` on `RoutedPipelineSolver` to override the runner's limit.
 Vendor IBIS files and user-supplied board JSON stay in local, gitignored paths.
 
+A new command may arrive during the previous edge if both measured
+fixtures and both switching coefficients show the next edge is still idle
+through the join. The converter preserves active sample times and rejects
+active overlap. See the [9 mA strobe experiment](docs/simulation-accuracy.md#slower-strobe-at-800-mbps)
+for the tolerances and timing impact.
+
 The compiler thins the piecewise-linear IBIS pullup and pulldown switching
 coefficients before ngspice runs. By default the interpolation error is at most
 0.001, or 0.1% of a unit coefficient. This is a dimensionless current multiplier.
@@ -290,7 +296,7 @@ flowchart TD
   s1 --> manifest["Transient channel simulation plan manifest"]
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]
-  s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group mapped supply pins by net and compile IBIS package rails"]
+  s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]
   s4 -->|"Netlist"| s5["5. Group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
