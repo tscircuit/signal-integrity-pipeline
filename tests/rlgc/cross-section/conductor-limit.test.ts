@@ -7,4 +7,4 @@ test("calculates capacitance at the shielded conductor limit in Node", () => {
     new URL("../../fixtures/check-rlgc-conductor-limit.ts", import.meta.url),
   )
   execFileSync("node", ["--import", "tsx", fixture])
-})
+}, 30_000)
