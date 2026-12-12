@@ -1,5 +1,7 @@
 import type { Board, Experiment } from "../model"
+import { commonWindow } from "./common-window"
 import type { RoutedInspection } from "./routed-pipeline"
+import type { SamplingWindow } from "./sampling-window"
 
 /** A complete inspection for one board-wide vendor column. */
 export interface CornerRun {
@@ -19,6 +21,7 @@ interface ProbeExtremes {
   name: string
   peak: Extreme
   trough: Extreme
+  commonWindow?: SamplingWindow
   center?: Extreme
   constantPattern?: Extreme
 }
@@ -36,7 +39,12 @@ export function cornerExtremes(runs: readonly CornerRun[]): ProbeExtremes[] {
           (probe) => probe.name === name && probe.sourcePortId === sourcePortId,
         )
         if (!run || index === undefined || index < 0) return undefined
-        return { corner, measurement: run.measurements[index] }
+        return {
+          corner,
+          duration: run.compiled.durationSeconds,
+          status: run.resolutionCheck?.status,
+          measurement: run.measurements[index],
+        }
       })
       const present = points.filter((point) => point !== undefined)
       if (present.length !== runs.length) continue
@@ -54,6 +62,15 @@ export function cornerExtremes(runs: readonly CornerRun[]): ProbeExtremes[] {
         peak: peaks.sort((a, b) => b.volts - a.volts)[0],
         trough: troughs.sort((a, b) => a.volts - b.volts)[0],
       }
+      const windows = present.map((p) => p.measurement.margin?.arrivalWindow)
+      if (
+        present.every(
+          (p) =>
+            p.duration === present[0].duration &&
+            (!p.status || p.status === "stable"),
+        )
+      )
+        row.commonWindow = commonWindow(windows)
       for (const key of ["worstCenterV", "constantPatternMarginV"] as const) {
         const candidates = present.flatMap(({ corner, measurement }) => {
           const volts = measurement.margin?.[key]

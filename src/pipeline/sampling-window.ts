@@ -1,8 +1,13 @@
-/** Widest continuous phase interval meeting both logic guides across all complete bits. */
-export interface SamplingWindow {
-  completeBits: number
+/** One uninterrupted range of valid sample delays from a bit boundary. */
+export interface SampleInterval {
   startSeconds: number
   endSeconds: number
+}
+
+/** Widest continuous phase interval meeting both logic guides across all complete bits. */
+export interface SamplingWindow extends SampleInterval {
+  intervals: SampleInterval[]
+  completeBits: number
   widthSeconds: number
 }
 
@@ -62,10 +67,13 @@ export function samplingWindow({
   if (!zeros || zeros === stop - first) return undefined
   invalid.sort((a, b) => a.start - b.start)
   invalid.push({ start: period, end: period })
+  const intervals: SampleInterval[] = []
   let cursor = 0
   let startSeconds = 0
   let widthSeconds = 0
   for (const span of invalid) {
+    if (span.start - cursor > slack)
+      intervals.push({ startSeconds: cursor, endSeconds: span.start })
     if (span.start - cursor > widthSeconds) {
       startSeconds = cursor
       widthSeconds = span.start - cursor
@@ -74,12 +82,14 @@ export function samplingWindow({
   }
   if (widthSeconds <= slack)
     return {
+      intervals,
       completeBits: stop - first,
       startSeconds: 0,
       endSeconds: 0,
       widthSeconds: 0,
     }
   return {
+    intervals,
     completeBits: stop - first,
     startSeconds,
     endSeconds: startSeconds + widthSeconds,

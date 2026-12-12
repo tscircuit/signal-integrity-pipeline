@@ -18,6 +18,9 @@
 threshold: 85
 
 domain:
+  arrival: time an observed receiver edge reaches the midpoint of the logic guides
+  window: interval of sample delays that satisfy the required logic levels
+  launch: scheduled time of a transmitted logic change
   delta: a change between two samples or coordinates
   difference: the result of subtracting one value from another
   feed: series path from a supply source to the board rail

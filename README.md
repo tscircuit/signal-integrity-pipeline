@@ -71,7 +71,11 @@ Read `measurements` for voltage extrema, swing and optional scalar threshold
 entries. Inspect `margin.missedCenters` on driven single-ended receivers.
 When complete bits include both logic levels, `margin.samplingWindow` gives
 the widest interval of sample phases that worked within every transmitted
-bit. Delay shortens this interval. It cannot measure a recovered eye.
+bit. Delay shortens this interval. For a clock that can shift, inspect
+`margin.arrivalWindow` for the opening aligned to the first receiver edge.
+The sweep's `extremes[i].commonWindow` intersects all observed openings
+across comparable corners. Times include the delay from transmission.
+These are finite-pattern checks without clock recovery.
 A negative `margin.constantPatternMarginV` flags a quiet-line excursion even
 if it fell between bit centers. Ringing can add entries. Check `compiled.evidence.warnings` before using the receiver voltages.
 Supply rails default to ideal. To model droop, set `input.supplyImpedance`
@@ -249,7 +253,7 @@ flowchart TD
   s4 -->|"Netlist"| s5["5. Assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
-  s6 -->|"Capture, receiver margins, sampling windows and optional resolution check"| out[/"Inspection and sealed artifact ledger"/]
+  s6 -->|"Capture, receiver margins, edge alignment and optional resolution check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
   out -->|"After all three sweep runs"| compare["Compare common probes"]
 ```
@@ -287,7 +291,7 @@ flowchart LR
   s3 -->|"Netlist"| s4
   s4 -->|"Deck"| s5
   s5 <-->|"await RunSolver"| engine["local native ngspice"]
-  s5 -->|"Capture, receiver margins, sampling windows and optional resolution check"| output["Inspection and sealed artifact ledger"]
+  s5 -->|"Capture, receiver margins, edge alignment and optional resolution check"| output["Inspection and sealed artifact ledger"]
 ```
 
 ```mermaid

@@ -1,0 +1,57 @@
+import { type SamplingWindow, samplingWindow } from "./sampling-window"
+
+/** Sampling delays from each transmitted boundary, including the first observed transition latency. */
+export interface ArrivalWindow extends SamplingWindow {
+  delaySeconds: number
+}
+
+/** Anchor alignment once to the first commanded edge. Never search later cycles for a better opening. */
+export function arrivalWindow(
+  input: Parameters<typeof samplingWindow>[0],
+): ArrivalWindow | undefined {
+  const { bits, times, values, low, high, period, offset, slack } = input
+  const rising = bits[0] === "0"
+  let change = bits.indexOf("0")
+  if (rising) change = bits.indexOf("1")
+  if (change < 1) return undefined
+  const launch = offset + change * period
+  const midpoint = (low + high) / 2
+  let armed = false
+  for (let i = 1; i < times.length; i++) {
+    if (times[i] < launch - slack) continue
+    const a = values[i - 1]
+    const b = values[i]
+    if (!armed) {
+      const fraction = Math.max(
+        0,
+        (launch - times[i - 1]) / (times[i] - times[i - 1]),
+      )
+      const initial = a + fraction * (b - a)
+      if (
+        times[i - 1] > launch + slack ||
+        (rising && initial > low) ||
+        (!rising && initial < high)
+      )
+        return undefined
+      armed = true
+    }
+    if (rising && (a >= midpoint || b < midpoint)) continue
+    if (!rising && (a <= midpoint || b > midpoint)) continue
+    const crossing =
+      times[i - 1] + ((times[i] - times[i - 1]) * (midpoint - a)) / (b - a)
+    const delaySeconds = Math.max(0, crossing - launch)
+    const window = samplingWindow({ ...input, offset: offset + delaySeconds })
+    if (!window) return undefined
+    return {
+      ...window,
+      delaySeconds,
+      intervals: window.intervals.map(({ startSeconds, endSeconds }) => ({
+        startSeconds: startSeconds + delaySeconds,
+        endSeconds: endSeconds + delaySeconds,
+      })),
+      startSeconds: window.startSeconds + delaySeconds,
+      endSeconds: window.endSeconds + delaySeconds,
+    }
+  }
+  return undefined
+}
