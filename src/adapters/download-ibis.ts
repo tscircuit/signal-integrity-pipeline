@@ -26,7 +26,9 @@ export async function downloadIbis(source: string): Promise<Buffer> {
     const response = await requestModel({ url, signal })
     const { statusCode, headers } = response
     try {
-      if (headers.location && REDIRECT_STATUS_CODES.has(statusCode ?? 0)) {
+      if (statusCode === undefined)
+        throw new Error("IBIS download failed (missing HTTP status code)")
+      if (headers.location && REDIRECT_STATUS_CODES.has(statusCode)) {
         url = new URL(headers.location, url)
         continue
       }
