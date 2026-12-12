@@ -22,6 +22,7 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
       undefined,
       feed,
       { ...feed, capacitanceF: 0 },
+      { resistanceOhms: 0, inductanceH: 0 },
     ]) {
       const solver = new RoutedPipelineSolver({
         input: { ...input, supplyImpedance },
@@ -36,6 +37,18 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
         assert.ok(rail)
         minima.push(Math.min(...rail.voltageLevels))
         assert.ok(compiled.deck.includes("VPKG"))
+        if (!supplyImpedance.resistanceOhms && !supplyImpedance.inductanceH) {
+          assert.ok(!compiled.deck.includes("RFEED"))
+          assert.ok(!compiled.deck.includes("LFEED"))
+          assert.ok(rail.voltageLevels.every((v) => Math.abs(v - 3.3) < 1e-8))
+          assert.ok(
+            capture.probes.some(
+              (p) =>
+                p.name.startsWith("DIE_RAIL_") &&
+                p.voltageLevels.some((v) => Math.abs(v - 3.3) > 0.001),
+            ),
+          )
+        }
       } else assert.equal(rail, undefined)
       peaks.push(Math.max(...probe.voltageLevels))
       if (supplyImpedance) assert.ok(!compiled.deck.includes("VDIE"))
@@ -43,6 +56,7 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
     assert.ok(minima[0] < 3.3 && minima[0] > minima[1] + 0.01)
     assert.ok(Math.abs(peaks[1] - peaks[2]) > 0.001)
     assert.ok(Math.abs(peaks[0] - peaks[1]) > 1e-4)
+    assert.ok(Math.abs(peaks[0] - peaks[3]) > 1e-4)
   },
   30000,
 )
