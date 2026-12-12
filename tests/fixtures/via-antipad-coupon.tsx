@@ -6,9 +6,11 @@ import { CopperTrace } from "./copper-geometry-board"
 export function renderViaAntipadCoupon({
   topAntipadMm,
   bottomAntipadMm,
+  stitches = [],
 }: {
   topAntipadMm: number
   bottomAntipadMm: number
+  stitches?: number[]
 }): Promise<CircuitJson> {
   const padMm = 0.2
   return renderCoreBoard({
@@ -25,6 +27,18 @@ export function renderViaAntipadCoupon({
       >
         <net name="GND" />
         <net name="SIGNAL" />
+        {stitches.map((y) => (
+          <via
+            key={y}
+            name={`G${y > 0 ? 1 : 2}`}
+            pcbX={0}
+            pcbY={y}
+            layers={["top", "inner1", "inner2", "inner3", "inner4", "bottom"]}
+            holeDiameter={0.1}
+            outerDiameter={0.2}
+            connectsTo="net.GND"
+          />
+        ))}
         <CopperTrace
           name="DDR"
           endLayer="bottom"
