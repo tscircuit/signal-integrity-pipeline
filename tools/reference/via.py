@@ -1,0 +1,41 @@
+"""Axisymmetric electrostatic reference for tests/fixtures/via-antipad-coupon.tsx.
+
+Use the same optional environment as microstrip.py. Coordinates in mm.
+The reference integrates field energy in the volume swept by each triangle.
+"""
+import numpy as np
+from skfem import Basis, BilinearForm, ElementTriP2, MeshTri, condense, solve
+from skfem.helpers import dot, grad
+from microstrip import grid
+
+
+def capacitance(bottom, top, n, extent):
+    r = grid(sorted({0, .068, .1, bottom/2, top/2, .6, 1.2, extent}), n)
+    z = grid([-extent, -.5, -.035, 0, .0994, .1146, .4812, .8478, .863,
+              .9624, .9974, 1.5, .9624 + extent], n)
+    mesh = MeshTri.init_tensor(r, z)
+    basis = Basis(mesh, ElementTriP2())
+    r, z = basis.doflocs
+    tol = 1e-10
+    trace = ((r <= .068 + tol) & (z >= -tol) & (z <= .9624 + tol))
+    trace |= (r <= .1 + tol) & (((z >= -.035 - tol) & (z <= tol)) |
+                              ((z >= .9624 - tol) & (z <= .9974 + tol)))
+    ground = ((r >= bottom/2 - tol) & (z >= .0994 - tol) & (z <= .1146 + tol))
+    ground |= (r >= top/2 - tol) & (z >= .8478 - tol) & (z <= .863 + tol)
+
+    @BilinearForm
+    def field(u, v, w):
+        radius, height = w.x
+        er = np.where((height > 0) & (height < .9624), 4.2395740905057675, 1.)
+        return 2*np.pi*radius*er*dot(grad(u), grad(v))
+
+    a = field.assemble(basis)
+    potential = solve(*condense(a, np.zeros(basis.N), x=trace.astype(float),
+                                D=np.flatnonzero(trace | ground)))
+    return 8.8541878128 * potential @ (a @ potential)
+
+
+if __name__ == "__main__":
+    for n, extent in [(5, 3), (8, 3), (10, 6)]:
+        for bottom, top in [(.3, .3), (.6, .6), (.3, .6)]:
+            print(n, extent, bottom, top, capacitance(bottom, top, n, extent), flush=True)
