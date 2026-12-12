@@ -29,7 +29,6 @@ export function renderViaAntipadCoupon({
         <net name="SIGNAL" />
         {stitches.map((y) => (
           <via
-            key={y}
             name={`G${y > 0 ? 1 : 2}`}
             pcbX={0}
             pcbY={y}
