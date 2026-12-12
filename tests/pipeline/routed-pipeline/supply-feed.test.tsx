@@ -36,7 +36,7 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
       if (supplyImpedance) {
         assert.ok(rail)
         minima.push(Math.min(...rail.voltageLevels))
-        assert.ok(compiled.deck.includes("VPKG"))
+        assert.ok(compiled.deck.includes("RPKG"))
         if (!supplyImpedance.resistanceOhms && !supplyImpedance.inductanceH) {
           assert.ok(!compiled.deck.includes("RFEED"))
           assert.ok(!compiled.deck.includes("LFEED"))

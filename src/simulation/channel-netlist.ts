@@ -34,7 +34,6 @@ import { generalDeclarations } from "./declarations"
 import { fail } from "./diagnostics"
 import { electricalSources } from "./netlist"
 import { modelRunDefinition } from "./netlist/model-run-definition"
-import { releaseRails } from "./netlist/release-rails"
 import { portComponentOutlines } from "./port-component-outlines"
 import type { CircuitNodes, Declarations } from "./types"
 
@@ -159,18 +158,24 @@ export class ChannelNetlistSolver extends BaseSolver {
     this.state ??= this.initialize()
     const { experiment, sources } = this.state
     const model = experiment.models[this.models.length]
+    const packageRails =
+      this.input.modeling.supplyImpedance !== undefined ||
+      this.state.physicalSupply
     const [[compiled]] = compileBuffers({
       validated: sources.value,
       plans: [{ ...experiment, models: [model] }],
       define: (args: Parameters<typeof modelRunDefinition>[0]) =>
-        modelRunDefinition({ ...args, corner: this.input.modeling.ibisCorner }),
+        modelRunDefinition({
+          ...args,
+          corner: this.input.modeling.ibisCorner,
+          packageRails,
+        }),
       ibisSwitchingCoefficientTolerance:
         this.input.ibisSwitchingCoefficientTolerance,
     })
-    if (this.input.modeling.supplyImpedance || this.state.physicalSupply) {
+    if (packageRails) {
       this.models.push({
         ...compiled,
-        source: releaseRails(compiled.source),
         warnings: [
           ...compiled.warnings,
           "Package rails follow board sources. IBIS switching coefficients retain the selected corner bias. Large rail excursions invalidate this approximation.",

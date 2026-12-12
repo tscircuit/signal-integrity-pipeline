@@ -286,7 +286,7 @@ flowchart TD
   s1 --> manifest["Transient channel simulation plan manifest"]
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]
-  s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, compile IBIS models and set package supply boundaries"]
+  s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, compile IBIS models with ideal or package-fed die supplies"]
   s4 -->|"Netlist"| s5["5. Group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}

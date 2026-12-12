@@ -14,9 +14,11 @@ import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
  */
 export function modelRunDefinition({
   model,
+  packageRails,
   corner = "typical",
   plan,
 }: {
+  packageRails?: boolean
   corner?: IbisModelDefinition["corner"]
   model: PipelineIbisModel
   plan: Pick<
@@ -85,16 +87,18 @@ export function modelRunDefinition({
     ).filter(([pin]) => pin in pinMap)
     modelSelections = Object.fromEntries(selectedModels)
   }
+  const definition: IbisModelDefinition = {
+    source: { file: model.ibis_model_asset.project_relative_path },
+    component: model.ibis_component_name,
+    pinMap,
+    modelSelections,
+    references,
+    corner,
+    packagePolicy,
+  }
+  if (packageRails) definition.packageDieRails = "package"
   return {
-    definition: {
-      source: { file: model.ibis_model_asset.project_relative_path },
-      component: model.ibis_component_name,
-      pinMap,
-      modelSelections,
-      references,
-      corner,
-      packagePolicy,
-    },
+    definition,
     run: {
       duration: plan.durationSeconds * MILLISECONDS_PER_SECOND,
       pinStates,
