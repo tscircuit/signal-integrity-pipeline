@@ -115,17 +115,29 @@ short to answer the engineering question.
 
 For a ground-to-ground reference change the solver checks layer span and
 same-net pour coverage at each stitch center. It solves up to eight nearest
-parallel posts with equal plane potentials. Integrating the filament kernel
-over both complete spans gives partial inductances, including unequal
-heights and offsets. The inverse loop matrix
+parallel posts with equal plane potentials. When the signal spans the
+reference gap in the same direction, `planeSpreading: true` indicates
+an infinite parallel-plane estimate. The magnetic field of a vertical post
+falls as 1/r across the gap. Its energy gives a logarithmic kernel with
+outer radii for self terms and center spacing for mutual terms.
+The distance scale cancels in each closed loop. Exterior leads contribute
+separate free-space self inductances. Partial spans retain the unequal
+filament integral without plane spreading. The inverse loop matrix
 gives minimum-energy current fractions under unit total return current.
 Read `returnStitches` for IDs and fractions. In this case `returnInductanceH`
 includes the entire signal span and `inductanceH` is zero. Add them once. Other transitions keep the spreading estimate.
 Signal barrel AC loss uses nine passive skin stages on the outside of smooth
-plating. The model omits plane spreading in the parallel solve, return post
-loss, slot detours, shared currents between signal loops and cavity modes.
-The symmetric TSX coupon checks equal sharing and lower L. It cannot establish
-absolute accuracy on hardware.
+plating. The model omits return post loss, finite plane edges, aperture
+distortion of the magnetic field, slot detours, shared currents between
+signal loops and cavity modes. More than two adjacent reference surfaces
+are represented by mean heights on each side.
+
+For a 0.2 mm gap and 0.136 mm posts spaced 0.6 mm apart, the old finite
+filaments gave 0.0735 nH. The plane estimate gives 0.1742 nH versus
+0.1731 nH from the external two-cylinder solution
+`μ₀ h acosh(distance / diameter) / π`. The difference grows for nearly
+touching posts. This checks the ideal uniform gap only. It does not
+establish accuracy for a routed transition.
 
 Retained square supply edges also constrain time and route resolution.
 The 10–90% interval is 80% of a linear PULSE ramp. A 50 ps fall can therefore

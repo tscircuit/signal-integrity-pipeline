@@ -379,6 +379,7 @@ export function routeTransitions({
         padAreaMm2,
         padCapacitanceF,
       }
+      if (loop) record.planeSpreading = loop.planeSpreading
       if (field) record.viaFieldSubdivisions = subdivisions
       if (planes.length) record.planeAntipads = planes
       output.records.push(record)
@@ -451,6 +452,10 @@ export function routeTransitions({
       "ground loops use up to eight spanning stitches, equipotential planes and outer-wall barrel skin loss.",
     ].join(" "),
   )
+  if (output.records.some((record) => record.planeSpreading))
+    output.warnings.push(
+      "Plane spreading assumes infinite uninterrupted parallel planes with uniform post currents. External leads use separate self inductances. Slots and cavity modes are omitted.",
+    )
   if (viaFields.size) {
     output.warnings.push(
       "Vias with viaFieldSubdivisions include both end pads and fringing in an isolated axisymmetric field with averaged substrate and ideal return planes. Other vias use coax and separate pad estimates, assuming outer pad diameter + 0.20 mm where a clearance is unavailable. Internal pads are omitted.",
