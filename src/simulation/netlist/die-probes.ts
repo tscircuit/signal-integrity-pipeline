@@ -34,7 +34,10 @@ export function dieProbes({
       const board = netlist.probes.find((p) => p.signalSourceId === port)
       const referenceNode = node(down)
       if (board) {
-        if (board.referenceSourceId && board.referenceNode !== "0")
+        if (
+          board.referenceSourceId &&
+          board.referenceSourceId !== pin.references.pulldown
+        )
           pairs.set(result.length, board.referenceSourceId)
         result.push({
           ...board,
@@ -64,7 +67,8 @@ export function dieProbes({
     const referenceSourceId = pairs.get(i)
     if (!referenceSourceId) return probe
     const referenceNode = pads.get(referenceSourceId)
-    if (!referenceNode) return probe
+    if (!referenceNode)
+      fail("ibis_contract", `Missing negative die pad for ${probe.name}`)
     return { ...probe, referenceSourceId, referenceNode }
   })
 }

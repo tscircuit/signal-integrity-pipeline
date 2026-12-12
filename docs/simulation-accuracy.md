@@ -209,7 +209,12 @@ on any failed solve. All three runs save internal die and rail probes.
 Explicit `ibisCorner: "typical"` also requests these probes. Omitting the
 corner keeps the lighter default capture with inferred ideal supplies.
 A differential die trace subtracts the negative receiver die pad when
-both legs are modeled. Single-ended traces reference local pulldown.
+both legs are modeled. A missing opposite pad fails compilation with
+`ibis_contract` to prevent a mislabeled single-ended comparison. Single-ended
+traces reference local pulldown. The extra saved vectors change deck and
+artifact hashes compared with an implicit typical run. Auxiliary leg
+copies measured against global ground omit receiver guides and margins
+when their reference differs from the declared pin reference.
 Inspect warnings and resolution status in each
 `runs[i].result` before using `extremes`. Only matching experiment IDs,
 probe names and source ports present in every run are compared. Each
@@ -337,6 +342,22 @@ edge. No samples were synthesized for those runs. This finite-pattern
 window excludes whole-bit latency shifts and clock recovery. It cannot
 establish setup, hold, statistical jitter or a bit error rate. A common
 sampling phase across corners must meet each run's constraints.
+
+All windows are clipped at the transmitted bit boundary. Even a delay
+shorter than one bit reduces the reported width. A delayed but open eye
+can have a zero reported window. There is no wrap or latency search.
+The widest intervals alone cannot rule out a smaller shared opening.
+
+A second ohmx-box experiment used 10 Mbps repeating `01` for 320 ns with
+`accuracy: "checked"` and all three corners. Both rising and falling edges
+were present. Three complete DATA bits shared a window ending at 100 ns.
+The board-pin opening began at 4.625, 3.261 and 2.458 ns for minimum,
+typical and maximum. At the die the starts were 4.624, 3.256 and 2.463 ns.
+All runs passed the 10 mV sensitivity screen. At maximum, VICTIM passed
+all three center samples but spent 840 ps total above Vinl. This checks
+reference handling and shows a risk of sampling only at centers. The
+5 MHz repetition rate is below the nine-pole fit band. No measured board
+or independent full-wave result was used.
 
 ### Independent checks and finite return foil
 
