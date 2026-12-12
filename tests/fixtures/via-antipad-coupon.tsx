@@ -10,14 +10,18 @@ export function renderViaAntipadCoupon({
   stitches = [],
   innerPlanes = false,
   adjacent = false,
+  powerReference = false,
 }: {
   topAntipadMm: number
   bottomAntipadMm: number
   stitches?: number[]
   innerPlanes?: boolean
   adjacent?: boolean
+  powerReference?: boolean
 }): Promise<CircuitJson> {
   const padMm = 0.2
+  let lowerNet = "net.GND"
+  if (powerReference) lowerNet = "net.VCC"
   return renderCoreBoard({
     tree: (
       <board
@@ -32,6 +36,7 @@ export function renderViaAntipadCoupon({
       >
         <net name="GND" />
         <net name="SIGNAL" />
+        {powerReference && <net name="VCC" />}
         {adjacent && (
           <via
             name="ADJ"
@@ -82,7 +87,7 @@ export function renderViaAntipadCoupon({
           unbroken
         />
         <copperpour
-          connectsTo="net.GND"
+          connectsTo={lowerNet}
           layer="inner4"
           clearance={(bottomAntipadMm - padMm) / 2}
           boardEdgeMargin={0.25}
