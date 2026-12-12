@@ -1,3 +1,7 @@
+import log from "@stdlib/math/base/special/ln/lib/index.js"
+import { barrelCapacitance } from "./barrel-capacitance"
+import { POST_INDUCTANCE_PER_MM } from "./barrel-constants"
+
 /** Four equal pi sections approximate the first quarter-wave resonance within 1% on an ideal line. */
 const CELLS = 4
 
@@ -6,15 +10,22 @@ export function openStub({
   tag,
   tap,
   resistance,
-  inductance,
-  capacitance,
+  height,
+  diameter,
+  antipad,
+  er,
 }: {
   tag: string
   tap: string
   resistance: number
-  inductance: number
-  capacitance: number
+  height: number
+  diameter: number
+  antipad: number
+  er: number
 }): string[] {
+  // Use the same coaxial return radius for both fields so LC = mu * epsilon * length².
+  const inductance = POST_INDUCTANCE_PER_MM * height * log(antipad / diameter)
+  const capacitance = barrelCapacitance({ height, diameter, antipad, er })
   const lines = [`C${tag}in ${tap} 0 ${capacitance / (2 * CELLS)}`]
   let start = tap
   for (let i = 1; i <= CELLS; i++) {

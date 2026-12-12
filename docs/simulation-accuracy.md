@@ -226,8 +226,11 @@ dielectrics they cross. The concentric opening estimate removes annular
 pad area over a measured void. Eccentric openings, fringe fields and
 nonfunctional pads remain approximate or omitted. Four pi sections per
 open stub distribute its estimated L, C and plating DC resistance. The
-stub omits skin loss. The ngspice AC test checks the first notch within
-1% of an ideal line with the same total L and C. Independent midpoint
+stub uses the same concentric return radius for both fields and omits
+skin loss. The ngspice AC test checks its first notch against
+`c / (4 length sqrt(er))` within 1%. A 2 mm stub at er 4 gives 18.74 GHz
+ideally. This isolated geometry test lies above the 5 GHz trace-loss band
+and does not extend the qualified frequency range of the channel. Independent midpoint
 integration checks unequal post inductance. Neither test establishes
 the actual L or C of a fabricated via.
 
@@ -260,3 +263,16 @@ At maximum, the quiet pin left the guaranteed low region (0.8 V) without
 reaching the high guide (2 V). The logic state in between is uncertain.
 Inspect the die waveform and compare termination or spacing changes before
 drawing a conclusion. This short pattern cannot bound worst-case crosstalk.
+
+### Independent checks and a known miss
+
+With `SI_NATIVE_TESTS=1` and the locked models on ngspice 42, the
+matched-line delay, open-end reflections, symmetric pair propagation and
+vendor DDR3 fixture replay checks passed. Replay exercises the converter
+against its input data. It cannot validate a fabricated channel.
+
+The mixed-thickness pair in `tests/simulation/route-ladder.test.tsx` is an
+**expected failure**. At 10 MHz, mode 0 gave 0.5830 dB/m against the
+independent filament reference of 0.6525 dB/m (−10.66%). The test runner
+counts the expected failure as a pass. Treat low-frequency attenuation
+for dissimilar traces cautiously even when the resolution screen passes.

@@ -6,9 +6,9 @@ import { openStub } from "../../../src/simulation/transitions/open-stub"
 test.skipIf(!Bun.which("ngspice"))(
   "open stub first notch tracks an ideal quarter wave within one percent",
   () => {
-    const inductance = 1e-9
-    const capacitance = 1e-12
-    const ideal = 1 / (4 * Math.sqrt(inductance * capacitance))
+    const height = 2
+    const er = 4
+    const ideal = 299792458 / (4 * height * 1e-3 * Math.sqrt(er))
     const deck = [
       "Open stub",
       "Itest 0 in DC 0 AC 1",
@@ -17,8 +17,10 @@ test.skipIf(!Bun.which("ngspice"))(
         tag: "stub",
         tap: "in",
         resistance: 0.005,
-        inductance,
-        capacitance,
+        height,
+        er,
+        diameter: 0.25,
+        antipad: 0.6,
       }),
       ".control",
       `ac lin 401 ${ideal * 0.9} ${ideal * 1.1}`,
