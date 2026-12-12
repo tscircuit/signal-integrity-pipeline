@@ -6,11 +6,18 @@ import { compareNames } from "./signal-names"
 /** Record the planned simulations and their exact IBIS source hashes. */
 export function experimentManifest({
   experiments,
-  ibisSources,
+  input,
 }: {
   experiments: readonly Experiment[]
-  ibisSources: Board["ibisSources"]
+  input: Board
 }): Artifact {
+  const {
+    ibisSources,
+    accuracy = "standard",
+    ibisCorner = "typical",
+    materials,
+    supplyImpedance,
+  } = input
   const channelSimulations = experiments.map(({ id, name, warnings }) => ({
     simulationPcbTransientChannelSimulationId: id,
     name,
@@ -29,6 +36,10 @@ export function experimentManifest({
     rootScope("pipeline").json("transient-channel-simulation-plan.json", {
       channelSimulations,
       models,
+      accuracy,
+      ibisCorner,
+      materials,
+      supplyImpedance,
     }),
   )
 }

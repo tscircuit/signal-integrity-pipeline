@@ -227,3 +227,33 @@ stub omits skin loss. The ngspice AC test checks the first notch within
 1% of an ideal line with the same total L and C. Independent midpoint
 integration checks unequal post inductance. Neither test establishes
 the actual L or C of a fabricated via.
+
+### Reading probe measurements
+
+Each channel simulation includes `measurements` in capture order. The plan
+manifest records the accuracy mode, corner, material overrides and supply
+feed. See the compiled evidence for the resolved materials.
+
+- `minimumV`, `maximumV` and `swingV` cover the full capture including startup.
+- When the receiver model provides scalar Vinl and Vinh, `guides` counts
+  entries at or below Vinl and at or above Vinh. Times are interpolated
+  seconds from simulation start. A trace starting high has no rising entry
+  until it drops below Vinh and returns. Ringing counts again.
+- Compare board pins and available `_DIE` probes separately. Guides do not
+  follow rail droop or corner-specific model specs. They cannot establish
+  timing or noise margin at a sampling instant. Missing vendor waveform
+  columns are never filled from typical samples.
+
+Three checked runs of the 18 ns, 100 Mbps two-trace example on ngspice 42
+gave the following simulated board-pin values. Each passed the 10 mV screen.
+
+| IBIS column | DATA peak | First DATA entry at 2 V | VICTIM_0 range |
+| --- | ---: | ---: | ---: |
+| minimum | 3.004 V | 14.625 ns | −0.024 to 0.088 V |
+| typical | 3.589 V | 13.188 ns | −0.259 to 0.301 V |
+| maximum | 5.014 V | 12.457 ns | −0.975 to 1.511 V |
+
+At maximum, the quiet pin left the guaranteed low region (0.8 V) without
+reaching the high guide (2 V). The logic state in between is uncertain.
+Inspect the die waveform and compare termination or spacing changes before
+drawing a conclusion. This short pattern cannot bound worst-case crosstalk.

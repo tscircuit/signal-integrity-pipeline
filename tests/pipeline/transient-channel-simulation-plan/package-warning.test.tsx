@@ -58,5 +58,7 @@ test("records the corrected package model and source hash in the plan manifest",
   }
   const manifest = JSON.parse(artifacts[0].body)
   assert.deepEqual(manifest.channelSimulations[0].warnings, plan.warnings)
+  assert.equal(manifest.accuracy, "standard")
+  assert.equal(manifest.ibisCorner, "typical")
   assert.equal(manifest.models[inverterModelPath], sha256(ibis))
 })

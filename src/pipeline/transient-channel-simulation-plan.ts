@@ -63,7 +63,7 @@ export class TransientChannelSimulationPlanSolver extends BaseSolver {
       this.artifacts = Object.freeze([
         experimentManifest({
           experiments,
-          ibisSources: this.input.ibisSources,
+          input: this.input,
         }),
       ])
       this.output = Object.freeze({ ...this.input, experiments })
