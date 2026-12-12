@@ -13,6 +13,10 @@ export function hostedIbisUrl({
   if (
     !path.toLowerCase().startsWith("https://") ||
     path !== url ||
+    path.includes("\\") ||
+    Array.from(path).some(
+      (character) => character <= " " || character === "\u007f",
+    ) ||
     !location ||
     location.username ||
     location.password ||

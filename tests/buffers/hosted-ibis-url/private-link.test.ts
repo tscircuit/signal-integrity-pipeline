@@ -11,6 +11,8 @@ test("reject sensitive hosted keys without repeating them in errors", async () =
     "HTTPS://vendor.example/chip.ibs?token=secret",
     "http://vendor.example/chip.ibs?token=secret",
     "https://vendor.example/chip.ibs#secret",
+    "https://vendor.example/secret\nmodel.ibs",
+    "https://vendor.example/secret\0model.ibs",
     "https://user:secret@vendor.example/chip.ibs",
   ]) {
     const record = {

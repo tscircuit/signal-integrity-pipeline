@@ -26,7 +26,7 @@ test("hosted models require opt-in and share supplied bytes by URL", async () =>
   const input = { circuitJson, baseDir: import.meta.dir }
   const bytes = Buffer.from("[IBIS Ver] 4.2\n[End]\n")
   using download = spyOn(remote, "downloadIbis").mockResolvedValue(bytes)
-  await assert.rejects(loadIbisSources(input), /file_path/)
+  await assert.rejects(loadIbisSources(input), /allowRemote: true/)
   assert.equal(download.mock.calls.length, 0)
   const sources = await loadIbisSources({ ...input, allowRemote: true })
   assert.deepEqual(download.mock.calls, [[url]])

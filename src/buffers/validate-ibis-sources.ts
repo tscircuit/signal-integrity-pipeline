@@ -1,6 +1,7 @@
 import type { Artifact, ArtifactScope, Produced } from "../kernel"
 import { assertConverter } from "./assert-converter"
 import { fail } from "./diagnostics"
+import { hostedIbisUrl } from "./hosted-ibis-url"
 import { loadModelSource } from "./source"
 import type {
   BufferModeling,
@@ -54,11 +55,12 @@ export function validateIbisSources({
         pinned.length === SHA256_HEX_LENGTH &&
         Array.from(pinned).every((char) => HEX_DIGITS.includes(char))
       if (!isSha256) {
+        hostedIbisUrl(model.ibis_model_asset)
         const requirement =
           "requires an expected 64-digit SHA-256 hash for each used IBIS asset"
         fail(
           "vendor_hash",
-          `${model.pipelineId}: modeling.ibisModelAssetSha256 ${requirement}`,
+          `${path}: modeling.ibisModelAssetSha256 ${requirement}`,
         )
       }
       expected = pinned

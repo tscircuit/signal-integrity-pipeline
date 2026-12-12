@@ -36,12 +36,16 @@ const { channelSimulations, files } = solver.getOutput()
 `allowRemote: true` for trusted designs with a direct HTTPS URL such as
 `ibisModelUrl="https://example.com/models/driver.ibs"`. Use a renderer that accepts hosted assets
 (tested with `@tscircuit/core` 0.0.2526). The declared URL is recorded in
-simulation evidence. Use a public `.ibs` link without credentials, query or fragment. For vendor archives, extract the model first and use its local path.
+simulation evidence. Use a public `.ibs` link without credentials, query or
+fragment. For vendor archives, extract the model first and use its local path.
 The Node adapter downloads each URL once per call, checks public IPv4
-destinations using DNS A records on every hop and allows up to eight URLs per board, three redirects,
+destinations using the first DNS A record on every hop and allows up to
+eight URLs per board, three redirects,
 30 seconds and 16 MiB per download. Downloads run sequentially, so eight
 URLs can take up to four minutes. The solver only reads supplied bytes,
-keyed by the project path or the original HTTPS URL.
+keyed by the project path or the original HTTPS URL. For reproducible runs,
+pin the SHA-256 of each used file in `modeling.ibisModelAssetSha256` using
+those same keys.
 
 The `Board` input carries Circuit JSON, IBIS sources and board-wide settings.
 Planning attaches one `Experiment` for each declared transient run. The

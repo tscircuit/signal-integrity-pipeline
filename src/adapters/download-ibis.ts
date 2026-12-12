@@ -29,13 +29,18 @@ export async function downloadIbis(source: string): Promise<Buffer> {
       if (statusCode === undefined)
         throw new Error("IBIS download failed (missing HTTP status code)")
       if (headers.location && REDIRECT_STATUS_CODES.has(statusCode)) {
-        url = new URL(headers.location, url)
+        const next = URL.parse(headers.location, url)
+        if (!next) throw new Error("Invalid IBIS redirect URL")
+        url = next
         continue
       }
       if (statusCode !== 200)
         throw new Error(`IBIS download failed (HTTP ${statusCode})`)
+      const encoding = headers["content-encoding"]
+      if (encoding && encoding.toLowerCase() !== "identity")
+        throw new Error("Expected an uncompressed IBIS response")
       if (Number(headers["content-length"]) > MAX_IBIS_BYTES)
-        throw new Error("IBIS download exceeds 16 MiB")
+        throw new Error("IBIS model exceeds 16 MiB")
       return await readLimited(response)
     } finally {
       response.destroy()
