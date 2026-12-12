@@ -1,12 +1,15 @@
 import type { Capture, Experiment } from "../model"
 import { receiverThreshold } from "../simulation"
 
+import { type ReceiverMargin, receiverMargin } from "./receiver-margin"
+
 /** Whole-capture extrema and entries into the model's scalar high and low bands. */
 export interface ProbeMeasurement {
   name: string
   minimumV: number
   maximumV: number
   swingV: number
+  margin?: ReceiverMargin
   guides?: {
     low: number
     high: number
@@ -26,14 +29,18 @@ export function probeMeasurements({
   experiment: Experiment
 }): ProbeMeasurement[] {
   const times = capture.timestampsSeconds
-  const receivers = new Set(
-    experiment.receiverPaths.map((path) => path.toSourcePortId),
-  )
+  const stimuli = experiment.controls[experiment.id]?.stimuli ?? []
   return capture.probes.map(({ name, sourcePortId, voltageLevels: values }) => {
     if (!values.length || values.length !== times.length)
       throw new Error("Invalid probe sample count")
     let guides: ProbeMeasurement["guides"]
-    if (receivers.has(sourcePortId) && experiment.netlist) {
+    const path = experiment.receiverPaths.find(
+      (p) => p.toSourcePortId === sourcePortId,
+    )
+    const drives = stimuli.filter((s) => s.name === path?.channelName)
+    const single =
+      drives.length === 1 && drives[0].source_port_id === path?.fromSourcePortId
+    if (path && drives.length < 2 && experiment.netlist) {
       const band = receiverThreshold({
         models: experiment.netlist.models,
         ibisSources: experiment.ibisSources,
@@ -45,6 +52,7 @@ export function probeMeasurements({
     let minimumV = Infinity
     let maximumV = -Infinity
     for (const [i, v] of values.entries()) {
+      if (!Number.isFinite(v)) throw new Error("Non-finite probe voltage")
       minimumV = Math.min(minimumV, v)
       maximumV = Math.max(maximumV, v)
       if (!guides || !i) continue
@@ -63,6 +71,21 @@ export function probeMeasurements({
           ((times[i] - times[i - 1]) * (guides.low - previous)) / (v - previous)
       }
     }
-    return { name, minimumV, maximumV, swingV: maximumV - minimumV, guides }
+    const result: ProbeMeasurement = {
+      name,
+      minimumV,
+      maximumV,
+      swingV: maximumV - minimumV,
+      guides,
+    }
+    if (guides && single)
+      result.margin = receiverMargin({
+        stimulus: drives[0],
+        times,
+        values,
+        low: guides.low,
+        high: guides.high,
+      })
+    return result
   })
 }

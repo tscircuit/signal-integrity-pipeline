@@ -36,6 +36,23 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
       assert.equal(data.maximumV, Math.max(...capture.probes[0].voltageLevels))
       assert.ok(data.guides?.firstHighSeconds)
       assert.ok(data.guides.highEntries >= 1)
+      assert.equal(data.margin?.sampledBits, 2)
+      assert.equal(data.margin?.missedCenters, 0)
+      const victim = measurements[1].margin!
+      assert.equal(victim.missedCenters, 0)
+      if (ibisCorner === "maximum") {
+        assert.ok(victim.constantPatternMarginV! < -0.6)
+        assert.ok(
+          victim.outsideBandSeconds! > 0.3e-9 &&
+            victim.outsideBandSeconds! < 0.6e-9,
+        )
+      } else assert.equal(victim.outsideBandSeconds, 0)
+      assert.equal(measurements[2].margin, undefined)
+      const file =
+        solver.getOutput().files[
+          `channelSimulations/${plan.id}/measurements.json`
+        ]
+      assert.deepEqual(JSON.parse(file)[1].margin, victim)
       peaks.push(Math.max(...capture.probes[0].voltageLevels))
     }
     assert.deepEqual(rails, [3, 3.3, 3.6])

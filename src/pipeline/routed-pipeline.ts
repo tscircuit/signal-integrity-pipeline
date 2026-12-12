@@ -186,6 +186,12 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
         return { ...base, resolutionCheck: check }
       })
     }
+    for (const run of channelSimulations)
+      artifacts.push(
+        rootScope("pipeline")
+          .child(`channelSimulations/${run.id}`)
+          .json("measurements.json", run.measurements),
+      )
     const files = ArtifactLedger.empty()
       .add([
         ...artifacts,

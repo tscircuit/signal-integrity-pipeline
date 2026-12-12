@@ -46,7 +46,9 @@ when the reference layers share a diffusion time. Both run once. Set `accuracy: 
 runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
 change from halving the step and refining the mesh separately.
 Read `measurements` for voltage extrema, swing and optional scalar threshold
-entries. Ringing can add entries. Check `compiled.evidence.warnings` before using the receiver voltages.
+entries. Inspect `margin.missedCenters` on driven single-ended receivers.
+A negative `margin.constantPatternMarginV` flags a quiet-line excursion even
+if it fell between bit centers. Ringing can add entries. Check `compiled.evidence.warnings` before using the receiver voltages.
 Supply rails default to ideal. To model droop, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
 Each inferred rail and identified DC supply gets the same feed and a
@@ -220,7 +222,7 @@ flowchart TD
   s4 -->|"Netlist"| s5["5. Assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
-  s6 -->|"Capture and optional resolution check"| out[/"Inspection and sealed artifact ledger"/]
+  s6 -->|"Capture, receiver margins and optional resolution check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
 ```
 
@@ -257,7 +259,7 @@ flowchart LR
   s3 -->|"Netlist"| s4
   s4 -->|"Deck"| s5
   s5 <-->|"await RunSolver"| engine["local native ngspice"]
-  s5 -->|"Capture and optional resolution check"| output["Inspection and sealed artifact ledger"]
+  s5 -->|"Capture, receiver margins and optional resolution check"| output["Inspection and sealed artifact ledger"]
 ```
 
 ```mermaid

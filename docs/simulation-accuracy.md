@@ -265,6 +265,28 @@ reaching the high guide (2 V). The logic state in between is uncertain.
 Inspect the die waveform and compare termination or spacing changes before
 drawing a conclusion. This short pattern cannot bound worst-case crosstalk.
 
+### What receiver margins mean
+
+Read `measurements.json` for the reported trial under each channel simulation.
+For driven single-ended receivers with scalar guides, `margin` uses the
+transmitter bit centers, beginning half a bit after the declared offset.
+The command pattern already represents output logic. Linear interpolation
+gives a signed margin of Vinl minus voltage for a zero or voltage minus Vinh
+for a one. Negative means outside the expected region. `missedCenters`
+counts negative samples. Check `sampledBits` before interpreting zero misses.
+`worstCenterV` and `worstCenterSeconds` are absent if no center was captured.
+
+For a constant generated pattern, `constantPatternMarginV` covers every
+sample, including startup. `outsideBandSeconds` sums the portions of each
+linear segment beyond the expected threshold. At maximum on the checked
+coupon both quiet-line centers were low, yet the waveform exceeded Vinl
+by 0.710 V and spent 406 ps outside the low band. This is a routing warning.
+It cannot predict a latch event. There is no clock recovery, propagation
+delay compensation, glitch filter or setup/hold specification. A pin
+measurement and a die measurement have different references. Missing
+guides, disabled drivers, differential drive and gaps longer than a bit
+omit the margin.
+
 ### Independent checks and finite return foil
 
 With `SI_NATIVE_TESTS=1` and the locked models on ngspice 42, the
