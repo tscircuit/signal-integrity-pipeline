@@ -35,6 +35,7 @@ test("the retained supply edge is faster than the edge used for the mesh", async
   const source = plan.circuitJson.find(
     (record) => record.type === "simulation_voltage_source",
   )
+  assert.ok(source && !source.is_dc_source)
   assert.equal(source?.wave_shape, "square")
   assert.ok(Math.abs(source!.fall_time! / 1000 - 50e-12) < 1e-20)
   assert.ok(plan.timing.fastestEdgeSeconds > 50e-12)
