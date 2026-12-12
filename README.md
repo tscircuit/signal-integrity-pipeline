@@ -62,7 +62,9 @@ column. These are observed extremes across the selected patterns.
 
 An [independent Maxwell calculation](docs/simulation-accuracy.md#independent-full-wave-pair-reference)
 found about 1% delay error for one uniform pair near 4.71 GHz. This check
-does not cover vias or receiver voltages.
+does not cover vias or receiver voltages. A separate [electrostatic via
+check](docs/simulation-accuracy.md#via-aperture-reference) found a 60%
+capacitance overestimate for a 0.3 mm opening in the standard coax model.
 
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
 a denser field mesh and route ladder, half the maximum time step, tighter

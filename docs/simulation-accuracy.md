@@ -480,3 +480,30 @@ but minimum failed the converter's overlapping-edge guard. Typical missed
 nine unshifted centers at the die while retaining a 1.131 ns aligned
 opening. This is a partial result, with no three-corner conclusion.
 The converter guard stays in place. Neither run qualifies DDR3 compliance.
+
+### Via aperture reference
+
+The coax approximation extends a shield along the entire barrel even
+when only two thin return planes exist. To quantify this, run
+`OPENBLAS_NUM_THREADS=1 python tools/reference/via.py` in the optional
+Maxwell reference environment. This separate quadratic finite-element
+solve integrates electrostatic energy over a volume of revolution.
+The axis and outer walls have zero normal flux. Copper is held at 1 V
+for the signal and 0 V for both return planes.
+
+The six-layer TSX coupon has 0.136 mm plated barrel diameter, 0.2 mm
+end pads, 15.2 µm return foils and 0.9624 mm between outer copper inner
+faces. The reference uses the span-average relative permittivity 4.23957
+with air outside. Outer copper is modeled as solid end disks.
+At 10 subdivisions per interval and 6 mm outer extent the results were:
+
+| Bottom / top hole diameter | Reference capacitance | Standard coax estimate |
+| --- | ---: | ---: |
+| 0.3 / 0.3 mm | 187.42 fF | 299.2 fF |
+| 0.6 / 0.6 mm | 138.38 fF | 159.0 fF |
+| 0.3 / 0.6 mm | 162.92 fF | about 229 fF |
+
+Eight subdivisions with 3 mm extent differed by under 0.1%. This is a
+static comparison for isolated circular holes. No connected traces,
+stitches, solder mask, loss or resonances enter the reference. It cannot
+verify via inductance or scattering parameters.
