@@ -6,7 +6,7 @@ import { routeTransitions } from "../../../src/simulation"
 import { copperExperiment } from "../../fixtures/copper-geometry-board"
 import { renderViaAntipadCoupon } from "../../fixtures/via-antipad-coupon"
 
-test("a second symmetric ground stitch currently leaves loop inductance unchanged", async () => {
+test("a second symmetric ground stitch reduces loop inductance and shares the return equally", async () => {
   const loops = []
   for (const stitches of [[0.6], [0.6, -0.6]]) {
     const circuit = await renderViaAntipadCoupon({
@@ -17,7 +17,7 @@ test("a second symmetric ground stitch currently leaves loop inductance unchange
     const db = cju([...circuit])
     const { scope } = copperExperiment({ circuit })
     const geometry = extractCopperGeometry({ circuit, copperScope: scope })
-    const { records } = routeTransitions({
+    const { records, lines } = routeTransitions({
       circuit,
       scope,
       geometry,
@@ -27,7 +27,12 @@ test("a second symmetric ground stitch currently leaves loop inductance unchange
     const via = records.find((record) => record.kind === "via")!
     assert.ok(via.nearestGroundVia)
     assert.ok(Number(via.returnInductanceH) > 0)
+    assert.ok(lines.some((line) => line.startsWith("RVT0skin8 ")))
+    const shares = via.returnStitches as { currentFraction: number }[]
+    assert.equal(shares.length, stitches.length)
+    for (const share of shares)
+      assert.ok(Math.abs(share.currentFraction - 1 / stitches.length) < 1e-9)
     loops.push(Number(via.inductanceH) + Number(via.returnInductanceH))
   }
-  assert.equal(loops[0], loops[1])
+  assert.ok(loops[1] > 0 && loops[1] < loops[0])
 })

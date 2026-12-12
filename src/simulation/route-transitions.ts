@@ -6,6 +6,7 @@ import {
   findPadContactWire,
   findWireReferences,
   getSourcePortConnectivityMapFromCircuitJson,
+  polygonContains,
   resolveRouteVias,
   type SourceNetId,
   type SourcePortId,
@@ -25,6 +26,8 @@ import {
   VACUUM_PERMITTIVITY,
 } from "./transitions/barrel-constants"
 import { barrelInductance } from "./transitions/barrel-inductance"
+import { barrelSkin } from "./transitions/barrel-skin"
+import { returnLoop } from "./transitions/return-loop"
 import { spanAntipad } from "./transitions/span-antipad"
 import { viaPlaneAntipads } from "./via-antipads"
 
@@ -65,7 +68,7 @@ export interface RouteTransitions {
   warnings: string[]
 }
 
-/** Lumped barrels/stubs, actual pad areas and nearest physical GND-via return-loop estimates. */
+/** Lumped barrels/stubs, actual pad areas and local GND-via return-loop estimates. */
 export function routeTransitions({
   circuit,
   scope,
@@ -154,7 +157,7 @@ export function routeTransitions({
       const clearance = { planes, diameterMm: diameter, assumedMm }
       const antipad = spanAntipad({ ...clearance, lowMm: lo, highMm: hi })
       const er = geometry.stackup.relativePermittivity!
-      const inductanceH = barrelInductance({ height: h, diameter })
+      let inductanceH = barrelInductance({ height: h, diameter })
       const capacitanceF = barrelCapacitance({
         height: h,
         diameter,
@@ -204,8 +207,22 @@ export function routeTransitions({
         }, 0)
       })
       const referenceLayers = [...new Set(references.map((ref) => ref.layer))]
+      const groundPlanes = references.filter((ref) =>
+        ground.has(ref.sourceNetId),
+      )
       const candidates = groundVias
         .filter((v) => {
+          if (
+            !groundPlanes.every((ref) =>
+              geometry.pours.some(
+                (pour) =>
+                  pour.layer === ref.layer &&
+                  pour.sourceNetId === ref.sourceNetId &&
+                  polygonContains({ point: [v.x, v.y], polygon: pour.polygon }),
+              ),
+            )
+          )
+            return false
           const depths = v.layers.map((name) => layerHeight({ layers, name }))
           const bottom = Math.min(...depths) - LAYER_HEIGHT_TOLERANCE
           const top = Math.max(...depths) + LAYER_HEIGHT_TOLERANCE
@@ -224,7 +241,25 @@ export function routeTransitions({
       if (nearest) distance = hypotenuse(nearest.x - via.x, nearest.y - via.y)
       const heightDifference = Math.abs(fromHeight - toHeight)
       let returnInductanceH = 0
-      if (!(heightDifference < LAYER_HEIGHT_TOLERANCE)) {
+      let loop: ReturnType<typeof returnLoop> | undefined
+      if (
+        heightDifference >= LAYER_HEIGHT_TOLERANCE &&
+        nearest &&
+        before.length &&
+        after.length &&
+        references.every((ref) => ground.has(ref.sourceNetId))
+      ) {
+        const heightMm = Math.min(h, heightDifference)
+        loop = returnLoop({
+          signal: physical,
+          candidates,
+          heightMm,
+          platingMm: geometry.stackup.viaPlatingMm!,
+        })
+        // The loop includes the signal post. Only add leads outside the common span.
+        inductanceH = barrelInductance({ height: h - heightMm, diameter })
+        returnInductanceH = loop.inductanceH
+      } else if (heightDifference >= LAYER_HEIGHT_TOLERANCE) {
         const hole = nearest?.hole_diameter ?? GROUND_VIA_HOLE_MM
         returnInductanceH =
           POST_INDUCTANCE_PER_MM *
@@ -238,7 +273,14 @@ export function routeTransitions({
         ((COPPER_CONDUCTIVITY * Math.PI * annulus) / ANNULUS_AREA_DIVISOR)
       output.lines.push(
         `R${tag} ${a} ${tag}r ${resistance}`,
-        `L${tag} ${tag}r ${b} ${inductanceH + returnInductanceH}`,
+        ...barrelSkin({
+          tag,
+          height: h,
+          diameter,
+          conductivity: COPPER_CONDUCTIVITY,
+          resistance,
+        }),
+        `L${tag} ${tag}end ${b} ${inductanceH + returnInductanceH}`,
         `C${tag}a ${a} 0 ${capacitanceF / 2 + padCapacitanceF[0]}`,
         `C${tag}b ${b} 0 ${capacitanceF / 2 + padCapacitanceF[1]}`,
       )
@@ -271,6 +313,7 @@ export function routeTransitions({
         inductanceH,
         capacitanceF,
         returnInductanceH,
+        returnStitches: loop?.stitches,
         nearestGroundVia: nearest?.pcb_via_id ?? null,
         groundViaDistanceMm: distance,
         stubsMm: stubs,
@@ -347,8 +390,8 @@ export function routeTransitions({
   }
   output.warnings.push(
     [
-      "Via-to-via and via-to-trace mutual coupling is omitted;",
-      "barrel models contain self L/C and a signal-referred return estimate.",
+      "Signal-to-signal via and via-to-trace mutual coupling is omitted;",
+      "ground loops use up to eight spanning stitches, equipotential planes and outer-wall barrel skin loss.",
     ].join(" "),
     [
       "Via pads use connected-end annular parallel-plate capacitance;",

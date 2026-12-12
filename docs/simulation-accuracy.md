@@ -93,3 +93,23 @@ On the same layout with the locked SN74LVC1G04 model and pattern `01`,
 The runs took about 0.39 s and 0.67 s locally, including pipeline work after
 rendering. These are single-run timings. A valid capture can still be too
 short to answer the engineering question.
+
+### Which vias carry return current?
+
+For a ground-to-ground reference change the solver checks layer span and
+same-net pour coverage at each stitch center. It solves up to eight nearest
+parallel posts with equal plane potentials. Integrating the filament kernel
+over the shared height gives partial inductances. The inverse loop matrix
+gives minimum-energy current fractions under unit total return current.
+Read `returnStitches` for IDs and fractions. In this case `returnInductanceH`
+includes the common signal span and `inductanceH` covers only the remaining
+leads. Add them once. Other transitions keep the spreading estimate.
+Signal barrel AC loss uses nine passive skin stages on the outside of smooth
+plating. The model omits plane spreading in the parallel solve, return post
+loss, slot detours, shared currents between signal loops and cavity modes.
+The symmetric TSX coupon checks equal sharing and lower L. It cannot establish
+absolute accuracy on hardware.
+
+Retained square supply edges also constrain time and route resolution.
+The 10–90% interval is 80% of a linear PULSE ramp. A 50 ps fall can therefore
+set a 2 ps standard maximum step even for slow data.
