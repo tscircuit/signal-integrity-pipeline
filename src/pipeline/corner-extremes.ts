@@ -1,6 +1,7 @@
 import type { Board, Experiment } from "../model"
 import { commonStrobe } from "./common-strobe"
 import { commonWindow } from "./common-window"
+import type { ReceiverMargin } from "./receiver-margin"
 import type { RoutedInspection } from "./routed-pipeline"
 import type { SamplingWindow } from "./sampling-window"
 import type { StrobeTiming } from "./strobe-timing"
@@ -53,11 +54,16 @@ export function cornerExtremes(runs: readonly CornerRun[]): ProbeExtremes[] {
         let window: SamplingWindow | undefined =
           run.measurements[index].margin?.arrivalWindow
         let strobe = run.measurements[index].strobe
+        let margin:
+          | Pick<ReceiverMargin, "worstCenterV" | "constantPatternMarginV">
+          | undefined = run.measurements[index].margin
         if (run.resolutionCheck) {
+          margin = run.resolutionCheck.probes[index]
           window = run.resolutionCheck.probes[index]?.commonWindow
           strobe = run.resolutionCheck.probes[index]?.commonStrobe
         }
         return {
+          margin,
           window,
           strobe,
           corner,
@@ -83,25 +89,22 @@ export function cornerExtremes(runs: readonly CornerRun[]): ProbeExtremes[] {
         peak: peaks.sort((a, b) => b.volts - a.volts)[0],
         trough: troughs.sort((a, b) => a.volts - b.volts)[0],
       }
-      if (outsideRailRange) {
-        extremes.push(row)
-        continue
-      }
-      const windows = present.map((p) => p.window)
+      extremes.push(row)
       if (
-        present.every(
+        outsideRailRange ||
+        present.some(
           (p) =>
-            p.duration === present[0].duration &&
-            p.status === present[0].status &&
-            (!p.status || p.status === "stable"),
+            p.duration !== present[0].duration ||
+            p.status !== present[0].status ||
+            (p.status && p.status !== "stable"),
         )
-      ) {
-        row.commonWindow = commonWindow(windows)
-        row.commonStrobe = commonStrobe(present.map((p) => p.strobe))
-      }
+      )
+        continue
+      row.commonWindow = commonWindow(present.map((p) => p.window))
+      row.commonStrobe = commonStrobe(present.map((p) => p.strobe))
       for (const key of ["worstCenterV", "constantPatternMarginV"] as const) {
-        const candidates = present.flatMap(({ corner, measurement }) => {
-          const volts = measurement.margin?.[key]
+        const candidates = present.flatMap(({ corner, margin }) => {
+          const volts = margin?.[key]
           if (volts === undefined) return []
           return [{ corner, volts }]
         })
@@ -110,7 +113,6 @@ export function cornerExtremes(runs: readonly CornerRun[]): ProbeExtremes[] {
         if (key === "worstCenterV") row.center = minimum
         else row.constantPattern = minimum
       }
-      extremes.push(row)
     }
   }
   return extremes

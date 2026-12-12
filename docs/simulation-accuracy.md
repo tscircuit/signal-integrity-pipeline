@@ -223,7 +223,11 @@ A shared zero width means no usable window across all observed complete bits.
 If all three trials lack an opening, agreement alone cannot show a pass.
 A 4 mV change from 0.798 to 0.802 V at a 0.8 V limit is sensitive.
 The sweep uses each checked probe's `commonWindow` across all three
-trials before intersecting corners. This reuses the existing simulations.
+trials before intersecting corners. It also takes the minimum signed
+center and constant-pattern margins across the same nine simulations.
+An undersampled or sensitive corner, mismatched duration or failed
+rail screen suppresses combined margins and windows. Peak and trough
+still describe the three primary captures. This reuses the existing simulations.
 `stable` means neither screen flagged a change. Missing start coverage or gaps beyond the requested
 step give `undersampled` with no deltas. Roundoff allowance is 1e-8 of the
 duration. Use the actual deltas for your noise budget. The 10 mV screen

@@ -77,7 +77,9 @@ weak neighbors whose combined coupling reaches the screening threshold. Both run
 runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
 change from halving the step and refining the mesh separately. Check
 `resolutionCheck.probes[i].decisionChanged` even for sub-10 mV deviations.
-Checked sweeps intersect timing openings over all nine simulations.
+Checked sweeps intersect timing openings and take the lowest center and
+quiet margins over all nine simulations. A sensitive or undersampled
+corner withholds those combined results. Individual captures remain available.
 A loss of more than 1% of one bit period between the widest individual
 opening and the shared opening in a resolution check also flags sensitivity.
 For a source-synchronous comparison, put one clock with `pattern="clock"`
@@ -302,7 +304,7 @@ flowchart TD
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
   s6 -->|"Capture, die rail range checks, receiver margins, edge alignment and optional decision sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
-  out -->|"After all three sweep runs"| compare["Compare common probes and suppress combined margins outside modeled supply ranges"]
+  out -->|"After all three sweep runs"| compare["Compare common probes and check resolution and rail ranges before combining margins"]
 ```
 
 The pipeline is inspectable with solver-utils. All six stage rows exist before the
