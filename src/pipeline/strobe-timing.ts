@@ -63,24 +63,11 @@ export function strobeTiming({
     const launch = offset + (bit + 0.5) * period
     if (launch + period > times.at(-1)! + slack) break
     result.completeEdges++
-    let minimum = Infinity
-    let maximum = -Infinity
     let edge = -1
     let at = 0
     while (cursor < times.length) {
       const a = clock[cursor - 1]
       const b = clock[cursor]
-      const left = times[cursor - 1]
-      const right = times[cursor]
-      if (right >= launch && left <= launch + period) {
-        const start =
-          a + (b - a) * ((Math.max(launch, left) - left) / (right - left))
-        const end =
-          a +
-          (b - a) * ((Math.min(launch + period, right) - left) / (right - left))
-        minimum = Math.min(minimum, start, end)
-        maximum = Math.max(maximum, start, end)
-      }
       if (a < midpoint !== b < midpoint) {
         const t =
           times[cursor - 1] +
@@ -95,11 +82,33 @@ export function strobeTiming({
       if (times[cursor] >= launch + period) break
       cursor++
     }
-    // One midpoint crossing can be a tiny ripple inside the indeterminate band.
-    if (
-      edge < 0 ||
-      (clockGuides && (minimum > clockGuides.low || maximum < clockGuides.high))
-    ) {
+    // Follow the received swing to each band, stopping at the next
+    // midpoint recrossing even if it falls outside the launch interval.
+    if (edge > 0 && clockGuides) {
+      let before = edge - 1
+      let after = edge
+      const rising = bit % 2 === 1
+      while (
+        before > 0 &&
+        clock[before - 1] < midpoint === rising &&
+        clock[before] > clockGuides.low &&
+        clock[before] < clockGuides.high
+      )
+        before--
+      while (
+        after + 1 < clock.length &&
+        clock[after + 1] < midpoint !== rising &&
+        clock[after] > clockGuides.low &&
+        clock[after] < clockGuides.high
+      )
+        after++
+      if (
+        Math.min(clock[before], clock[after]) > clockGuides.low ||
+        Math.max(clock[before], clock[after]) < clockGuides.high
+      )
+        edge = -2
+    }
+    if (edge < 0) {
       result.ambiguousBits.push(bit)
       result.ambiguousEdges++
       continue

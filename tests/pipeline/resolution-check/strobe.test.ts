@@ -49,6 +49,21 @@ test("a clock-relative change above one percent of a bit invalidates stable volt
     resolutionCheck({ base: a, time: b, space: a }).status,
     "sensitive",
   )
+  const [early, late] = [base, time].map((run) => ({
+    ...run,
+    measurements: run.measurements.map((m) => ({
+      ...m,
+      strobe: {
+        ...m.strobe,
+        truncatedAfter: true as const,
+        minimumAfterSeconds: undefined,
+      },
+    })),
+  }))
+  assert.equal(
+    resolutionCheck({ base: early, time: late, space: early }).status,
+    "sensitive",
+  )
   const check = resolutionCheck({ base, time, space })
   assert.equal(check.status, "sensitive")
   assert.equal(check.probes[0].timeMaxDeltaV, 0)

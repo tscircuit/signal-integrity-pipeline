@@ -40,6 +40,15 @@ test("clock crossings measure both data boundaries and withhold a ringing, absen
     assert.equal(invalid?.ambiguousEdges, 1)
     assert.equal(invalid?.minimumBeforeSeconds, undefined)
   }
+  const delayed = strobeTiming({
+    ...input,
+    times: [0, 1.5, 2.25, 2.5, 2.6, 3.25, 3.5, 3.6, 4].map((t) => t * 1e-9),
+    clock: [0, 0, 0, 1.4, 2, 2, 0.6, 0, 0],
+    data: [0, 0, 2, 2, 2, 0, 0, 0, 0],
+  })
+  assert.equal(delayed?.completeEdges, 2)
+  assert.equal(delayed?.ambiguousEdges, 0)
+  assert.equal(delayed?.missedEdges, 0)
   const tail = strobeTiming({
     ...input,
     times: [0, 1, 1.7, 1.9, 2.3, 2.5].map((t) => t * 1e-9),

@@ -611,7 +611,9 @@ receiver setup, hold, jitter or slew penalties. Scalar guides, a short
 pattern, and a matched pair of short traces limit the inference. No new
 solver run is required to calculate these measurements.
 
-A single-ended clock must reach both logic bands in its launch interval.
+A single-ended clock must reach both logic bands around its received crossing.
+The swing may finish after the next launch but must reach the band before
+the clock crosses the midpoint again.
 A 2 mV ripple around the midpoint otherwise appears to be a valid edge.
 `clockCheck` distinguishes this test from differential `zero-crossing-only`,
 which cannot reject small swings without a differential input specification.

@@ -120,7 +120,14 @@ export function resolutionCheck({
           trial.periodSeconds !== first.periodSeconds
         )
           return true
-        if (!strobe) return false
+        if (!strobe) {
+          if (!trial.truncatedAfter) return false
+          const before = strobes.flatMap((s) => s?.minimumBeforeSeconds ?? [])
+          return (
+            Math.max(...before) - Math.min(...before) >
+            SCREEN_BIT_FRACTION * trial.periodSeconds
+          )
+        }
         const tolerance = SCREEN_BIT_FRACTION * trial.periodSeconds
         return (
           trial.minimumBeforeSeconds! - strobe.minimumBeforeSeconds! >
