@@ -60,7 +60,10 @@ export function prepareSignalSettings({
     retained,
     reference,
   })
-  const parallel = parallelRailPins({ pins: scopedPins.pins, connectivity })
+  const { parallel, warnings: railWarnings } = parallelRailPins({
+    pins: scopedPins.pins,
+    connectivity,
+  })
   if (Object.keys(parallel).length) settings.parallelRailPins = parallel
   const ranges: [string, { lowV: number; highV: number }][] = []
   for (const { port, buffer } of pruned.pins.values()) {
@@ -91,5 +94,9 @@ export function prepareSignalSettings({
     retained,
     rails,
   })
-  return { circuit, settings, warnings: [...warnings, ...supplyWarnings] }
+  return {
+    circuit,
+    settings,
+    warnings: [...warnings, ...supplyWarnings, ...railWarnings],
+  }
 }

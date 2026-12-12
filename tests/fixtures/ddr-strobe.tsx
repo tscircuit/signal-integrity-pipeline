@@ -3,9 +3,11 @@ import React from "react"
 
 /** One data lane alongside a differential strobe, sharing one package and supply per end. */
 export function DdrStrobe({
+  splitReferences = false,
   parallel = false,
   slowStrobe = false,
 }: {
+  splitReferences?: boolean
   parallel?: boolean
   slowStrobe?: boolean
 } = {}): React.JSX.Element {
@@ -67,6 +69,9 @@ export function DdrStrobe({
               connections[label] = net
             }
           }
+          let clockPower = "VCC"
+          if (splitReferences && name === "TX") clockPower = "BALLF5"
+          const powerLabels = ["VCC", clockPower, clockPower]
           return (
             <React.Fragment key={name}>
               <chip
@@ -132,9 +137,9 @@ export function DdrStrobe({
                   models.map((_, i) => [
                     balls[i],
                     {
-                      pullup: "VCC",
+                      pullup: powerLabels[i],
                       pulldown: "GND",
-                      powerClamp: "VCC",
+                      powerClamp: powerLabels[i],
                       groundClamp: "GND",
                     },
                   ]),

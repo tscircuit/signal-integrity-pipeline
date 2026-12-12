@@ -293,7 +293,7 @@ flowchart TD
   loader --> board
   sweep["Optional sequential IBIS sweep"] -->|"One board per vendor column"| board
   board[/"Board · Circuit JSON and IBIS sources"/] --> s1["1. Admit each channel simulation and lower its declarations"]
-  s1 --> manifest["Transient channel simulation plan manifest"]
+  s1 --> manifest["Transient channel simulation plan manifest with ambiguous package pin warnings"]
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]
