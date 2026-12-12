@@ -28,8 +28,12 @@ export function validatePlanningBoard({
   ibisSwitchingCoefficientTolerance,
   nearbyGapMm,
 }: Board): ValidatedBoard {
-  if (accuracy !== "standard" && accuracy !== "refined")
-    throw new Error("accuracy must be standard or refined")
+  if (
+    accuracy !== "standard" &&
+    accuracy !== "refined" &&
+    accuracy !== "checked"
+  )
+    throw new Error("accuracy must be standard, refined or checked")
   validateCircuitRecords(circuitJson)
   validateIbisSwitchingCoefficientTolerance(ibisSwitchingCoefficientTolerance)
   const channelSimulations = listChannelSimulations(circuitJson).map(

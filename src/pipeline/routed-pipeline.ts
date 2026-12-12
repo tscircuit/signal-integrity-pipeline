@@ -31,6 +31,8 @@ import {
 } from "../simulation"
 import type { SolverContext } from "../solver"
 import { captureBoard } from "./plan/capture-board"
+import { resolutionCheck } from "./resolution-check"
+import { resolutionTrials } from "./resolution-trials"
 import { routedStage } from "./routed-stage"
 import type { RoutedStageSolver } from "./routed-stage-solver"
 import { RoutedTransientStage } from "./routed-transient-stage"
@@ -59,9 +61,7 @@ export const routedStages = [
     routedStage(TransmissionLineRlgcSolver),
     (pipeline: RoutedPipelineSolver) => [
       {
-        experiments: pipeline.experimentsAfter(
-          "CopperGeometryExtractionSolver",
-        ),
+        experiments: pipeline.fieldExperiments(),
       },
     ],
   ),
@@ -97,6 +97,7 @@ export interface RoutedChannelSimulationView {
   readonly name: string
   readonly compiled: Deck
   readonly capture: Capture
+  readonly resolutionCheck?: ReturnType<typeof resolutionCheck>
 }
 /** Completed channel simulation results and files from every routed stage. */
 export interface RoutedInspection {
@@ -115,6 +116,13 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
   constructor({ input, context }: { input: Board; context: SolverContext }) {
     super(captureBoard(input))
     this.context = context
+  }
+  /** Reuse extracted copper for independent numerical trials. */
+  fieldExperiments(): readonly Experiment[] {
+    const plans = this.experimentsAfter("CopperGeometryExtractionSolver")
+    if (this.inputProblem.accuracy === "checked")
+      return plans.flatMap(resolutionTrials)
+    return plans
   }
   /** Read the experiment records from any completed stage in declaration order. */
   experimentsAfter(name: string): readonly Experiment[] {
@@ -139,16 +147,36 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
   override getOutput(): RoutedInspection {
     if (!this.solved) throw new Error("Routed pipeline is incomplete")
     if (this.output) return this.output
-    const channelSimulations = this.experimentsAfter(
-      "ChannelTransientAnalysisSolver",
-    ).map(({ id, name, deck, capture }): RoutedChannelSimulationView => {
-      if (!deck) throw new Error(`Experiment ${id} is missing deck`)
-      if (!capture) throw new Error(`Experiment ${id} is missing capture`)
-      return { id, name, compiled: deck, capture }
-    })
+    const trials = this.experimentsAfter("ChannelTransientAnalysisSolver").map(
+      ({ id, name, deck, capture }): RoutedChannelSimulationView => {
+        if (!deck) throw new Error(`Experiment ${id} is missing deck`)
+        if (!capture) throw new Error(`Experiment ${id} is missing capture`)
+        return { id, name, compiled: deck, capture }
+      },
+    )
     const artifacts = this.pipelineDef.flatMap(({ solverName }) =>
       this.artifactsFrom(solverName),
     )
+    let channelSimulations = trials
+    if (this.inputProblem.accuracy === "checked") {
+      channelSimulations = this.experimentsAfter(
+        "CopperGeometryExtractionSolver",
+      ).map(({ artifactPrefix }, i) => {
+        const offset = i * 3
+        const base = trials[offset]
+        const check = resolutionCheck({
+          base,
+          time: trials[offset + 1],
+          space: trials[offset + 2],
+        })
+        artifacts.push(
+          rootScope("pipeline")
+            .child(artifactPrefix)
+            .json("resolution-check.json", check),
+        )
+        return { ...base, resolutionCheck: check }
+      })
+    }
     const files = ArtifactLedger.empty()
       .add([
         ...artifacts,

@@ -4,12 +4,12 @@ Use the voltages to compare routing choices, estimate threshold crossing times,
 or inspect ringing and crosstalk under the declared stimulus. A successful run
 means the pipeline accepted ngspice output. It gives no bit error rate,
 standards compliance verdict, worst-case timing margin or hardware correlation.
-Both modes return `candidate-unqualified`.
+All modes return `candidate-unqualified`.
 
 ## Choose one setting
 
-Pass `accuracy` on the board input to `RoutedPipelineSolver`. Each setting runs
-one transient per declared simulation. Start with standard for iteration.
+Pass `accuracy` on the board input to `RoutedPipelineSolver`. Standard and refined run
+one transient per declared simulation. Checked runs three. Start with standard for iteration.
 Repeat close decisions with refined and keep all physical inputs identical.
 
 | Numerical choice | `standard` (default) | `refined` |
@@ -147,3 +147,28 @@ in unshifted real surface impedance was 0.82% against that formula.
 This is a fit check. It gives no such bound on phase, shifted loss, total
 insertion loss or measured copper. One RMS represents all trace and reference
 foil faces. Via plating stays smooth. Do not substitute peak-to-valley Rz.
+
+### Automatic numerical check
+
+`accuracy: "checked"` returns the refined capture and a `resolutionCheck`.
+The time trial halves only its maximum step. The space trial keeps that
+original refined step and increases the field mesh from 18 to 24 panels
+and the ladder target from 20 to 40 cells per edge. All three keep the same
+nine poles, drive, geometry, solver tolerances and physical assumptions.
+The later stages expose triples in base, time, space order. Trial decks and
+captures live below `time/` and `space/` in each simulation's artifact tree.
+The final view has one entry per declaration and a `resolution-check.json`.
+
+For each probe, linear interpolation on the union of timestamps gives
+`timeMaxDeltaV` and `spaceMaxDeltaV` relative to the refined waveform.
+The screen reports `sensitive` if either exceeds 10 mV anywhere and
+`stable` otherwise. Missing start coverage or gaps beyond the requested
+step give `undersampled` with no deltas. Roundoff allowance is 1e-8 of the
+duration. Use the actual deltas for your noise budget. The 10 mV screen
+is an engineering heuristic. A delay shift alone can change voltage at
+a fixed time. Two discretizations can share the same error. No extrapolated
+error bound, eye compliance, or comparison with a physical board is implied.
+
+On the 100 Mbps switching TSX coupon in ngspice 42 the largest change over
+all probes was 0.996 mV for time and 0.803 mV for space. Other geometries,
+loads, edge rates and stimulus sequences need their own checks.
