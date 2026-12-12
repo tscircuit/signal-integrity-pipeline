@@ -205,7 +205,12 @@ values. Check the mismatch warning when both terminal references are known.
 A retained physical source releases die biases for all models. Missing vendor data can prevent a solve.
 `RoutedPipelineSolver.sweepIbisCorners({ input, context })` overrides
 `ibisCorner` and runs minimum, typical and maximum sequentially. It rejects
-on any failed solve. Inspect warnings and resolution status in each
+on any failed solve. All three runs save internal die and rail probes.
+Explicit `ibisCorner: "typical"` also requests these probes. Omitting the
+corner keeps the lighter default capture with inferred ideal supplies.
+A differential die trace subtracts the negative receiver die pad when
+both legs are modeled. Single-ended traces reference local pulldown.
+Inspect warnings and resolution status in each
 `runs[i].result` before using `extremes`. Only matching experiment IDs,
 probe names and source ports present in every run are compared. Each
 voltage extreme includes the corner where it occurred. Ties retain the
