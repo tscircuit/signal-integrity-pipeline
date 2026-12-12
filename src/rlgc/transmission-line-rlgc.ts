@@ -3,6 +3,7 @@ import type { GraphicsObject } from "graphics-debug"
 import { cloneCircuitJson, type WireSection } from "../board"
 import { type Artifact, rootScope, snapshot } from "../kernel"
 import type { Copper, CrossSection, Dielectric, Experiment } from "../model"
+import { aggregateCoupling } from "./aggregate-coupling"
 import { calculateRlgc, type RlgcMatrices } from "./cross-section"
 import {
   type MaskThicknessSource,
@@ -152,10 +153,14 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
       wireSectionIndex,
       inputSection,
     ] of this.copper.sections.entries()) {
-      const pairCouplings = this.pairCouplingsBySection.get(wireSectionIndex)
+      let pairCouplings = this.pairCouplingsBySection.get(wireSectionIndex)
       if (!pairCouplings) {
         yield { wireSectionIndex, wireSection: inputSection }
         continue
+      }
+      if (this.input.timing.refinement > 1) {
+        pairCouplings = aggregateCoupling(pairCouplings)
+        this.pairCouplingsBySection.set(wireSectionIndex, pairCouplings)
       }
       for (const wireSection of groupCoupledWires({
         wireSection: inputSection,
@@ -207,6 +212,10 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
   /** Publish the solved groups and the geometry entries they reference. */
   private finish(): void {
     const warnings = [...this.copper.warnings, PARALLEL_COUPLING_WARNING]
+    if (this.input.timing.refinement > 1)
+      warnings.push(
+        "Refined screening also keeps weak pairs until discarded normalized strengths sum to less than 0.5% per wire and parallel section.",
+      )
     const pairCouplings = Array.from(
       this.pairCouplingsBySection.values(),
     ).flat()
