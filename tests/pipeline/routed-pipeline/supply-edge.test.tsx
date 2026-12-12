@@ -6,7 +6,7 @@ import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
 import { plannedExperiment, renderSignals } from "../../fixtures/signal-render"
 import { inverterModelPath } from "../../fixtures/two-trace-plan-input"
 
-test("the retained supply edge is faster than the edge used for the mesh", async () => {
+test("the retained supply fall limits the mesh and timestep", async () => {
   const board = TwoTraceBoard()
   const circuitJson = await renderSignals({
     tree: React.cloneElement(
@@ -38,5 +38,9 @@ test("the retained supply edge is faster than the edge used for the mesh", async
   assert.ok(source && !source.is_dc_source)
   assert.equal(source?.wave_shape, "square")
   assert.ok(Math.abs(source!.fall_time! / 1000 - 50e-12) < 1e-20)
-  assert.ok(plan.timing.fastestEdgeSeconds > 50e-12)
+  assert.ok(Math.abs(plan.timing.fastestEdgeSeconds - 40e-12) < 1e-20)
+  const run = plan.circuitJson.find(
+    (record) => record.type === "simulation_experiment",
+  )
+  assert.ok(Math.abs(run!.time_per_step! / 1000 - 2e-12) < 1e-20)
 })

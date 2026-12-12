@@ -4,6 +4,7 @@ import { edgeDurationSeconds } from "../buffers"
 import { planAggressors } from "./aggressors"
 import { channelSimulationDurationSeconds } from "./channel-simulation-duration-seconds"
 import { prepareTraceContacts } from "./channel-traces"
+import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
 import type { PreparedChannelSimulation } from "./prepared-channel-simulation"
 import { scopeSignalPins } from "./scope-signal-pins"
 import { selectChannelSimulation } from "./select-channel-simulation"
@@ -53,14 +54,6 @@ export function prepareChannelSimulation(
     channelSimulation: selection.channelSimulation,
     patterns,
   })
-  const fastestEdgeSeconds = Math.min(...edgeTimesSeconds)
-  const resolution = options.resolution ?? resolutions.standard
-  const stepSeconds = signalStepSeconds({
-    refinement: resolution.refinement,
-    patterns,
-    durationSeconds,
-    fastestEdgeSeconds,
-  })
   validateComponentModels({ ...scoped, topology: signalPins.topology })
   const traceContacts = prepareTraceContacts(scoped)
   const pruned = withUsedIbisModels(scoped)
@@ -69,6 +62,28 @@ export function prepareChannelSimulation(
     signalPins,
     scopedPins,
     traceContacts,
+  })
+  // SPICE PULSE durations span the full linear transition. IBIS uses 10–90%.
+  const edgeFraction = 0.8
+  for (const source of supplied.circuit) {
+    if (
+      source.type !== "simulation_voltage_source" ||
+      source.is_dc_source ||
+      source.wave_shape !== "square"
+    )
+      continue
+    for (const time of [source.rise_time, source.fall_time]) {
+      if (time !== undefined && time > 0)
+        edgeTimesSeconds.push((time * edgeFraction) / MILLISECONDS_PER_SECOND)
+    }
+  }
+  const fastestEdgeSeconds = Math.min(...edgeTimesSeconds)
+  const resolution = options.resolution ?? resolutions.standard
+  const stepSeconds = signalStepSeconds({
+    refinement: resolution.refinement,
+    patterns,
+    durationSeconds,
+    fastestEdgeSeconds,
   })
   return withPreparedChannelControls({
     ...selection,
