@@ -12,6 +12,7 @@ test("direct assembly records the current tolerance override it sends to ngspice
   })
   solver.solve()
   const { deck } = solver.getOutput()
-  assert.ok(deck?.deck.includes(" abstol=2e-11 "))
+  assert.ok(deck)
+  assert.ok(deck.deck.includes(" abstol=2e-11 "))
   assert.match(JSON.stringify(deck.evidence.options), /"abstol":2e-11/)
 })
