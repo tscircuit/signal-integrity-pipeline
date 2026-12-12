@@ -5,6 +5,15 @@ import { requestModel } from "./request-model"
 const MAX_REDIRECTS = 3
 const DOWNLOAD_TIMEOUT_MS = 30_000
 
+/** HTTP responses that direct the download to the Location header. */
+const REDIRECT_STATUS_CODES = new Set([
+  301, // Moved Permanently
+  302, // Found
+  303, // See Other
+  307, // Temporary Redirect
+  308, // Permanent Redirect
+])
+
 /** Check each destination before accepting a bounded IBIS file. */
 export async function downloadIbis(source: string): Promise<Buffer> {
   let url = new URL(source)
@@ -17,10 +26,7 @@ export async function downloadIbis(source: string): Promise<Buffer> {
     const response = await requestModel({ url, signal })
     const { statusCode, headers } = response
     try {
-      if (
-        headers.location &&
-        [301, 302, 303, 307, 308].includes(statusCode ?? 0)
-      ) {
+      if (headers.location && REDIRECT_STATUS_CODES.has(statusCode ?? 0)) {
         url = new URL(headers.location, url)
         continue
       }
