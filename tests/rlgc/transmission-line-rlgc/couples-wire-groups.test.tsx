@@ -21,6 +21,27 @@ test("screens pairs by electric and magnetic coupling", async () => {
   }
   const cases = [
     {
+      spacingMm: 5,
+      thicknessMm: 0.4,
+      refinement: 1,
+      groups: [[0], [1], [2]],
+      decisions: [false, false, false],
+    },
+    {
+      spacingMm: 5,
+      thicknessMm: 0.4,
+      refinement: 2,
+      groups: [[0, 1, 2]],
+      decisions: [true, false, true],
+    },
+    {
+      spacingMm: 16,
+      thicknessMm: 0.4,
+      refinement: 2,
+      groups: [[0], [1], [2]],
+      decisions: [false, false, false],
+    },
+    {
       spacingMm: 0.3,
       thicknessMm: 0.4,
       groups: [[0, 1, 2]],
@@ -45,7 +66,13 @@ test("screens pairs by electric and magnetic coupling", async () => {
       decisions: [true, false, true],
     },
   ]
-  for (const { spacingMm, thicknessMm, groups, decisions } of cases) {
+  for (const {
+    spacingMm,
+    thicknessMm,
+    groups,
+    decisions,
+    refinement = 1,
+  } of cases) {
     const circuit = await renderCoreSignals(
       <ReturnAgreement spacingMm={spacingMm} thicknessMm={thicknessMm} />,
     )
@@ -79,6 +106,7 @@ test("screens pairs by electric and magnetic coupling", async () => {
     )
     const solver = new TransmissionLineRlgcSolver({
       ...copperGeometry,
+      timing: { ...copperGeometry.timing, refinement },
       materials,
       artifactPrefix: "test",
     })

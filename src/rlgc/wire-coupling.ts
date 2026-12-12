@@ -3,7 +3,7 @@ import { normalizeMutual } from "./normalize-mutual"
 import type { PairCoupling } from "./pair-coupling"
 
 /** A pair is coupled when either normalized mutual reaches 0.5%. */
-const COUPLING_THRESHOLD = 0.005
+export const COUPLING_THRESHOLD = 0.005
 
 /** Screen a pair with the same inclusive threshold for electric and magnetic coupling. */
 export function screenWirePair({

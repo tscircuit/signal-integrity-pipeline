@@ -18,6 +18,7 @@ Repeat close decisions with refined and keep all physical inputs identical.
 | Target ladder cells per fastest edge before long-route adjustment | 10 | 20 |
 | Maximum time step | Smallest of bit time / 100, edge time / 20 and duration / 2 | Half the standard limit |
 | Skin and dielectric loss fit | 5 poles if eligible, otherwise 9 | 9 poles |
+| Parallel coupling screen | 0.5% per pair | Less than 0.5% discarded per wire and section |
 | Return foil | Infinite thickness | Finite when reference diffusion times agree |
 | Relative, current (A), voltage (V) tolerances | 1e-4, 1e-9, 1e-6 | 1e-5, 1e-12, 1e-8 |
 
@@ -56,13 +57,25 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 
 | Assumption or shortcut | What can go wrong |
 |---|---|
-| Straight sections use quasi-TEM 2D fields. Parallel groups use a 0.5% normalized mutual capacitance or inductance screen. | Multiple excluded weak aggressors can add up. Changing the copper scope changes the physical problem. |
+| Straight sections use quasi-TEM 2D fields. Parallel groups use a 0.5% normalized mutual capacitance or inductance screen. | Multiple weak aggressors can add up across sections. Changing the copper scope changes the physical problem. |
 | Nearby pour edges can stand in for displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
 | Vias, stubs and pads use lumped estimates. A missing spanning ground stitch can substitute a 10 mm return distance and 0.15 mm drill. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
 | Field references are ideal. Supply feeds default to ideal. IBIS defaults to the typical corner and lumped packages. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
 | Rectangular foil, smooth by default, no etch taper. Default laminate loss tangent is 0.02. Mask defaults are 0.02 mm, relative permittivity 3.3 and loss tangent 0.025. | Confirm the stackup and supply measured materials when available. Stackup mask thickness overrides the thickness default. Explicit materials take precedence. |
 | Five-pole fit spans 20 MHz–2.5 GHz. Nine-pole fit spans 10 MHz–5 GHz. Neither validates the entire stimulus spectrum. | Check fast edges and long patterns against the fit bands. More poles cannot recover missing material data. |
 | The default IBIS switching coefficient interpolation tolerance is 0.001 in both modes. | Set `ibisSwitchingCoefficientTolerance: 0` separately to test sensitivity to breakpoint thinning. |
+
+### When weak neighbors add up
+
+In the three-microstrip TSX example at 5 mm spacing over a 0.4 mm board,
+the adjacent pairs each measured 0.482% normalized coupling. Standard
+screens both out. Refined and checked keep both. For each wire the solver
+adds the smaller omitted pair strengths first, using the larger magnitude
+of normalized mutual capacitance and inductance. At 0.5% it keeps that
+strength and all larger pairs, including ties. Either wire can retain a
+pair. Connected wires then share a field solve. More wires can make this
+expensive. The bound applies to two-wire screening estimates inside one
+parallel section. It gives no voltage error bound across an entire board.
 
 ## A mixed result on a small board
 
