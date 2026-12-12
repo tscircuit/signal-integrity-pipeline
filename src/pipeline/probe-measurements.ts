@@ -30,62 +30,77 @@ export function probeMeasurements({
 }): ProbeMeasurement[] {
   const times = capture.timestampsSeconds
   const stimuli = experiment.controls[experiment.id]?.stimuli ?? []
-  return capture.probes.map(({ name, sourcePortId, voltageLevels: values }) => {
-    if (!values.length || values.length !== times.length)
-      throw new Error("Invalid probe sample count")
-    let guides: ProbeMeasurement["guides"]
-    const path = experiment.receiverPaths.find(
-      (p) => p.toSourcePortId === sourcePortId,
-    )
-    const drives = stimuli.filter((s) => s.name === path?.channelName)
-    const single =
-      drives.length === 1 && drives[0].source_port_id === path?.fromSourcePortId
-    if (path && drives.length < 2 && experiment.netlist) {
-      const band = receiverThreshold({
-        models: experiment.netlist.models,
-        ibisSources: experiment.ibisSources,
-        receivers: new Set([sourcePortId]),
-      })
-      if (band && band.high > band.low)
-        guides = { ...band, highEntries: 0, lowEntries: 0 }
-    }
-    let minimumV = Infinity
-    let maximumV = -Infinity
-    for (const [i, v] of values.entries()) {
-      if (!Number.isFinite(v)) throw new Error("Non-finite probe voltage")
-      minimumV = Math.min(minimumV, v)
-      maximumV = Math.max(maximumV, v)
-      if (!guides || !i) continue
-      const previous = values[i - 1]
-      if (previous < guides.high && v >= guides.high) {
-        guides.highEntries++
-        guides.firstHighSeconds ??=
-          times[i - 1] +
-          ((times[i] - times[i - 1]) * (guides.high - previous)) /
-            (v - previous)
+  return capture.probes.map(
+    ({ name, sourcePortId, voltageLevels: values }, index) => {
+      if (!values.length || values.length !== times.length)
+        throw new Error("Invalid probe sample count")
+      let guides: ProbeMeasurement["guides"]
+      const path = experiment.receiverPaths.find(
+        (p) => p.toSourcePortId === sourcePortId,
+      )
+      const drives = stimuli.filter((s) => s.name === path?.channelName)
+      const single =
+        drives.length === 1 &&
+        drives[0].source_port_id === path?.fromSourcePortId
+      // A receiver guide applies only to the declared local reference, never its global-ground leg copies.
+      const reference = experiment.deck?.probes[index]?.referenceSourceId
+      const declared = experiment.netlist?.probes.find(
+        (p) => p.signalSourceId === sourcePortId,
+      )
+      if (
+        path &&
+        drives.length < 2 &&
+        experiment.netlist &&
+        declared &&
+        reference === declared.referenceSourceId
+      ) {
+        const band = receiverThreshold({
+          models: experiment.netlist.models,
+          ibisSources: experiment.ibisSources,
+          receivers: new Set([sourcePortId]),
+        })
+        if (band && band.high > band.low)
+          guides = { ...band, highEntries: 0, lowEntries: 0 }
       }
-      if (previous > guides.low && v <= guides.low) {
-        guides.lowEntries++
-        guides.firstLowSeconds ??=
-          times[i - 1] +
-          ((times[i] - times[i - 1]) * (guides.low - previous)) / (v - previous)
+      let minimumV = Infinity
+      let maximumV = -Infinity
+      for (const [i, v] of values.entries()) {
+        if (!Number.isFinite(v)) throw new Error("Non-finite probe voltage")
+        minimumV = Math.min(minimumV, v)
+        maximumV = Math.max(maximumV, v)
+        if (!guides || !i) continue
+        const previous = values[i - 1]
+        if (previous < guides.high && v >= guides.high) {
+          guides.highEntries++
+          guides.firstHighSeconds ??=
+            times[i - 1] +
+            ((times[i] - times[i - 1]) * (guides.high - previous)) /
+              (v - previous)
+        }
+        if (previous > guides.low && v <= guides.low) {
+          guides.lowEntries++
+          guides.firstLowSeconds ??=
+            times[i - 1] +
+            ((times[i] - times[i - 1]) * (guides.low - previous)) /
+              (v - previous)
+        }
       }
-    }
-    const result: ProbeMeasurement = {
-      name,
-      minimumV,
-      maximumV,
-      swingV: maximumV - minimumV,
-      guides,
-    }
-    if (guides && single)
-      result.margin = receiverMargin({
-        stimulus: drives[0],
-        times,
-        values,
-        low: guides.low,
-        high: guides.high,
-      })
-    return result
-  })
+      const result: ProbeMeasurement = {
+        name,
+        minimumV,
+        maximumV,
+        swingV: maximumV - minimumV,
+        guides,
+      }
+      if (guides && single)
+        result.margin = receiverMargin({
+          stimulus: drives[0],
+          times,
+          values,
+          low: guides.low,
+          high: guides.high,
+        })
+      return result
+    },
+  )
 }

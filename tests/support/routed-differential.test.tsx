@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import type { SourceTrace } from "circuit-json"
 import { RoutedPipelineSolver } from "../../src/pipeline"
+import { dieProbes } from "../../src/simulation/netlist/die-probes"
 import { prepareChannelSimulations } from "../fixtures/signal-render"
 import { VendorDifferential } from "../fixtures/vendor-differential"
 import { renderCoreSignals } from "./core-render"
@@ -69,6 +70,23 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(
     assert.equal(die.referenceSourceId, pair.referenceSourceId)
     assert.notEqual(die.referenceNode, "0")
     assert.notEqual(die.signalNode, die.referenceNode)
+    const netlist = explicit.experimentsAfter("ChannelNetlistSolver")[0]
+      .netlist!
+    const models = netlist.models.map((model) => ({
+      ...model,
+      source: model.source
+        .split("\n")
+        .filter((line) => {
+          if (!line.startsWith("XBUF")) return true
+          const index = line.split(" ")[0].slice("XBUF".length)
+          return model.spicePinMapping[`PAD${index}`] !== pair.referenceSourceId
+        })
+        .join("\n"),
+    }))
+    assert.throws(
+      () => dieProbes({ netlist: { ...netlist, models }, offset: 0 }),
+      /Missing negative die pad/,
+    )
     const routes = result.evidence.routes as RouteEvidence[]
     assert.equal(new Set(routes.map((route) => route.sourceTraceId)).size, 2)
     assert.ok(

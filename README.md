@@ -65,8 +65,9 @@ runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
 change from halving the step and refining the mesh separately.
 Read `measurements` for voltage extrema, swing and optional scalar threshold
 entries. Inspect `margin.missedCenters` on driven single-ended receivers.
-For both logic levels, `margin.samplingWindow` gives the widest interval
-of sample phases that worked for every complete captured bit.
+When complete bits include both logic levels, `margin.samplingWindow` gives
+the widest interval of sample phases that worked within every transmitted
+bit. Delay shortens this interval. It cannot measure a recovered eye.
 A negative `margin.constantPatternMarginV` flags a quiet-line excursion even
 if it fell between bit centers. Ringing can add entries. Check `compiled.evidence.warnings` before using the receiver voltages.
 Supply rails default to ideal. To model droop, set `input.supplyImpedance`
@@ -116,7 +117,7 @@ With only inferred ideal supplies, die POWER/GND references default to
 ideal bias. Retaining a physical source or specifying a feed releases
 converter rail clamps and keeps package R/L/C in the path. Those runs and
 explicit `ibisCorner` selections (including typical) include `_DIE` probes
-relative to internal pulldown or the opposite differential die pad, plus
+relative to internal pulldown or the opposite differential die pad (required for pairs), plus
 `DIE_RAIL_` supply probes. Unsuffixed receivers are board-pin measurements.
 The solver rejects reversed die supplies. Positive rails alone do not
 establish that the fixed-bias model is valid.
