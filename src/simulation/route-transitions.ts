@@ -259,13 +259,12 @@ export function routeTransitions({
         }, 0)
       })
       const referenceLayers = [...new Set(references.map((ref) => ref.layer))]
-      const groundPlanes = references.filter((ref) =>
-        ground.has(ref.sourceNetId),
-      )
+      const groundOnly = references.every((ref) => ground.has(ref.sourceNetId))
       const candidates = groundVias
         .filter((v) => {
+          if (!groundOnly || !references.length) return false
           if (
-            !groundPlanes.every((ref) =>
+            !references.every((ref) =>
               geometry.pours.some(
                 (pour) =>
                   pour.layer === ref.layer &&
@@ -298,8 +297,7 @@ export function routeTransitions({
         heightDifference >= LAYER_HEIGHT_TOLERANCE &&
         nearest &&
         before.length &&
-        after.length &&
-        references.every((ref) => ground.has(ref.sourceNetId))
+        after.length
       ) {
         loop = returnLoop({
           signal: physical,
@@ -389,9 +387,9 @@ export function routeTransitions({
           `${physical.pcb_via_id}: no spanning ground stitch found; ${estimate}`,
         )
       }
-      if (references.some((ref) => !ground.has(ref.sourceNetId))) {
+      if (!groundOnly) {
         const assumption =
-          "ideal AC rail/reference assumption omits PDN impedance"
+          "ground stitches cannot bridge a power plane. The ideal AC reference omits capacitor transfer and PDN impedance"
         output.warnings.push(
           `${physical.pcb_via_id}: reference includes a different-net power plane; ${assumption}`,
         )
