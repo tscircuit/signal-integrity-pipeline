@@ -1,4 +1,4 @@
-import { causalLossPoles, causalLossResponse } from "../extraction"
+import { causalLossPoles, causalLossResponse, roughCopper } from "../extraction"
 import { hypotenuse } from "../kernel"
 import { projectAcGroundedSeries } from "./ac-grounded-series"
 import { arcPoint } from "./arc-point"
@@ -332,11 +332,18 @@ export function* routeLadderSteps({
     kind: "R",
   }))
     lines.push(line)
-  const poles = causalLossPoles({
-    riseSeconds,
-    lowestStimulusFrequencyHz,
-    maximumCrossoverRate: maximumSkinCrossoverRate({ matrix: skin, dc, strip }),
-  })
+  const rms = extracted.materials.copperRoughnessRmsUm
+  const poles = rms
+    ? roughCopper(rms)
+    : causalLossPoles({
+        riseSeconds,
+        lowestStimulusFrequencyHz,
+        maximumCrossoverRate: maximumSkinCrossoverRate({
+          matrix: skin,
+          dc,
+          strip,
+        }),
+      })
   const stages = poles.map((_, p) => cells.map((_, i) => `ARCp${p}n${i}`))
   const stripStages = poles.map((_, p) => cells.map((_, i) => `ARCq${p}n${i}`))
   const { lines: skinLines, cappedSkinCells } = skinEnergy({

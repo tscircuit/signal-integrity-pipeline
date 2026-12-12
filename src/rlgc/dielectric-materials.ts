@@ -43,6 +43,12 @@ export function resolveMaterials({
     maskLossTangent,
     laminateLossTangent,
   } = materials
+  const rms = materials.copperRoughnessRmsUm
+  if (rms !== undefined && (!Number.isFinite(rms) || rms < 0))
+    fail({
+      code: "cross_section_geometry",
+      text: "copperRoughnessRmsUm must be finite and nonnegative",
+    })
   if (
     !Number.isFinite(maskThicknessMm) ||
     maskThicknessMm < 0 ||
