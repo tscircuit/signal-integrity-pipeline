@@ -737,8 +737,9 @@ these rail excursions as predictions for an actual DDR3 board.
 The package-only run triggered `railRange.outside` on the transmitter
 (1.425–1.575 V vendor columns). This screen uses the full capture, including
 startup, and allows 10 nV roundoff. It compares pullup minus pulldown to
-the ordered IBIS voltage endpoints only when distinct, complete, enclosing
-typical and using default references. A missing range means untested.
+the ordered endpoint differences only when distinct, complete and enclosing
+the typical difference. Explicit pullup and pulldown references override
+the voltage and zero defaults independently for each table. A missing range means untested.
 The columns describe characterization points, not absolute maximum ratings.
 
 One excursion anywhere in a channel suppresses its common timing windows

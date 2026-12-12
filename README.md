@@ -90,7 +90,7 @@ Sweep results report conservative minima in
 [assumptions and missing-edge handling](docs/simulation-accuracy.md#forwarded-clock).
 
 Check `measurements[i].railRange` on die rails. An excursion beyond the
-vendor voltage columns sets `outsideRailRange` on the resolution check and
+vendor pullup-minus-pulldown voltage range sets `outsideRailRange` on the resolution check and
 corner summaries, suppressing combined timing. Missing ranges are untested.
 A stable numerical result can still exceed the modeled voltages.
 

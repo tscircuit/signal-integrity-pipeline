@@ -61,10 +61,18 @@ export function prepareSignalSettings({
   })
   const ranges: [string, { lowV: number; highV: number }][] = []
   for (const { port, buffer } of pruned.pins.values()) {
-    if (!buffer.voltage || buffer.pullupReference || buffer.pulldownReference)
-      continue
-    const [typical, minimum, maximum] = buffer.voltage
-    if (typical === null || minimum === null || maximum === null) continue
+    // Match the converter's PU_REF and PD_REF defaults without requiring
+    // unused clamp tables to have complete min and max columns.
+    const up = buffer.pullupReference ?? buffer.voltage
+    let down = buffer.pulldownReference
+    if (!down && buffer.voltage) down = [0, 0, 0]
+    if (!up || !down) continue
+    const [typical, minimum, maximum] = up.map((value, i) => {
+      const ground = down[i]
+      if (value === null || ground === null) return Number.NaN
+      return value - ground
+    })
+    if (![typical, minimum, maximum].every(Number.isFinite)) continue
     const lowV = Math.min(minimum, maximum)
     const highV = Math.max(minimum, maximum)
     if (lowV < highV && typical >= lowV && typical <= highV)
