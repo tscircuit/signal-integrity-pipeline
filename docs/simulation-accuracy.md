@@ -572,3 +572,41 @@ inscribed radius. Wider variations trigger a warning and the coax
 estimate using the nearest copper. Other spans retain coax estimates.
 The field solve includes only identified openings. Missing reference
 geometry can bias the result. Neither method establishes real-board accuracy.
+
+### Forwarded clock
+
+The optional `strobe` on a data measurement tests a different question from
+`commonWindow`. How much time does the data stay valid around the clock
+that actually arrived in this run? Declare exactly one clock with one
+receiver and the same rate as the data, delayed by half a bit. Every matching
+single-ended lane in the simulation is assumed to use it. Separate unrelated
+clock domains. A literal `"01"` does not declare a clock.
+
+The first clock edge launches at data bit 1's center (zero-based). Each
+`completeEdges` interval starts at an edge launch and ends just before
+the next launch. Bit 0 and a partial final interval are excluded. Assume
+clock delay below one bit. Within each interval require one crossing with
+the commanded polarity, at the midpoint of the single-ended input guides
+or zero volts on a differential clock. Pair pin with pin and die with die.
+Linear interpolation finds the data voltage there and the nearest exits
+from the expected logic band on both sides, capped at one bit and the
+capture bounds. Each minimum may come from a different edge.
+Missing, extra or reversed crossings increment `ambiguousEdges`. Wrong or
+indeterminate data increments `missedEdges`. Either withholds both minima.
+A noise crossing can still impersonate a missing clock edge.
+
+On ohmx-box the same 400 Mbps, 40 ns two-trace coupon with the quiet
+line changed to a single-ended forwarded clock gave 14 complete edges
+and no missed or ambiguous edges per standard run. Die minima in ns were
+
+| Vendor column | Before | After |
+| --- | ---: | ---: |
+| Minimum | 1.109 | 1.114 |
+| Typical | 1.186 | 1.193 |
+| Maximum | 1.150 | 1.156 |
+
+This synthetic clock uses a second data buffer. It does not validate a
+differential DDR3 strobe. These are available intervals before subtracting
+receiver setup, hold, jitter or slew penalties. Scalar guides, a short
+pattern, and a matched pair of short traces limit the inference. No new
+solver run is required to calculate these measurements.

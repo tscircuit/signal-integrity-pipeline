@@ -80,6 +80,12 @@ change from halving the step and refining the mesh separately. Check
 Checked sweeps intersect timing openings over all nine simulations.
 A loss of more than 1% of one bit period between the widest individual
 opening and the shared opening in a resolution check also flags sensitivity.
+For a source-synchronous comparison, put one clock with `pattern="clock"`
+and `offset="0.5UI"` in the same simulation as its zero-offset data lanes.
+Read `measurements[i].strobe` for the shortest valid time before and after
+received clock edges. Group only lanes that share that clock. See
+[assumptions and missing-edge handling](docs/simulation-accuracy.md#forwarded-clock).
+
 Read `measurements` for voltage extrema, swing and optional scalar threshold
 entries. Inspect `margin.missedCenters` on driven single-ended receivers.
 When complete bits include both logic levels, `margin.samplingWindow` gives
@@ -224,6 +230,7 @@ flowchart LR
   disconnect["HTTP client disconnects"] --> queue
   queue --> cancelled["Withdraw queued run or terminate active ngspice"]
   transient --> capture["Actual waveform samples"]
+  capture --> timing["Compare data with an optional forwarded clock at the receiver"]
 ```
 
 The backend validates JSON bodies, checks same-origin loopback

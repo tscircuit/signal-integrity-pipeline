@@ -1,7 +1,9 @@
 import type { Capture, Experiment } from "../model"
 import { receiverThreshold } from "../simulation"
 
+import { forwardedClock } from "./forwarded-clock"
 import { type ReceiverMargin, receiverMargin } from "./receiver-margin"
+import type { StrobeTiming } from "./strobe-timing"
 
 /** Whole-capture extrema and entries into the model's scalar high and low bands. */
 export interface ProbeMeasurement {
@@ -9,6 +11,7 @@ export interface ProbeMeasurement {
   minimumV: number
   maximumV: number
   swingV: number
+  strobe?: StrobeTiming
   margin?: ReceiverMargin
   guides?: {
     low: number
@@ -30,7 +33,7 @@ export function probeMeasurements({
 }): ProbeMeasurement[] {
   const times = capture.timestampsSeconds
   const stimuli = experiment.controls[experiment.id]?.stimuli ?? []
-  return capture.probes.map(
+  const measurements = capture.probes.map(
     ({ name, sourcePortId, voltageLevels: values }, index) => {
       if (!values.length || values.length !== times.length)
         throw new Error("Invalid probe sample count")
@@ -103,4 +106,5 @@ export function probeMeasurements({
       return result
     },
   )
+  return forwardedClock({ capture, measurements, experiment })
 }
