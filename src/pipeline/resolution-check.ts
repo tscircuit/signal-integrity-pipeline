@@ -1,0 +1,80 @@
+import type { RoutedChannelSimulationView } from "./routed-pipeline"
+import { waveformDifference } from "./waveform-difference"
+
+/** Absolute sensitivity screen in volts, independent of receiver protocol. */
+const SCREEN_VOLTS = 0.01
+/** Permit timestamp roundoff from the raw file. */
+const ROUNDING = 1e-8
+
+/** Sensitivity of each recorded probe under time-only and space-only changes. */
+interface ResolutionCheck {
+  status: "stable" | "sensitive" | "undersampled"
+  thresholdV: number
+  probes: { name: string; timeMaxDeltaV: number; spaceMaxDeltaV: number }[]
+}
+
+/** Compare on the union of adaptive timestamps. An incomplete time grid cannot pass the screen. */
+export function resolutionCheck({
+  base,
+  time,
+  space,
+}: {
+  base: RoutedChannelSimulationView
+  time: RoutedChannelSimulationView
+  space: RoutedChannelSimulationView
+}): ResolutionCheck {
+  let sparse = false
+  for (const { id, capture, compiled } of [base, time, space]) {
+    if (
+      id !== base.id ||
+      compiled.durationSeconds !== base.compiled.durationSeconds ||
+      capture.probes.length !== base.capture.probes.length
+    )
+      throw new Error("Inconsistent resolution trial")
+    const times = capture.timestampsSeconds
+    const slack = compiled.durationSeconds * ROUNDING
+    if (
+      times.length < 2 ||
+      times[0] > slack ||
+      Math.abs(times.at(-1)! - compiled.durationSeconds) > slack ||
+      times.some(
+        (t, i) => i > 0 && t - times[i - 1] > compiled.stepSeconds + slack,
+      )
+    )
+      sparse = true
+  }
+  if (sparse || !base.capture.probes.length)
+    return { status: "undersampled", thresholdV: SCREEN_VOLTS, probes: [] }
+  const probes = base.capture.probes.map(
+    ({ name, sourcePortId, voltageLevels }, i) => {
+      const sample = {
+        times: base.capture.timestampsSeconds,
+        values: voltageLevels,
+      }
+      const [timeMaxDeltaV, spaceMaxDeltaV] = [time, space].map(
+        ({ capture }) => {
+          const probe = capture.probes[i]
+          if (probe.name !== name || probe.sourcePortId !== sourcePortId)
+            throw new Error("Resolution probe mismatch")
+          const reference = {
+            times: capture.timestampsSeconds,
+            values: probe.voltageLevels,
+          }
+          return Math.max(
+            waveformDifference({ sample, reference }),
+            waveformDifference({ sample: reference, reference: sample }),
+          )
+        },
+      )
+      return { name, timeMaxDeltaV, spaceMaxDeltaV }
+    },
+  )
+  const sensitive = probes.some(
+    (p) => Math.max(p.timeMaxDeltaV, p.spaceMaxDeltaV) > SCREEN_VOLTS,
+  )
+  return {
+    status: sensitive ? "sensitive" : "stable",
+    thresholdV: SCREEN_VOLTS,
+    probes,
+  }
+}

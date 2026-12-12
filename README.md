@@ -40,7 +40,9 @@ const { channelSimulations, files } = solver.getOutput()
 
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
 a denser field mesh and route ladder, half the maximum time step, tighter
-ngspice tolerances and the nine-pole loss fit. Each mode runs once.
+ngspice tolerances and the nine-pole loss fit. Both run once. Set `accuracy: "checked"` for three
+runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
+change from halving the step and refining the mesh separately.
 Check `compiled.evidence.warnings` before using the receiver voltages.
 Supply rails default to ideal. To model droop, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
@@ -82,7 +84,7 @@ Branched routes remain unsupported. Inline IBIS coupled package matrices are
 validated before the deck is built and lowered to a passive lumped package. Unlisted
 pins follow the IBIS [Pin]/[Package] hierarchy and merged rail bus rules;
 missing or invalid matrix definitions still fail.
-Die POWER/GND references always connect directly to perfect rails;
+Die POWER/GND references default to ideal bias. With a supply feed the
 vendor package R/L/C remains between every mapped pin and its die node.
 
 The TSX examples use the pinned `@tscircuit/core` preview. Place transient
@@ -207,7 +209,7 @@ flowchart TD
   s4 -->|"Netlist"| s5["5. Assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
-  s6 -->|"Capture"| out[/"Inspection and sealed artifact ledger"/]
+  s6 -->|"Capture and optional resolution check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
 ```
 
@@ -244,7 +246,7 @@ flowchart LR
   s3 -->|"Netlist"| s4
   s4 -->|"Deck"| s5
   s5 <-->|"await RunSolver"| engine["local native ngspice"]
-  s5 -->|"Capture"| output["Inspection and sealed artifact ledger"]
+  s5 -->|"Capture and optional resolution check"| output["Inspection and sealed artifact ledger"]
 ```
 
 ```mermaid
