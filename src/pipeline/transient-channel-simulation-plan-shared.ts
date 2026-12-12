@@ -1,9 +1,11 @@
+import { standardSpiceOptions } from "../simulation"
+
 /** Preserve the original deck by default. Refine space and time together for a sensitivity check. */
 export const resolutions = {
   standard: {
     refinement: 1,
     panels: 12,
-    spiceOptions: { reltol: 1e-4, abstol: 1e-9, vntol: 1e-6 },
+    spiceOptions: standardSpiceOptions,
   },
   refined: {
     refinement: 2,

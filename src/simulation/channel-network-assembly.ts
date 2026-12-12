@@ -47,6 +47,13 @@ const JOIN_RESISTANCE = "1e-6"
 /** Weak DC anchor for otherwise floating neighbouring copper (ohms). */
 const BIAS_RESISTANCE = "1e9"
 
+/** Original routed deck tolerances, also used by direct assembly without a plan. */
+export const standardSpiceOptions = {
+  reltol: 1e-4,
+  abstol: 1e-9,
+  vntol: 1e-6,
+} as const
+
 /** Restrict Gear integration to second order. */
 const GEAR_MAX_ORDER = 2
 
@@ -194,17 +201,20 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
     })
     const options = db.simulation_experiment.get(id)?.spice_options
     const reltol = finite({
-      input: options?.reltol,
+      input: options?.reltol ?? standardSpiceOptions.reltol,
       label: "reltol",
       positive: true,
     })
     const abstol = finite({
-      input: options?.abstol,
+      input:
+        timing.currentToleranceA ??
+        options?.abstol ??
+        standardSpiceOptions.abstol,
       label: "abstol",
       positive: true,
     })
     const vntol = finite({
-      input: options?.vntol,
+      input: options?.vntol ?? standardSpiceOptions.vntol,
       label: "vntol",
       positive: true,
     })
@@ -395,7 +405,8 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         riseSeconds: fastestEdgeSeconds,
         refinement,
         panels,
-        spiceOptions: options,
+        spiceOptions: { reltol, abstol, vntol },
+        currentToleranceA: abstol,
         cellsPerRise,
         stepSeconds,
         durationSeconds,
