@@ -1,10 +1,12 @@
 import type { Control } from "../model"
+import { type ArrivalWindow, arrivalWindow } from "./arrival-window"
 import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
 
 import { type SamplingWindow, samplingWindow } from "./sampling-window"
 
 /** Voltage headroom relative to the commanded level on an unshifted transmitter clock. */
 export interface ReceiverMargin {
+  arrivalWindow?: ArrivalWindow
   samplingWindow?: SamplingWindow
   sampledBits: number
   missedCenters: number
@@ -93,17 +95,20 @@ export function receiverMargin({
     result.constantPatternMarginV = worst
     result.outsideBandSeconds = outside
   }
-  if (!constant)
-    result.samplingWindow = samplingWindow({
+  if (!constant) {
+    const input = {
       times,
       values,
       bits,
       repeat,
-      period,
       offset,
+      period,
       slack,
       low,
       high,
-    })
+    }
+    result.samplingWindow = samplingWindow(input)
+    result.arrivalWindow = arrivalWindow(input)
+  }
   return result
 }

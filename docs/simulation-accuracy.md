@@ -343,7 +343,7 @@ window excludes whole-bit latency shifts and clock recovery. It cannot
 establish setup, hold, statistical jitter or a bit error rate. A common
 sampling phase across corners must meet each run's constraints.
 
-All windows are clipped at the transmitted bit boundary. Even a delay
+Unshifted `samplingWindow` results are clipped at the transmitted bit boundary. Even a delay
 shorter than one bit reduces the reported width. A delayed but open eye
 can have a zero reported window. There is no wrap or latency search.
 The widest intervals alone cannot rule out a smaller shared opening.
@@ -358,6 +358,35 @@ all three center samples but spent 840 ps total above Vinl. This checks
 reference handling and shows a risk of sampling only at centers. The
 5 MHz repetition rate is below the nine-pole fit band. No measured board
 or independent full-wave result was used.
+
+### Arrival timing and shared corner windows
+
+For single-ended data, `margin.arrivalWindow` aligns once to the first
+commanded change. The receiver must still be in its initial logic band
+at launch. The first crossing of the midpoint between Vinl and Vinh in
+the commanded direction sets `delaySeconds`. The calculation shifts all
+bit boundaries by this same delay, including whole bits. It keeps every
+valid interval across complete shifted bits. Start and end are delays
+**from the original transmit boundary** and can exceed one bit period.
+Unshifted centers and `samplingWindow` are preserved.
+
+The sweep intersects all `intervals` before selecting the widest
+`commonWindow`. A zero width indicates disjoint openings. No field means
+at least one arrival window was unavailable, capture durations or complete
+bit counts differed, or a checked trial was sensitive or undersampled.
+Standard and refined sweeps have no resolution screen. Verify that the
+declared pattern, capture length and clock are appropriate before relying
+on the result. Neither check models setup, hold, jitter or clock recovery.
+A spurious first crossing or missing edge can misalign the pattern.
+Do not infer channel flight time alone from a delay that includes the driver.
+
+On ohmx-box the checked SN74LVC1G04 two-trace sweep at 25 Mbps used
+170 ns of repeating `01`, with four complete bits and both edge directions.
+The DATA midpoint delays were 4.426, 3.068 and 2.398 ns. All three runs
+passed the voltage sensitivity screen. The board-pin common interval ran
+from 4.625 to 42.223 ns (37.597 ns wide), versus 37.614 ns width at the die.
+At maximum corner the quiet board pin exceeded Vinl for 867 ps total
+despite four valid centers. These numbers concern one synthetic pattern.
 
 ### Independent checks and finite return foil
 

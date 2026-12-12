@@ -23,7 +23,10 @@ test("a repeating pattern delayed by 1.25 bits still has a usable receiver windo
       times: [0, 1, 2, 2.15, 2.35, 3.15, 3.35, 4.15, 4.35, 5.35].map(
         (t) => t * 1e-9,
       ),
-      values: values.map((v) => (bits === "01" ? v : 3 - v)),
+      values: values.map((v) => {
+        if (bits === "01") return v
+        return 3 - v
+      }),
       low: 1,
       high: 2,
     })
