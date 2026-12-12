@@ -4,7 +4,7 @@ import { causalLossResponse, roughCopper } from "../../../src/extraction"
 
 test("passive foil resistance tracks the Hammerstad-Jensen curve between fit points", () => {
   for (const rms of [0, 0.25, 0.5, 1, 2, 4, 8]) {
-    const poles = roughCopper(rms)
+    const poles = roughCopper({ rmsUm: rms })
     assert.ok(poles.every((p) => p.skin > 0 && p.rate > 0))
     let worst = 0
     for (let k = 0; k <= 200; k++) {

@@ -24,7 +24,7 @@ export function resolveMaterials({
   explicitMaterials,
   stackupMaskThicknessMm,
 }: {
-  explicitMaterials?: Dielectric
+  explicitMaterials?: Partial<Dielectric>
   stackupMaskThicknessMm: number | null
 }): ResolvedMaterials {
   let materials = assumedMaterials
@@ -34,8 +34,9 @@ export function resolveMaterials({
     maskThicknessSource = "stackup"
   }
   if (explicitMaterials !== undefined) {
-    materials = explicitMaterials
-    maskThicknessSource = "explicit"
+    materials = { ...materials, ...explicitMaterials }
+    if (explicitMaterials.maskThicknessMm !== undefined)
+      maskThicknessSource = "explicit"
   }
   const {
     maskThicknessMm,

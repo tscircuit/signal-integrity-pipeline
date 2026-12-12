@@ -210,7 +210,19 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
     const pairCouplings = Array.from(
       this.pairCouplingsBySection.values(),
     ).flat()
+    const conductivities = this.copper.stackup.copperLayers.map(
+      (layer) => layer.conductivitySm,
+    )
+    const foilConductivitySm = Math.max(...conductivities)
+    if (
+      this.materials.copperRoughnessRmsUm &&
+      conductivities.some((value) => value !== foilConductivitySm)
+    )
+      warnings.push(
+        "Roughness uses the highest foil conductivity for all surfaces. Smooth Wheeler loss uses each layer conductivity.",
+      )
     const solvedSections = snapshot({
+      foilConductivitySm,
       solvedWireSections: this.solvedWireSections,
       crossSectionSolutions: [...this.solutions.values()],
       pairCouplings,

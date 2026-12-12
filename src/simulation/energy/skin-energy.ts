@@ -89,19 +89,23 @@ export function skinEnergy({
     })
     return crossoverPoles({ poles, shift })
   })
-  for (let p = 0; p < poles.length; p++) {
+  const count = shifted[0]?.length ?? 0
+  const nodes = stripStages.slice(0, -1)
+  while (nodes.length < count - 1)
+    nodes.push(before.map((_, i) => `${tag}rough${nodes.length}_${i}`))
+  for (let p = 0; p < count; p++) {
     for (const kind of ["RQ", "LQ"] as const) {
       for (let i = 0; i < before.length; i++) {
         if (!(own[i] > 0)) continue
         const resistance = own[i] * shifted[i][p].skin
         let end = middle[i]
-        if (p < poles.length - 1) end = stripStages[p][i]
+        if (p < count - 1) end = nodes[p][i]
         let start = before[i]
-        if (p > 0) start = stripStages[p - 1][i]
+        if (p > 0) start = nodes[p - 1][i]
         let coefficient = resistance
         if (kind === "LQ") coefficient /= shifted[i][p].rate
         lines.push(
-          `${kind[0]}${tag}${kind[1]}${p}${i} ${start} ${end} ${spiceCoefficient(coefficient)}`,
+          `${kind[0]}${tag}${kind[1]}${p < poles.length ? p : `rough${p}_`}${i} ${start} ${end} ${spiceCoefficient(coefficient)}`,
         )
       }
     }

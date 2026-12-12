@@ -334,7 +334,7 @@ export function* routeLadderSteps({
     lines.push(line)
   const rms = extracted.materials.copperRoughnessRmsUm
   const poles = rms
-    ? roughCopper(rms)
+    ? roughCopper({ rmsUm: rms, conductivitySm: extracted.foilConductivitySm })
     : causalLossPoles({
         riseSeconds,
         lowestStimulusFrequencyHz,
