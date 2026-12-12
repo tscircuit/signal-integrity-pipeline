@@ -42,7 +42,10 @@ export async function loadIbisSources({
     sources[path] = await readFile(contained({ root, path: target }))
   }
   if (hosted.size > MAX_HOSTED_MODELS)
-    throw new Error(`At most ${MAX_HOSTED_MODELS} hosted IBIS models per board`)
+    fail(
+      "ibis_asset",
+      `At most ${MAX_HOSTED_MODELS} hosted IBIS models per board`,
+    )
   for (const url of hosted) sources[url] = await downloadIbis(url)
   return sources
 }

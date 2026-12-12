@@ -40,7 +40,7 @@ export function validateIbisSources({
   if (expectedHashes !== undefined && !isHashMap) {
     fail(
       "vendor_hash",
-      "modeling.ibisModelAssetSha256 must map project-relative IBIS asset paths to SHA-256 hashes",
+      "modeling.ibisModelAssetSha256 must map IBIS asset paths or HTTPS URLs to SHA-256 hashes",
     )
   }
   const hashes = expectedHashes as Record<string, unknown> | undefined
@@ -55,6 +55,7 @@ export function validateIbisSources({
         pinned.length === SHA256_HEX_LENGTH &&
         Array.from(pinned).every((char) => HEX_DIGITS.includes(char))
       if (!isSha256) {
+        // Validate before including the source key in a diagnostic.
         hostedIbisUrl(model.ibis_model_asset)
         const requirement =
           "requires an expected 64-digit SHA-256 hash for each used IBIS asset"
