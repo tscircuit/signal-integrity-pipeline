@@ -37,6 +37,23 @@ const { channelSimulations, files } = solver.getOutput()
 for (const run of channelSimulations) console.table(run.measurements)
 ```
 
+To compare all three vendor columns, run this instead of a single solve.
+
+```ts
+const { runs, extremes } = await RoutedPipelineSolver.sweepIbisCorners({
+  input: { circuitJson, ibisSources },
+  context: { runSolver: createNativeSolver(), progress: console.log },
+})
+console.table(extremes.map(({ name, peak, constantPattern }) => ({
+  name, peakV: peak.volts, peakCorner: peak.corner,
+  quietMarginV: constantPattern?.volts,
+})))
+```
+
+The sweep runs three simulations per experiment, or nine with `checked`.
+It keeps all three inspections in memory. Each run uses one board-wide
+column. These are observed extremes across the selected patterns.
+
 ### How much should I trust a capture?
 
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
@@ -214,6 +231,7 @@ flowchart TD
   local["Contained local files"] --> loader["Node adapter · loadIbisSources"]
   remote["Direct HTTPS .ibs URL"] -->|"allowRemote"| loader
   loader --> board
+  sweep["Optional sequential IBIS sweep"] -->|"One board per vendor column"| board
   board[/"Board · Circuit JSON and IBIS sources"/] --> s1["1. Admit each channel simulation and lower its declarations"]
   s1 --> manifest["Transient channel simulation plan manifest"]
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
@@ -224,6 +242,7 @@ flowchart TD
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
   s6 -->|"Capture, receiver margins and optional resolution check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
+  out -->|"After all three sweep runs"| compare["Compare common probes"]
 ```
 
 The pipeline is inspectable with solver-utils. All six stage rows exist before the

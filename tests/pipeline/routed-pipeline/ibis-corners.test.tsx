@@ -16,22 +16,25 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
       },
     })
     const peaks: number[] = []
-    const rails: number[] = []
-    const edges: number[] = []
-    for (const ibisCorner of ["minimum", "typical", "maximum"] as const) {
-      const solver = new RoutedPipelineSolver({
-        input: { ...input, ibisCorner },
-        context: { runSolver: createNativeSolver(), progress: () => undefined },
-      })
-      await solver.solveAsync()
-      const [{ compiled, capture, measurements }] =
-        solver.getOutput().channelSimulations
-      const [plan] = solver.experimentsAfter(
-        "TransientChannelSimulationPlanSolver",
-      )
+    const { runs, extremes } = await RoutedPipelineSolver.sweepIbisCorners({
+      input,
+      context: { runSolver: createNativeSolver(), progress: () => undefined },
+    })
+    assert.deepEqual(
+      runs.map((run) => run.corner),
+      ["minimum", "typical", "maximum"],
+    )
+    for (const { corner: ibisCorner, result } of runs) {
+      const [{ id, compiled, capture, measurements }] =
+        result.channelSimulations
       assert.equal(compiled.evidence.ibis_corner, ibisCorner)
-      rails.push(plan.modeling.supplies![0].voltageV)
-      edges.push(plan.timing.fastestEdgeSeconds)
+      const supply = compiled.deck
+        .split("\n")
+        .find((line) => line.startsWith("VDECLARED0 "))
+      assert.equal(
+        Number(supply?.split(" ").at(-1)),
+        { minimum: 3, typical: 3.3, maximum: 3.6 }[ibisCorner],
+      )
       const data = measurements[0]
       assert.equal(data.maximumV, Math.max(...capture.probes[0].voltageLevels))
       assert.ok(data.guides?.firstHighSeconds)
@@ -48,15 +51,24 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
         )
       } else assert.equal(victim.outsideBandSeconds, 0)
       assert.equal(measurements[2].margin, undefined)
-      const file =
-        solver.getOutput().files[
-          `channelSimulations/${plan.id}/measurements.json`
-        ]
+      const file = result.files[`channelSimulations/${id}/measurements.json`]
       assert.deepEqual(JSON.parse(file)[1].margin, victim)
       peaks.push(Math.max(...capture.probes[0].voltageLevels))
     }
-    assert.deepEqual(rails, [3, 3.3, 3.6])
+    const edges = runs.map(
+      ({ result }) =>
+        (
+          result.channelSimulations[0].compiled.evidence.options as {
+            riseSeconds: number
+          }
+        ).riseSeconds,
+    )
     assert.ok(edges[0] > edges[1] && edges[1] > edges[2])
+    assert.equal(extremes[0].peak.corner, "maximum")
+    assert.equal(extremes[0].trough.corner, "minimum")
+    assert.equal(extremes[1].constantPattern?.corner, "maximum")
+    assert.ok(extremes[1].constantPattern!.volts < -0.6)
+    assert.equal(extremes.length, 3)
     assert.ok(peaks[2] > 4.9 && peaks[2] < 5.2)
     assert.ok(peaks[0] < peaks[1] && peaks[1] < peaks[2])
   },

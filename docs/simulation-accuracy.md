@@ -189,9 +189,17 @@ conversion, reference checks, inferred supplies and waveform or ramp edge
 planning, including aggressors. Check `compiled.evidence.ibis_corner` and the
 resolved `stackup` before comparing runs. Explicit sources retain their own
 values. Check the mismatch warning when both terminal references are known.
-A retained physical source releases die biases for all models. Missing vendor data can prevent a solve. No
-automatic sweep, mixed corners, temperature interpolation or worst-case
-ordering is assumed. Visual threshold guides still use scalar model values.
+A retained physical source releases die biases for all models. Missing vendor data can prevent a solve.
+`RoutedPipelineSolver.sweepIbisCorners({ input, context })` overrides
+`ibisCorner` and runs minimum, typical and maximum sequentially. It rejects
+on any failed solve. Inspect warnings and resolution status in each
+`runs[i].result` before using `extremes`. Only matching experiment IDs,
+probe names and source ports present in every run are compared. Each
+voltage extreme includes the corner where it occurred. Ties retain the
+first column. A missing margin in any run omits that comparison. Different
+edge timing can change capture windows when no duration is declared.
+Set an explicit duration for comparisons. No mixed device corners,
+temperature interpolation or statistical worst-case ordering is assumed. Visual threshold guides still use scalar model values.
 
 With the locked SN74LVC1G04 model and the same 100 Mbps coupon on ngspice 42,
 minimum, typical and maximum inferred 3.0, 3.3 and 3.6 V and selected edges
