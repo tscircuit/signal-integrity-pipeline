@@ -11,6 +11,7 @@ export interface ProbeMeasurement {
   minimumV: number
   maximumV: number
   swingV: number
+  railRange?: { lowV: number; highV: number; outside: boolean }
   strobe?: StrobeTiming
   margin?: ReceiverMargin
   guides?: {
@@ -111,6 +112,19 @@ export function probeMeasurements({
         maximumV,
         swingV: maximumV - minimumV,
         guides,
+      }
+      const railPort = experiment.deck?.probes[index]?.dieRailPort
+      if (railPort !== undefined) {
+        const range = experiment.modeling.railRanges?.[railPort]
+        // Allow numerical roundoff on ideal sources at the endpoint columns.
+        const toleranceV = 1e-8
+        if (range)
+          result.railRange = {
+            ...range,
+            outside:
+              minimumV < range.lowV - toleranceV ||
+              maximumV > range.highV + toleranceV,
+          }
       }
       if (guides && drive)
         result.margin = receiverMargin({

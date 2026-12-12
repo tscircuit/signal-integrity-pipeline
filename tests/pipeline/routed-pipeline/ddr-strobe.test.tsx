@@ -35,6 +35,10 @@ test.skipIf(
     })
     await solver.solveAsync()
     const [channel] = solver.getOutput().channelSimulations
+    assert.deepEqual(
+      channel.measurements.find((m) => m.name === "DIE_RAIL_0_0")?.railRange,
+      { lowV: 1.425, highV: 1.575, outside: false },
+    )
     for (const suffix of ["", "_DIE"]) {
       const clock = channel.measurements.find(
         (m) => m.name === `DQS_0${suffix}`,

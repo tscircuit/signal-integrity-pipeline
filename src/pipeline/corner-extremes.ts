@@ -21,6 +21,7 @@ interface Extreme {
 interface ProbeExtremes {
   id: Experiment["id"]
   name: string
+  outsideRailRange: boolean
   peak: Extreme
   trough: Extreme
   commonWindow?: SamplingWindow
@@ -33,6 +34,13 @@ interface ProbeExtremes {
 export function cornerExtremes(runs: readonly CornerRun[]): ProbeExtremes[] {
   const extremes: ProbeExtremes[] = []
   for (const { id, capture } of runs[0].result.channelSimulations) {
+    const outsideRailRange = runs.some(({ result }) => {
+      const run = result.channelSimulations.find((channel) => channel.id === id)
+      return (
+        run?.resolutionCheck?.outsideRailRange ||
+        run?.measurements.some((m) => m.railRange?.outside)
+      )
+    })
     for (const { name, sourcePortId } of capture.probes) {
       const points = runs.map(({ corner, result }) => {
         const run = result.channelSimulations.find(
@@ -71,8 +79,13 @@ export function cornerExtremes(runs: readonly CornerRun[]): ProbeExtremes[] {
       const row: ProbeExtremes = {
         id,
         name,
+        outsideRailRange,
         peak: peaks.sort((a, b) => b.volts - a.volts)[0],
         trough: troughs.sort((a, b) => a.volts - b.volts)[0],
+      }
+      if (outsideRailRange) {
+        extremes.push(row)
+        continue
       }
       const windows = present.map((p) => p.window)
       if (

@@ -80,7 +80,7 @@ export class ChannelTransientAnalysisSolver extends BaseSolver {
       const rows = spiceProbeRows({ text: raw, probes: compiled.probes })
       validateCoverage({ compiled, rows })
       for (const [i, probe] of compiled.probes.entries()) {
-        if (!probe.dieRail) continue
+        if (probe.dieRailPort === undefined) continue
         const reversed = rows.find((row) => row[i + 1] < 0)
         if (reversed)
           fail(
