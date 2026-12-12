@@ -25,6 +25,7 @@ import { type Artifact, rootScope, sha256, snapshot } from "../kernel"
 import type { Deck, Experiment } from "../model"
 import { branchSaves } from "./branch-saves"
 import { createRouteEndpoint } from "./create-route-endpoint"
+import { planeDiffusion } from "./energy/plane-diffusion"
 import { finite } from "./finite"
 import { lowestStimulusFrequencyHz } from "./lowest-stimulus-frequency-hz"
 import { dieProbes } from "./netlist/die-probes"
@@ -169,7 +170,11 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
     let lowestFrequency = 0
     if (!hasSquareWave && refinement === 1)
       lowestFrequency = lowestStimulusFrequencyHz(controls[id]?.stimuli ?? [])
+    let planeDiffusionSeconds: number | undefined
+    if (refinement > 1)
+      planeDiffusionSeconds = planeDiffusion({ geometry, extracted })
     const steps = routeLadderSteps({
+      planeDiffusionSeconds,
       extracted,
       endpoint,
       riseSeconds: fastestEdgeSeconds,
@@ -397,6 +402,14 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         "not a complete board/PDN simulation.",
       ].join(" "),
     ]
+    if (planeDiffusionSeconds)
+      warnings.push(
+        "Finite foil diffusion uses the shared skin remainder, including mutual terms. DC return spreading is approximated by the high-frequency current footprint.",
+      )
+    else
+      warnings.push(
+        "Reference foil uses the half-space skin model. Standard mode or nonuniform reference diffusion times omit finite sheet resistance.",
+      )
     // The full loss basis is fitted through 5 GHz. Use the same two-bandwidth guard as pole selection.
     const fitLimitHz = 5e9
     const edgeBandwidthHz = 0.35 / fastestEdgeSeconds
@@ -417,6 +430,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       ]),
     )
     const evidence = {
+      plane_diffusion_seconds: planeDiffusionSeconds,
       ibis_corner: corner,
       supply_impedance: this.input.modeling.supplyImpedance,
       endpoint_nodes: endpointNodes,

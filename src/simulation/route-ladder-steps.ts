@@ -47,6 +47,7 @@ const DIELECTRIC_REFERENCE_HZ = 1e9
 
 /** Integrate every local matrix energy onto delay-bounded route-arc cells, independent of curve tessellation. */
 export function* routeLadderSteps({
+  planeDiffusionSeconds,
   extracted,
   endpoint,
   riseSeconds,
@@ -347,6 +348,7 @@ export function* routeLadderSteps({
   const stages = poles.map((_, p) => cells.map((_, i) => `ARCp${p}n${i}`))
   const stripStages = poles.map((_, p) => cells.map((_, i) => `ARCq${p}n${i}`))
   const { lines: skinLines, cappedSkinCells } = skinEnergy({
+    planeDiffusionSeconds,
     tag: "ARC",
     before: current,
     stripStages,

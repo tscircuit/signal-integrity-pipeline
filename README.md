@@ -41,7 +41,8 @@ for (const run of channelSimulations) console.table(run.measurements)
 
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
 a denser field mesh and route ladder, half the maximum time step, tighter
-ngspice tolerances and the nine-pole loss fit. Both run once. Set `accuracy: "checked"` for three
+ngspice tolerances, the nine-pole loss fit and finite reference-foil loss
+when the reference layers share a diffusion time. Both run once. Set `accuracy: "checked"` for three
 runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
 change from halving the step and refining the mesh separately.
 Read `measurements` for voltage extrema, swing and optional scalar threshold
