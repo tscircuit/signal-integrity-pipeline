@@ -747,3 +747,37 @@ and strobes across checked trials and its combined margins across corners.
 Raw measurements, per-run timing, numerical status and voltage extrema
 remain available for diagnosis. A false `outsideRailRange` means no detected
 excursion. It cannot certify every rail or validate switching under droop.
+
+#### Sensitivity to the number of package connections
+
+The single-ball result above depends strongly on the assumed current paths.
+On ohmx-box we repeated the 20 ns typical case with synthetic parallel
+connections. Neither package configuration kept both rails inside the
+1.425–1.575 V characterization range.
+
+| Nominally parallel connections | Transmitter rail (V) | Receiver rail (V) | Die data margin (mV) | Die before / after (ps) |
+| --- | ---: | ---: | ---: | ---: |
+| One power and return per end | 0.972–2.177 | 1.227–1.758 | 311 | 517 / 610 |
+| All same-name power and return balls | 1.303–1.602 | 1.409–1.587 | 325 | 560 / 624 |
+
+To repeat this diagnostic, use temporary local copies of the two IBIS
+inputs for the DDR strobe fixture. Count the matching power or ground rows
+in each component's pin table. For each representative pin below, set its
+individual resistance and inductance to the typical package values divided
+by the count, and its capacitance to the typical package value multiplied
+by that count. Include the three optional per-pin columns in the table
+header. Leave all signal values unchanged. Run standard accuracy with the
+typical corner and explicit zero board resistance and inductance.
+
+| Component | Power ball and count | Return ball and count |
+| --- | --- | --- |
+| AM335x | E5, 7 VDDS_DDR | A1, 38 VSS |
+| W631GG6MB | A1, 9 VDDQ | B1, 9 VSSQ |
+
+The vendor pin tables supply the counts but omit individual parasitics on
+these supply pins. The calculation assumes identical uncoupled branches
+with equipotential endpoints. It gives the DDR driver access to every
+shared VSS ball, ignores current crowding and mutual inductance, and has
+no on-die decoupling model. The pipeline does **not** automatically make
+this substitution. Neither row bounds the real hardware response. Use the
+comparison to identify where package data could change a decision.
