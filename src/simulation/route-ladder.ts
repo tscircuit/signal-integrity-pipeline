@@ -14,6 +14,8 @@ export interface RouteLadder {
   maximumDelaySeconds: number
   /** Cells whose own conductor skin share was reduced to keep the shared remainder passive. */
   cappedSkinCells: number
+  /** Number of causal loss poles stamped in the finished ladder. */
+  lossPoleCount: number
   wireNodes: Map<number, RouteLadderNode[]>
 }
 

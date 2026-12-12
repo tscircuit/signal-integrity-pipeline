@@ -1,0 +1,88 @@
+# What a routed capture can tell you
+
+Use the voltages to compare routing choices, estimate threshold crossing times,
+or inspect ringing and crosstalk under the declared stimulus. A successful run
+means the pipeline accepted ngspice output. It gives no bit error rate,
+standards compliance verdict, worst-case timing margin or hardware correlation.
+Both modes return `candidate-unqualified`.
+
+## Choose one setting
+
+Pass `accuracy` on the board input to `RoutedPipelineSolver`. Each setting runs
+one transient per declared simulation. Start with standard for iteration.
+Repeat close decisions with refined and keep all physical inputs identical.
+
+| Numerical choice | `standard` (default) | `refined` |
+|---|---:|---:|
+| Base panels per conductor edge, including oblique solves | 12 | 18 |
+| Target ladder cells per fastest edge before long-route adjustment | 10 | 20 |
+| Maximum time step | Smallest of bit time / 100, edge time / 20 and duration / 2 | Half the standard limit |
+| Skin and dielectric loss fit | 5 poles if eligible, otherwise 9 | 9 poles |
+| Relative, current (A), voltage (V) tolerances | 1e-4, 1e-9, 1e-6 | 1e-5, 1e-12, 1e-8 |
+
+The mesh adapts to geometry. Integer cell rounding can leave a short segment
+unchanged. Finer meshes use more memory and can hit panel limits. Tighter
+tolerances may slow convergence. Both use Gear integration of order at most two.
+Solver tolerances control numerical iteration and do not bound receiver error.
+
+## Read the evidence
+
+1. Save the input, ngspice version, plan manifest with model hashes and
+   generated deck. Check `compiled.evidence.warnings`, `materials`,
+   `mask_thickness_source`, `coupling`, `transitions` and `capped_skin_cells`.
+   Inspect `options`, `cells`, `maximum_cell_delay_s` and `loss_poles` to see
+   what actually ran. The fixed JLC label alone cannot identify a board stackup.
+2. Match probes by name and source port. Compare the same time window and
+   threshold, with the same stimulus phase, offsets and receiver load.
+   Use each capture's own `timestampsSeconds` and `voltageLevels`. Adaptive
+   samples do not line up by index. Interpolate between adjacent samples
+   for crossings and check for repeated crossings.
+3. Compare peak, trough, crossing time and quiet-line excursion against your
+   voltage and timing budgets. Inspect sample gaps before trusting a peak.
+   Endpoint coverage alone can miss a missing interval in a custom runner.
+   If refinement changes a decision, keep it unresolved and check against a
+   finer model, independent solver or measurement. Agreement can still reflect
+   a shared modeling error.
+
+## What refinement cannot fix
+
+| Assumption or shortcut | What can go wrong |
+|---|---|
+| Straight sections use quasi-TEM 2D fields. Parallel groups use a 0.5% normalized mutual capacitance or inductance screen. | Multiple excluded weak aggressors can add up. Changing the copper scope changes the physical problem. |
+| Nearby pour edges can stand in for displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
+| Vias, stubs and pads use lumped estimates. A missing spanning ground stitch can substitute a 10 mm return distance and 0.15 mm drill. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
+| Power references are ideal. IBIS uses the typical corner and lumped packages. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
+| Rectangular smooth copper, no etch taper or roughness. Default laminate loss tangent is 0.02. Mask defaults are 0.02 mm, relative permittivity 3.3 and loss tangent 0.025. | Confirm the stackup and supply measured materials when available. Stackup mask thickness overrides the thickness default. Explicit materials take precedence. |
+| Five-pole fit spans 20 MHz–2.5 GHz. Nine-pole fit spans 10 MHz–5 GHz. Neither validates the entire stimulus spectrum. | Check fast edges and long patterns against the fit bands. More poles cannot recover missing material data. |
+| The default IBIS switching coefficient interpolation tolerance is 0.001 in both modes. | Set `ibisSwitchingCoefficientTolerance: 0` separately to test sensitivity to breakpoint thinning. |
+
+## A mixed result on a small board
+
+Local ngspice 47, two parallel traces from `tests/fixtures/routed-visual.tsx`,
+400 Mbps, 4 ns, synthetic 3.3 V IBIS data, 1 mm scope. The native adapter
+replaced the fixture's drawing-only runner. The last column is a local
+sensitivity experiment using 24 panels, 4× ladder density and a quarter
+time step with refined tolerances and nine poles. It is not a public mode.
+
+| Observation | Standard | Refined | Finer comparison |
+|---|---:|---:|---:|
+| Ladder cells | 6 | 10 | 20 |
+| Maximum step | 16 ps | 8 ps | 4 ps |
+| Samples | 334 | 847 | 1185 |
+| DATA_0 maximum | 3.57677 V | 3.57184 V | 3.57111 V |
+| VICTIM_0 minimum | −163.08 mV | −164.79 mV | −165.12 mV |
+| VICTIM_0 maximum | 287.10 mV | 287.51 mV | 286.88 mV |
+
+The data peak moved closer to the finer result, while the positive victim
+peak moved farther away. Several settings changed together. This exercise
+measures sensitivity to numerical choices and supplies no physical ground truth.
+
+## Check the stimulus before interpreting a flat trace
+
+On the same layout with the locked SN74LVC1G04 model and pattern `01`,
+4 ns at 400 Mbps ended before a full output swing. Extending that case to
+40 ns triggered the converter's overlapping-edge rejection. At 50 Mbps for
+40 ns, the data peak was 3.58909 V in standard and 3.58936 V in refined.
+The runs took about 0.39 s and 0.67 s locally, including pipeline work after
+rendering. These are single-run timings. A valid capture can still be too
+short to answer the engineering question.

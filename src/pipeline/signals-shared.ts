@@ -6,6 +6,7 @@ import type {
   SourcePortId,
 } from "../board"
 import type { IbisSources } from "../buffers"
+import type { Resolution } from "./transient-channel-simulation-plan-shared"
 
 /** One channel simulation's validated records. */
 interface ChannelSelection {
@@ -17,6 +18,7 @@ interface ChannelSelection {
 
 /** A board and one validated simulation declaration with its model sources and radius. */
 interface ChannelSimulationOptions {
+  resolution?: Resolution
   boardCircuitJson: CircuitJson
   channelSimulation: SimulationPcbTransientChannelSimulation
   simulationPcbTransientChannelSimulationId: SimulationPcbTransientChannelSimulationId

@@ -15,13 +15,7 @@ import { driverStimulus } from "./driver-stimulus"
 import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
 import { probeEndpoints } from "./probe-endpoints"
 import { signalBits } from "./signal-bits"
-
-/** Solver error tolerances for the routed transient (relative, current in amps, voltage in volts). */
-const SPICE_OPTIONS: NonNullable<SimulationExperiment["spice_options"]> = {
-  reltol: 1e-5,
-  abstol: 1e-12,
-  vntol: 1e-8,
-}
+import { resolutions } from "./transient-channel-simulation-plan-shared"
 
 /** Circuit, inspected pins and timing used to lower a channel experiment. */
 export interface ChannelSimulationControlOptions {
@@ -33,6 +27,7 @@ export interface ChannelSimulationControlOptions {
   driven: Map<SourcePortId, SimulationPcbDriverReceiverChannel>
   aggressors: Aggressors
   durationSeconds: number
+  spiceOptions?: SimulationExperiment["spice_options"]
   stepSeconds: number
   captureDrivers?: boolean
 }
@@ -54,6 +49,7 @@ export function withChannelSimulationControls({
   aggressors,
   durationSeconds,
   stepSeconds,
+  spiceOptions = resolutions.standard.spiceOptions,
   captureDrivers,
 }: ChannelSimulationControlOptions): ChannelSimulationControls {
   const states: Control["states"][number][] = []
@@ -67,7 +63,7 @@ export function withChannelSimulationControls({
     name: channelSimulation.name ?? simulationPcbTransientChannelSimulationId,
     experiment_type: "spice_transient_analysis",
     spice_engine: "pcb_spice",
-    spice_options: { ...SPICE_OPTIONS },
+    spice_options: { ...spiceOptions },
     end_time_ms: durationSeconds * MILLISECONDS_PER_SECOND,
     start_time_ms: 0,
     time_per_step: stepSeconds * MILLISECONDS_PER_SECOND,

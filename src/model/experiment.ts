@@ -31,7 +31,6 @@ export interface Experiment {
     readonly fastestEdgeSeconds: number
     readonly refinement: number
     readonly panels?: number
-    readonly currentToleranceA?: number
     readonly cellsPerRise?: number
     readonly durationSeconds?: number
     readonly startTimeSeconds?: number
