@@ -42,7 +42,8 @@ export function calculateRegionField(mesh: RegionMeshInput): RegionField {
   )
   const fields: Float64Array[] = []
   const matrix = panels.map((targetPanel, i) => {
-    const row = Float64Array.from(panels, (_, j) => kernel(i, j))
+    const row = new Float64Array(panels.length)
+    for (let j = 0; j < panels.length; j++) row[j] = kernel(i, j)
     if (targetPanel.conductorIndex >= 0) return row
     if (hasLoss) fields[i] = row.slice()
     for (let j = 0; j < panels.length; j++)

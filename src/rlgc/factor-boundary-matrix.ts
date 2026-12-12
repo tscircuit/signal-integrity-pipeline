@@ -30,10 +30,20 @@ export function factorBoundaryMatrix(
     const row = matrix[k]
     matrix[k] = matrix[pivot]
     matrix[pivot] = row
+    const pivotRow = matrix[k]
     for (let i = k + 1; i < n; i++) {
-      const factor = matrix[i][k] / matrix[k][k]
-      matrix[i][k] = factor
-      for (let j = k + 1; j < n; j++) matrix[i][j] -= factor * matrix[k][j]
+      const target = matrix[i]
+      const factor = target[k] / pivotCoefficient
+      target[k] = factor
+      // Work on four independent columns per loop without reordering any dot product.
+      let j = k + 1
+      for (; j + 3 < n; j += 4) {
+        target[j] -= factor * pivotRow[j]
+        target[j + 1] -= factor * pivotRow[j + 1]
+        target[j + 2] -= factor * pivotRow[j + 2]
+        target[j + 3] -= factor * pivotRow[j + 3]
+      }
+      for (; j < n; j++) target[j] -= factor * pivotRow[j]
     }
   }
   return { matrix, swaps }

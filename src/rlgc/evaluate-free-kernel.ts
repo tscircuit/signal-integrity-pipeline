@@ -80,7 +80,10 @@ export function evaluateFreeKernel({
       isNormalField: false,
     })
   let result = 0
-  for (const [t, weight] of quadrature) {
+  const halfSourceLengthMm = sourcePanel.lengthMm / 2
+  for (let i = 0; i < quadrature.length; i++) {
+    const t = quadrature[i][0]
+    const weight = quadrature[i][1]
     const quadratureDxMm =
       targetPanel.centerXMm +
       (t * targetPanel.tangentX * targetPanel.lengthMm) / 2 -
@@ -91,7 +94,6 @@ export function evaluateFreeKernel({
       sourceZMm
     const u = quadratureDxMm * sourcePanel.tangentX + quadratureDzMm * tangentZ
     const v = -quadratureDxMm * tangentZ + quadratureDzMm * sourcePanel.tangentX
-    const halfSourceLengthMm = sourcePanel.lengthMm / 2
     if (!isNormalField) {
       const potential =
         -(
@@ -102,11 +104,14 @@ export function evaluateFreeKernel({
       result += (potential * weight) / 2
       continue
     }
-    const along =
-      log(
-        hypotenuse(u + halfSourceLengthMm, v) /
-          hypotenuse(u - halfSourceLengthMm, v),
-      ) / sourcePanel.lengthMm
+    // A horizontal source has no tangential contribution to the vertical field.
+    let along = 0
+    if (tangentZ !== 0)
+      along =
+        log(
+          hypotenuse(u + halfSourceLengthMm, v) /
+            hypotenuse(u - halfSourceLengthMm, v),
+        ) / sourcePanel.lengthMm
     let across = 0
     const separation = Math.abs(v)
     if (!(separation < COPLANAR_TOLERANCE)) {
