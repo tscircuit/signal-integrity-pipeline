@@ -26,8 +26,17 @@ export async function requestModel({
     throw new Error("Expected a public HTTPS hostname for the IBIS model")
   }
   // Pin the checked address for this connection, including after every redirect.
+  signal.throwIfAborted()
   const resolver = new Resolver(DNS_OPTIONS)
-  const [address] = await resolver.resolve4(url.hostname)
+  const cancel = resolver.cancel.bind(resolver)
+  signal.addEventListener("abort", cancel, { once: true })
+  let addresses: string[]
+  try {
+    addresses = await resolver.resolve4(url.hostname)
+  } finally {
+    signal.removeEventListener("abort", cancel)
+  }
+  const [address] = addresses
   if (!address || ipaddr.parse(address).range() !== "unicast") {
     throw new Error("Expected a public IBIS model address")
   }

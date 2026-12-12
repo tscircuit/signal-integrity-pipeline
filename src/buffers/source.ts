@@ -2,6 +2,7 @@ import { containsHtmlOpening } from "./contains-html-opening"
 import { fail } from "./diagnostics"
 import { failInvalidIbisSource } from "./fail-invalid-ibis-source"
 import { hashLoadedIbisSource } from "./hash-loaded-ibis-source"
+import { hostedIbisUrl } from "./hosted-ibis-url"
 import { relativeFile } from "./relative-file"
 import type {
   IbisSources,
@@ -26,7 +27,7 @@ export function loadModelSource({
   const asset = model.ibis_model_asset
   // A hosted declaration keys supplied bytes by URL. It never becomes a filesystem path.
   const path = asset.project_relative_path
-  if (path !== asset.url || !path.startsWith("https://")) relativeFile(path)
+  if (!hostedIbisUrl(asset)) relativeFile(path)
   if (!sources || !Object.hasOwn(sources, path))
     fail("ibis_asset_missing", `Supply IBIS bytes for ${path} in ibisSources`)
   const source = sources[path]

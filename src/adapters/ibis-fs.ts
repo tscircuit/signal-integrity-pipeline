@@ -1,7 +1,7 @@
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import type { CircuitJson } from "../board"
-import type { IbisSources } from "../buffers"
+import { hostedIbisUrl, type IbisSources } from "../buffers"
 import { contained } from "./contained"
 import { downloadIbis } from "./download-ibis"
 import { relativeFile } from "./relative-file"
@@ -24,8 +24,8 @@ export async function loadIbisSources({
   const hosted = new Set<string>()
   for (const record of circuitJson) {
     if (record.type !== "simulation_ibis_model") continue
-    const { project_relative_path: path, url } = record.ibis_model_asset
-    if (allowRemote && path === url && path.startsWith("https://")) {
+    const path = record.ibis_model_asset.project_relative_path
+    if (hostedIbisUrl(record.ibis_model_asset) && allowRemote === true) {
       hosted.add(path)
       continue
     }

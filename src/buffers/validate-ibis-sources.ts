@@ -58,7 +58,7 @@ export function validateIbisSources({
           "requires an expected 64-digit SHA-256 hash for each used IBIS asset"
         fail(
           "vendor_hash",
-          `${path}: modeling.ibisModelAssetSha256 ${requirement}`,
+          `${model.pipelineId}: modeling.ibisModelAssetSha256 ${requirement}`,
         )
       }
       expected = pinned

@@ -5,12 +5,14 @@ export const MAX_IBIS_BYTES = 16 * 1024 * 1024
 export async function readLimited(
   stream: AsyncIterable<Buffer>,
 ): Promise<Buffer> {
-  const chunks: Buffer[] = []
+  // Keep memory bounded even when the server sends many tiny chunks.
+  const bytes = Buffer.allocUnsafe(MAX_IBIS_BYTES)
   let size = 0
   for await (const chunk of stream) {
+    if (size + chunk.length > MAX_IBIS_BYTES)
+      throw new Error("IBIS model exceeds 16 MiB")
+    bytes.set(chunk, size)
     size += chunk.length
-    if (size > MAX_IBIS_BYTES) throw new Error("IBIS model exceeds 16 MiB")
-    chunks.push(chunk)
   }
-  return Buffer.concat(chunks)
+  return Buffer.from(bytes.subarray(0, size))
 }
