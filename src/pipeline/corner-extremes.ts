@@ -39,7 +39,12 @@ export function cornerExtremes(runs: readonly CornerRun[]): ProbeExtremes[] {
           (probe) => probe.name === name && probe.sourcePortId === sourcePortId,
         )
         if (!run || index === undefined || index < 0) return undefined
+        let window: SamplingWindow | undefined =
+          run.measurements[index].margin?.arrivalWindow
+        if (run.resolutionCheck)
+          window = run.resolutionCheck.probes[index]?.commonWindow
         return {
+          window,
           corner,
           duration: run.compiled.durationSeconds,
           status: run.resolutionCheck?.status,
@@ -62,11 +67,12 @@ export function cornerExtremes(runs: readonly CornerRun[]): ProbeExtremes[] {
         peak: peaks.sort((a, b) => b.volts - a.volts)[0],
         trough: troughs.sort((a, b) => a.volts - b.volts)[0],
       }
-      const windows = present.map((p) => p.measurement.margin?.arrivalWindow)
+      const windows = present.map((p) => p.window)
       if (
         present.every(
           (p) =>
             p.duration === present[0].duration &&
+            p.status === present[0].status &&
             (!p.status || p.status === "stable"),
         )
       )

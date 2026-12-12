@@ -66,7 +66,9 @@ ngspice tolerances, the nine-pole loss fit and finite reference-foil loss
 when the reference layers share a diffusion time. Refined runs also retain
 weak neighbors whose combined coupling reaches the screening threshold. Both run once. Set `accuracy: "checked"` for three
 runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
-change from halving the step and refining the mesh separately.
+change from halving the step and refining the mesh separately. Check
+`resolutionCheck.probes[i].decisionChanged` even for sub-10 mV deviations.
+Checked sweeps intersect timing openings over all nine simulations.
 Read `measurements` for voltage extrema, swing and optional scalar threshold
 entries. Inspect `margin.missedCenters` on driven single-ended receivers.
 When complete bits include both logic levels, `margin.samplingWindow` gives
@@ -253,7 +255,7 @@ flowchart TD
   s4 -->|"Netlist"| s5["5. Assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
-  s6 -->|"Capture, receiver margins, edge alignment and optional resolution check"| out[/"Inspection and sealed artifact ledger"/]
+  s6 -->|"Capture, receiver margins, edge alignment and optional decision sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
   out -->|"After all three sweep runs"| compare["Compare common probes"]
 ```
@@ -291,7 +293,7 @@ flowchart LR
   s3 -->|"Netlist"| s4
   s4 -->|"Deck"| s5
   s5 <-->|"await RunSolver"| engine["local native ngspice"]
-  s5 -->|"Capture, receiver margins, edge alignment and optional resolution check"| output["Inspection and sealed artifact ledger"]
+  s5 -->|"Capture, receiver margins, edge alignment and optional decision sensitivity check"| output["Inspection and sealed artifact ledger"]
 ```
 
 ```mermaid
