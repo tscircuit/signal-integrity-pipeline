@@ -226,8 +226,11 @@ dielectrics they cross. The concentric opening estimate removes annular
 pad area over a measured void. Eccentric openings, fringe fields and
 nonfunctional pads remain approximate or omitted. Four pi sections per
 open stub distribute its estimated L, C and plating DC resistance. The
-stub omits skin loss. The ngspice AC test checks the first notch within
-1% of an ideal line with the same total L and C. Independent midpoint
+stub uses the same concentric return radius for both fields and omits
+skin loss. The ngspice AC test checks its first notch against
+`c / (4 length sqrt(er))` within 1%. A 2 mm stub at er 4 gives 18.74 GHz
+ideally. This isolated geometry test lies above the 5 GHz trace-loss band
+and does not extend the qualified frequency range of the channel. Independent midpoint
 integration checks unequal post inductance. Neither test establishes
 the actual L or C of a fabricated via.
 

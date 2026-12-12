@@ -308,20 +308,18 @@ export function routeTransitions({
         let tap = b
         if (Math.abs(fromLayerHeight - stubStart) < LAYER_HEIGHT_TOLERANCE)
           tap = a
-        const inductance = barrelInductance({ height: stub, diameter })
-        const capacitance = barrelCapacitance({
-          height: stub,
-          diameter,
-          antipad: spanAntipad({ ...clearance, ...stubSpans[i] }),
-          er: spanPermittivity({ stackup: geometry.stackup, ...stubSpans[i] }),
-        })
         output.lines.push(
           ...openStub({
             tag: `${tag}s${i}`,
             tap,
             resistance: (resistance * stub) / h,
-            inductance,
-            capacitance,
+            height: stub,
+            diameter,
+            antipad: spanAntipad({ ...clearance, ...stubSpans[i] }),
+            er: spanPermittivity({
+              stackup: geometry.stackup,
+              ...stubSpans[i],
+            }),
           }),
         )
       }
