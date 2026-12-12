@@ -48,6 +48,9 @@ export function electricalSources({
     if (pos === neg)
       fail("supply_short", "Voltage source terminals resolve to the same node")
     const expression = voltageSourceExpression(source)
+    let feed: Modeling["supplyImpedance"]
+    if (modeling.dcRailSourceIds?.includes(source.simulation_voltage_source_id))
+      feed = modeling.supplyImpedance
     activeNodes.add(pos).add(neg)
     sources.push(
       ...supplyFeed({
@@ -55,7 +58,7 @@ export function electricalSources({
         pos,
         neg,
         expression,
-        feed: modeling.supplyImpedance,
+        feed,
       }),
     )
     const port = sourcePorts.find((e) => e.source_port_id === positive)
@@ -63,6 +66,7 @@ export function electricalSources({
       (e) => e.source_component_id === port?.source_component_id,
     )
     sourceBindings.push({
+      hasFeed: !!feed,
       name: component?.name ?? source.simulation_voltage_source_id,
       positive,
       negative,
@@ -97,6 +101,7 @@ export function electricalSources({
       }),
     )
     sourceBindings.push({
+      hasFeed: !!modeling.supplyImpedance,
       name: `modeling.supplies[${i}]`,
       positive,
       negative,

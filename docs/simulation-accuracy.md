@@ -118,9 +118,12 @@ set a 2 ps standard maximum step even for slow data.
 
 Omitting `supplyImpedance` keeps ideal sources. Die biases stay ideal only
 when there are no retained physical voltage sources.
-When supplied, each retained source drives a separate series R and L with
+When supplied, each inferred supply and each physical DC source directly
+across known IBIS references (positive nominal difference) drives series R and L with
 optional shunt C across its board terminals. All values must be finite and
-nonnegative with R or L positive. The same values apply to every source.
+nonnegative with R or L positive. The same values apply to each eligible rail.
+Square waves, intermediate regulator nodes and unidentified references stay
+ideal. Check which source indices have a `SUPPLY_i` probe before interpreting droop.
 Exclude package parasitics from these inputs. The solver removes paired
 converter VDIE biases on power and ground while retaining VPKG links and
 package elements. Read `compiled.evidence.supply_impedance` and the additional

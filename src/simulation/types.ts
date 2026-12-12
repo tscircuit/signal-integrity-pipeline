@@ -47,6 +47,7 @@ export interface ElectricalSources {
   activeNodes: Set<string>
   grounded: Set<string>
   sourceBindings: Array<{
+    hasFeed: boolean
     name: string
     positive: SourcePortId | SourceNetId
     negative: SourcePortId | SourceNetId

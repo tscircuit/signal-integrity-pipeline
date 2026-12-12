@@ -48,8 +48,8 @@ Read `measurements` for voltage extrema, swing and optional scalar threshold
 entries. Ringing can add entries. Check `compiled.evidence.warnings` before using the receiver voltages.
 Supply rails default to ideal. To model droop, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
-Each retained source gets the same feed and a `SUPPLY_0`, `SUPPLY_1`, …
-board-side probe. Set `input.ibisCorner` to `"minimum"`, `"typical"` (default)
+Each inferred rail and identified DC supply gets the same feed and a
+`SUPPLY_i` board-side probe. Square-wave sources keep their specified waveform. Set `input.ibisCorner` to `"minimum"`, `"typical"` (default)
 or `"maximum"` for one vendor model column across the board. Approximate via
 returns and uncertain physical inputs limit every mode. A completed capture alone cannot establish timing compliance.
 

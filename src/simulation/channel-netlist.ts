@@ -123,6 +123,9 @@ export class ChannelNetlistSolver extends BaseSolver {
     const probes = [...experiment.probes]
     if (modeling.supplyImpedance) {
       for (const [i, source] of sourceBindings.entries()) {
+        if (!source.hasFeed) continue
+        if (probes.some((p) => p.name === `SUPPLY_${i}`))
+          throw new Error(`Duplicate supply probe SUPPLY_${i}`)
         probes.push({
           name: `SUPPLY_${i}`,
           simulationVoltageProbeId: `supply_feed_${i}`,

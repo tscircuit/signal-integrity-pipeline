@@ -51,6 +51,17 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
     })
     await solver.solveAsync()
     const [{ compiled, capture }] = solver.getOutput().channelSimulations
+    const withFeed = new RoutedPipelineSolver({
+      input: {
+        ...solver.inputProblem,
+        supplyImpedance: { resistanceOhms: 1, inductanceH: 1e-9 },
+      },
+      context: solver.context,
+    })
+    withFeed.solveUntilStage("ChannelTransientAnalysisSolver")
+    const [trial] = withFeed.experimentsAfter("ChannelNetworkAssemblySolver")
+    assert.ok(!trial.deck!.deck.includes("RFEEDPHYSICAL"))
+    assert.ok(!trial.deck!.probes.some((p) => p.name.startsWith("SUPPLY_")))
     assert.ok(!compiled.deck.includes("VDIE"))
     assert.ok(
       (compiled.evidence.warnings as string[]).some((w) =>
