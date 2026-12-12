@@ -50,6 +50,7 @@ export function prepareSignalSettings({
   }
   const {
     circuit,
+    dcRailSourceIds,
     supplies,
     warnings: supplyWarnings,
   } = withChannelSimulationSupplies({
@@ -58,6 +59,7 @@ export function prepareSignalSettings({
     retained,
     reference,
   })
+  if (dcRailSourceIds.length) settings.dcRailSourceIds = dcRailSourceIds
   if (supplies.length) settings.supplies = supplies
   settings.passiveComponents = retainedPassiveComponents({
     circuit,

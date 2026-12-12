@@ -17,6 +17,7 @@ interface ReferenceBias {
 
 /** Circuit with its retained sources and any inferred supplies. */
 interface ChannelSimulationSupplies {
+  dcRailSourceIds: string[]
   warnings: string[]
   circuit: CircuitJson
   supplies: NonNullable<Modeling["supplies"]>
@@ -83,6 +84,7 @@ export function withChannelSimulationSupplies(
       voltageV: voltage,
     })
   }
+  const dcRailSourceIds: string[] = []
   const warnings: string[] = []
   for (const source of sources) {
     const [pos, neg] = voltageSourceTerminals(source)
@@ -91,6 +93,8 @@ export function withChannelSimulationSupplies(
     const low = netVoltages.get(netKey({ connectivity, id: neg }))
     if (!high || !low || source.voltage === undefined) continue
     const expected = high.voltage - low.voltage
+    if (expected > 0 && (source.is_dc_source || !source.wave_shape))
+      dcRailSourceIds.push(source.simulation_voltage_source_id)
     if (Math.abs(source.voltage - expected) > REFERENCE_VOLTAGE_TOLERANCE_V)
       warnings.push(
         `${source.simulation_voltage_source_id}: explicit ${source.voltage} V differs from IBIS reference ${expected} V. The source drives the package, switching coefficients retain corner bias.`,
@@ -100,6 +104,7 @@ export function withChannelSimulationSupplies(
     voltageSources.filter((source) => !sources.has(source)),
   )
   return {
+    dcRailSourceIds,
     warnings,
     circuit: circuit.filter((record) => !discardedSources.has(record)),
     supplies,

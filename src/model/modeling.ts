@@ -4,7 +4,9 @@ import type { SourcePort, SourceSimpleResistor } from "circuit-json"
 /** Electrical declarations derived from the selected circuit and IBIS buffers. */
 export interface Modeling {
   ibisCorner?: IbisCorner
-  /** Effective series feed and optional board-side shunt per retained voltage source, in SI units. */
+  /** Physical DC sources identified during planning across IBIS references. */
+  dcRailSourceIds?: readonly string[]
+  /** Effective series feed and optional board-side shunt per identified DC rail, in SI units. */
   supplyImpedance?: {
     readonly resistanceOhms: number
     readonly inductanceH: number
