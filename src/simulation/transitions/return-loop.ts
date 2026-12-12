@@ -13,7 +13,7 @@ interface ReturnLoop {
   stitches: { id: PcbVia["pcb_via_id"]; currentFraction: number }[]
 }
 
-/** Use the parallel-plane magnetic Green function for spanning barrels and free filaments for partial spans. */
+/** Replace the common parallel filament interval with the ideal plane-gap magnetic kernel. */
 export function returnLoop({
   signal,
   candidates,
@@ -29,11 +29,16 @@ export function returnLoop({
 }): ReturnLoop {
   const posts = [signal, ...candidates.slice(0, MAX_STITCHES)]
   const [start, end] = returnSpan
-  const height = Math.abs(end - start)
+  const low = Math.max(Math.min(...signalSpan), Math.min(start, end))
+  const high = Math.min(Math.max(...signalSpan), Math.max(start, end))
+  const height = high - low
   const planeSpreading =
-    (signalSpan[1] - signalSpan[0]) * (end - start) > 0 &&
-    Math.min(...signalSpan) <= Math.min(start, end) &&
-    Math.max(...signalSpan) >= Math.max(start, end)
+    height > 0 && (signalSpan[1] - signalSpan[0]) * (end - start) > 0
+  let inside = signalSpan
+  if (planeSpreading) {
+    if (start < end) inside = [low, high]
+    else inside = [high, low]
+  }
   const partial = posts.map((a, i) =>
     posts.map((b, j) => {
       let d = hypotenuse(a.x - b.x, a.y - b.y)
@@ -43,26 +48,24 @@ export function returnLoop({
       /** Evaluate the primitive in mm without cancellation for small offsets. */
       const integral = (z: number): number =>
         z * Math.asinh(z / d) - z ** 2 / (hypotenuse(z, d) + d)
-      if (planeSpreading) {
-        // For uniform current through the plane gap, B = mu I/(2 pi r).
-        // Integrating radial energy gives a log kernel. The arbitrary
-        // length reference cancels because every loop has zero net current.
-        const gap = height * Math.log(height / d)
-        if (i !== 0 || j !== 0) return gap
-        // The two exterior signal leads lie on opposite sides of ideal
-        // shielding planes. Keep their separate free-space self terms.
-        return (
-          gap + integral(signalSpan[0] - start) + integral(signalSpan[1] - end)
-        )
-      }
-      const [a0, a1] = i === 0 ? signalSpan : returnSpan
-      const [b0, b1] = j === 0 ? signalSpan : returnSpan
-      return (
+      const [a0, a1] = i === 0 ? inside : returnSpan
+      const [b0, b1] = j === 0 ? inside : returnSpan
+      const filament =
         (integral(a1 - b0) +
           integral(a0 - b1) -
           integral(a0 - b0) -
           integral(a1 - b1)) /
         2
+      if (!planeSpreading) return filament
+      // Replace only the common span. Preserve the finite-post terms for
+      // unmatched return lengths and their mutuals with the common span.
+      const gap = height * Math.log(height / d)
+      if (i !== 0 || j !== 0) return gap + (filament - integral(height))
+      // The exterior signal leads are screened from the gap and each other.
+      return (
+        gap +
+        integral(signalSpan[0] - inside[0]) +
+        integral(signalSpan[1] - inside[1])
       )
     }),
   )

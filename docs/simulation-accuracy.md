@@ -115,14 +115,18 @@ short to answer the engineering question.
 
 For a ground-to-ground reference change the solver checks layer span and
 same-net pour coverage at each stitch center. It solves up to eight nearest
-parallel posts with equal plane potentials. When the signal spans the
+parallel posts with equal plane potentials. When the signal overlaps the
 reference gap in the same direction, `planeSpreading: true` indicates
 an infinite parallel-plane estimate. The magnetic field of a vertical post
 falls as 1/r across the gap. Its energy gives a logarithmic kernel with
 outer radii for self terms and center spacing for mutual terms.
 The distance scale cancels in each closed loop. Exterior leads contribute
-separate free-space self inductances. Partial spans retain the unequal
-filament integral without plane spreading. The inverse loop matrix
+separate free-space self inductances. For partial overlap the solver
+subtracts the common interval's free-space filament contribution and
+adds the logarithmic estimate over that interval only. Unmatched return
+lengths keep their filament terms. This approximation makes the full-span
+limit continuous. It does not solve the lateral current injection at an
+internal trace. Disjoint or opposing spans use the filament integral. The inverse loop matrix
 gives minimum-energy current fractions under unit total return current.
 Read `returnStitches` for IDs and fractions. In this case `returnInductanceH`
 includes the entire signal span and `inductanceH` is zero. Add them once. Other transitions keep the spreading estimate.
