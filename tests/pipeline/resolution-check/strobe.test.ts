@@ -64,6 +64,20 @@ test("a clock-relative change above one percent of a bit invalidates stable volt
     resolutionCheck({ base: early, time: late, space: early }).status,
     "sensitive",
   )
+  const [small, large] = [0.2, 0.35].map((differentialThresholdV) => ({
+    ...base,
+    measurements: base.measurements.map((m) => ({
+      ...m,
+      strobe: {
+        ...m.strobe,
+        clockCheck: "differential-swing" as const,
+        differentialThresholdV,
+      },
+    })),
+  }))
+  const mismatch = resolutionCheck({ base: small, time: large, space: small })
+  assert.equal(mismatch.status, "sensitive")
+  assert.equal(mismatch.probes[0].commonStrobe, undefined)
   const check = resolutionCheck({ base, time, space })
   assert.equal(check.status, "sensitive")
   assert.equal(check.probes[0].timeMaxDeltaV, 0)

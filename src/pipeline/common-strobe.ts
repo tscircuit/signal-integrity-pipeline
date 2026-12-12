@@ -13,6 +13,7 @@ export function commonStrobe(
       !trial ||
       trial.clockProbe !== first.clockProbe ||
       trial.clockCheck !== first.clockCheck ||
+      trial.differentialThresholdV !== first.differentialThresholdV ||
       trial.periodSeconds !== first.periodSeconds ||
       trial.completeEdges !== first.completeEdges ||
       trial.ambiguousEdges ||

@@ -117,6 +117,7 @@ export function resolutionCheck({
           ) ||
           trial.clockProbe !== first.clockProbe ||
           trial.clockCheck !== first.clockCheck ||
+          trial.differentialThresholdV !== first.differentialThresholdV ||
           trial.periodSeconds !== first.periodSeconds
         )
           return true
