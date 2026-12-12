@@ -22,7 +22,43 @@ const receiver = {
   model: "LVC1G04_IN_33",
 }
 
+const inverter = {
+  file: "sn74lvc1g04.ibs",
+  component: "LVC1G04_DCK",
+  groundPin: "3",
+  powerPin: "5",
+  rail: "net.VCC",
+}
+const cmos = [
+  { ...transmitter, ...inverter, ball: transmitter.pin },
+  { ...receiver, ...inverter, ball: receiver.pin },
+]
+// Each lane represents a separate package. The IBIS corner supplies differ.
+const ddr = [
+  {
+    ...transmitter,
+    ball: "M3",
+    groundPin: "A1",
+    powerPin: "E5",
+    model: "Model_336",
+    file: "sprm552c.ibs",
+    component: "am335x_zcz",
+    rail: "net.VCC",
+  },
+  {
+    ...receiver,
+    ball: "E3",
+    groundPin: "B1",
+    powerPin: "A1",
+    model: "ODT_60",
+    file: "W631GG6MB-12.ibs",
+    component: "W631GG6MB-12",
+    rail: "net.RXPOWER",
+  },
+]
+
 interface TwoTraceBoardProps {
+  "ddr-coupon"?: boolean
   "bit-rate"?: string
   "duration-seconds"?: number
   "data-pattern"?: string
@@ -30,10 +66,19 @@ interface TwoTraceBoardProps {
 
 /** Two physical 8 mm traces with a switching driver and a quiet victim. */
 export function TwoTraceBoard({
+  "ddr-coupon": ddrCoupon = false,
   "bit-rate": bitRate = "50Mbps",
   "duration-seconds": durationSeconds = RECORDING_SECONDS,
   "data-pattern": dataPattern = "01",
 }: TwoTraceBoardProps = {}): React.JSX.Element {
+  let devices = cmos
+  let right = 7
+  let seed: number | undefined
+  if (ddrCoupon) {
+    devices = ddr
+    right = -2
+    seed = 37
+  }
   return (
     <board
       width={16}
@@ -47,7 +92,9 @@ export function TwoTraceBoard({
     >
       {[0, 1].map((index) => (
         <React.Fragment key={index}>
-          {[transmitter, receiver].map(({ prefix, x, pin, label, model }) => {
+          {devices.map((device) => {
+            const { prefix, x, pin, label, model } = device
+            const { ball, file, component, groundPin, powerPin, rail } = device
             const name = `${prefix}${index}`
             const y = index * TRACE_SPACING_MM
             const ground = -2.5 - index
@@ -64,7 +111,7 @@ export function TwoTraceBoard({
                     pin4: "Y",
                     pin5: "VCC",
                   }}
-                  connections={{ GND: "net.GND", VCC: "net.VCC" }}
+                  connections={{ GND: "net.GND", VCC: rail }}
                   footprint={
                     <footprint>
                       <smtpad
@@ -106,16 +153,16 @@ export function TwoTraceBoard({
                 />
                 <simulation.ibismodel
                   componentRef={`.${name}`}
-                  ibisModelUrl="./models/sn74lvc1g04.ibs"
-                  ibisComponentName="LVC1G04_DCK"
+                  ibisModelUrl={`./models/${file}`}
+                  ibisComponentName={component}
                   ibisPinNameToPortLabel={{
-                    [pin]: label,
-                    "3": "GND",
-                    "5": "VCC",
+                    [ball]: label,
+                    [groundPin]: "GND",
+                    [powerPin]: "VCC",
                   }}
-                  ibisPinNameToModelName={{ [pin]: model }}
+                  ibisPinNameToModelName={{ [ball]: model }}
                   ibisPinNameToReferencePortLabels={{
-                    [pin]: {
+                    [ball]: {
                       pullup: "VCC",
                       pulldown: "GND",
                       powerClamp: "VCC",
@@ -135,7 +182,22 @@ export function TwoTraceBoard({
         </React.Fragment>
       ))}
       <net name="GND" />
+      {ddrCoupon && (
+        <copperpour
+          name="RXP"
+          connectsTo="net.RXPOWER"
+          layer="top"
+          unbroken
+          outline={[
+            { x: 2, y: 2.3 },
+            { x: 7, y: 2.3 },
+            { x: 7, y: 5 },
+            { x: 2, y: 5 },
+          ]}
+        />
+      )}
       <net name="VCC" />
+      {ddrCoupon && <net name="RXPOWER" />}
       <copperpour
         name="POWER"
         connectsTo="net.VCC"
@@ -143,8 +205,8 @@ export function TwoTraceBoard({
         unbroken
         outline={[
           { x: -7, y: 2.3 },
-          { x: 7, y: 2.3 },
-          { x: 7, y: 5 },
+          { x: right, y: 2.3 },
+          { x: right, y: 5 },
           { x: -7, y: 5 },
         ]}
       />
@@ -170,6 +232,7 @@ export function TwoTraceBoard({
           driverRef=".TX0 > .Y"
           receiverRef=".RX0 > .A"
           pattern={dataPattern}
+          seed={seed}
         />
         <simulation.pcbdriverreceiverchannel
           name="VICTIM"
