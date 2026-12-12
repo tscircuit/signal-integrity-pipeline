@@ -1,0 +1,51 @@
+import { test } from "bun:test"
+import assert from "node:assert/strict"
+import { cju } from "@tscircuit/circuit-json-util"
+import { extractCopperGeometry } from "../../../src/board"
+import { routeTransitions } from "../../../src/simulation"
+import { copperExperiment } from "../../fixtures/copper-geometry-board"
+import { renderViaAntipadCoupon } from "../../fixtures/via-antipad-coupon"
+
+test("through-via field approaches independent quadratic element capacitance for equal and unequal openings", async () => {
+  // Nominal apertures in tools/reference/via.py. The TSX pours have polygonal cutouts.
+  for (const [bottomAntipadMm, topAntipadMm, reference] of [
+    [0.3, 0.3, 187.416],
+    [0.6, 0.6, 138.376],
+    [0.3, 0.6, 162.922],
+    [0.6, 0.3, 162.922],
+  ]) {
+    const circuit = await renderViaAntipadCoupon({
+      bottomAntipadMm,
+      topAntipadMm,
+    })
+    const { scope } = copperExperiment({ circuit })
+    const geometry = extractCopperGeometry({ circuit, copperScope: scope })
+    const groundPort = cju([...circuit]).source_net.getWhere({
+      name: "GND",
+    })!.source_net_id
+    let previous = Infinity
+    for (const refinement of [2, 4]) {
+      const { records, lines } = routeTransitions({
+        geometry,
+        circuit,
+        scope,
+        groundPort,
+        refinement,
+        endpoint: ({ wire }) => wire.layer,
+      })
+      const via = records.find((r) => r.kind === "via")!
+      assert.ok(via.viaFieldSubdivisions)
+      assert.deepEqual(via.padCapacitanceF, [0, 0])
+      const stamped = lines
+        .filter((line) => line.startsWith("CVT"))
+        .reduce((sum, line) => sum + Number(line.split(" ").at(-1)), 0)
+      assert.equal(stamped, via.capacitanceF)
+      const error = Math.abs((stamped * 1e15) / reference - 1)
+      assert.ok(
+        error < 0.02 && error < previous,
+        `${bottomAntipadMm}/${topAntipadMm} at ${refinement}: ${stamped * 1e15} fF`,
+      )
+      previous = error
+    }
+  }
+})
