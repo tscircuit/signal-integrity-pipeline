@@ -396,6 +396,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       ]),
     )
     const evidence = {
+      supply_impedance: this.input.modeling.supplyImpedance,
       endpoint_nodes: endpointNodes,
       probes,
       label: "JLC standard stackup (assumed)",

@@ -11,6 +11,7 @@ export function captureBoard(input: Board): Board {
     ibisSwitchingCoefficientTolerance: input.ibisSwitchingCoefficientTolerance,
     captureDrivers: input.captureDrivers,
     disabledAggressorPorts: snapshot(input.disabledAggressorPorts),
+    supplyImpedance: snapshot(input.supplyImpedance),
     materials: snapshot(input.materials),
     ibisSources: captureIbisSources(input.ibisSources),
   })

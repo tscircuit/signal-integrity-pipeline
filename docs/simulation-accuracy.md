@@ -58,7 +58,7 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 | Straight sections use quasi-TEM 2D fields. Parallel groups use a 0.5% normalized mutual capacitance or inductance screen. | Multiple excluded weak aggressors can add up. Changing the copper scope changes the physical problem. |
 | Nearby pour edges can stand in for displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
 | Vias, stubs and pads use lumped estimates. A missing spanning ground stitch can substitute a 10 mm return distance and 0.15 mm drill. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
-| Power references are ideal. IBIS uses the typical corner and lumped packages. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
+| Field references are ideal. Supply feeds default to ideal. IBIS uses the typical corner and lumped packages. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
 | Rectangular smooth copper, no etch taper or roughness. Default laminate loss tangent is 0.02. Mask defaults are 0.02 mm, relative permittivity 3.3 and loss tangent 0.025. | Confirm the stackup and supply measured materials when available. Stackup mask thickness overrides the thickness default. Explicit materials take precedence. |
 | Five-pole fit spans 20 MHz–2.5 GHz. Nine-pole fit spans 10 MHz–5 GHz. Neither validates the entire stimulus spectrum. | Check fast edges and long patterns against the fit bands. More poles cannot recover missing material data. |
 | The default IBIS switching coefficient interpolation tolerance is 0.001 in both modes. | Set `ibisSwitchingCoefficientTolerance: 0` separately to test sensitivity to breakpoint thinning. |
@@ -113,3 +113,23 @@ absolute accuracy on hardware.
 Retained square supply edges also constrain time and route resolution.
 The 10–90% interval is 80% of a linear PULSE ramp. A 50 ps fall can therefore
 set a 2 ps standard maximum step even for slow data.
+
+### Supply droop and package bounce
+
+Omit `supplyImpedance` to keep ideal sources and converter die biases.
+When supplied, each retained source drives a separate series R and L with
+optional shunt C across its board terminals. All values must be finite and
+nonnegative with R or L positive. The same values apply to every source.
+Exclude package parasitics from these inputs. The solver removes paired
+converter VDIE biases on power and ground while retaining VPKG links and
+package elements. Read `compiled.evidence.supply_impedance` and the additional
+`SUPPLY_i` probes. These record board voltage, not internal die voltage.
+
+On the 100 Mbps two-trace TSX fixture with SN74LVC1G04 and native ngspice 42,
+an illustrative 0.1 Ω, 1 nH feed gave a 3.080 V minimum on a nominal 3.3 V
+rail. Adding 10 nF raised that to 3.295 V and changed the DATA peak from
+3.780 to 3.683 V. Compare two finite feeds to isolate the capacitor effect,
+since enabling the feed also releases the die biases. These are synthetic
+sensitivity results. The model omits spatial plane impedance, capacitor
+ESR/ESL and regulator dynamics. IBIS switching coefficients retain nominal
+bias. Large rail excursions can exceed their useful range.

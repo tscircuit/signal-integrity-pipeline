@@ -8,6 +8,7 @@ import { isZeroOhmResistor } from "./netlist/is-zero-ohm-resistor"
 import { namespaceSpice } from "./netlist/namespace-spice"
 import { passiveSelectionComponents } from "./netlist/passive-selection-components"
 import { placedSubcircuitPins } from "./netlist/placed-subcircuit-pins"
+import { supplyFeed } from "./netlist/supply-feed"
 import { voltageSourceTerminals } from "./netlist/voltage-source-terminals"
 import type { SpiceTerminalPair } from "./netlist-shared"
 import type { CircuitNodes, ElectricalSources } from "./types"
@@ -48,33 +49,57 @@ export function electricalSources({
       fail("supply_short", "Voltage source terminals resolve to the same node")
     const expression = voltageSourceExpression(source)
     activeNodes.add(pos).add(neg)
-    sources.push(`VPHYSICAL${i} ${pos} ${neg} ${expression}`)
+    sources.push(
+      ...supplyFeed({
+        tag: `PHYSICAL${i}`,
+        pos,
+        neg,
+        expression,
+        feed: modeling.supplyImpedance,
+      }),
+    )
     const port = sourcePorts.find((e) => e.source_port_id === positive)
     const component = sourceComponents.find(
       (e) => e.source_component_id === port?.source_component_id,
     )
     sourceBindings.push({
       name: component?.name ?? source.simulation_voltage_source_id,
+      positive,
+      negative,
       positiveNode: pos,
       negativeNode: neg,
     })
     dcConnections.push([pos, neg])
   }
   for (const [i, source] of (modeling.supplies ?? []).entries()) {
-    const pos = nodes.node(
-      selectPort({ circuit, selector: source.positive }).source_port_id,
-    )
-    const neg = nodes.node(
-      selectPort({ circuit, selector: source.negative }).source_port_id,
-    )
+    const positive = selectPort({
+      circuit,
+      selector: source.positive,
+    }).source_port_id
+    const negative = selectPort({
+      circuit,
+      selector: source.negative,
+    }).source_port_id
+    const pos = nodes.node(positive)
+    const neg = nodes.node(negative)
     if (pos === neg)
       fail("supply_short", "Explicit supply terminals resolve to the same node")
     activeNodes.add(pos).add(neg)
     sources.push(
-      `VDECLARED${i} ${pos} ${neg} ${value({ input: source.voltageV, label: "declared supply" })}`,
+      ...supplyFeed({
+        tag: `DECLARED${i}`,
+        pos,
+        neg,
+        expression: String(
+          value({ input: source.voltageV, label: "declared supply" }),
+        ),
+        feed: modeling.supplyImpedance,
+      }),
     )
     sourceBindings.push({
       name: `modeling.supplies[${i}]`,
+      positive,
+      negative,
       positiveNode: pos,
       negativeNode: neg,
     })
@@ -218,7 +243,7 @@ export function electricalSources({
     grounded,
     sourceBindings,
     scope: {
-      voltageSources: sources.length,
+      voltageSources: sourceBindings.length,
       passiveComponents: passives.length,
       unselectedBoardComponents:
         "Excluded from this explicitly selected channel experiment",

@@ -48,6 +48,8 @@ export interface ElectricalSources {
   grounded: Set<string>
   sourceBindings: Array<{
     name: string
+    positive: SourcePortId | SourceNetId
+    negative: SourcePortId | SourceNetId
     positiveNode: string
     negativeNode: string
   }>
