@@ -50,6 +50,10 @@ console.table(extremes.map(({ name, peak, constantPattern }) => ({
 })))
 ```
 
+The [400 Mbps DDR3 coupon](docs/simulation-accuracy.md#high-rate-two-trace-ddr3-experiment)
+shows how a single fixed sampling clock can have a narrower opening than
+any individual corner. It also documents why the 800 Mbps sweep stopped.
+
 The sweep runs three simulations per experiment, or nine with `checked`.
 It keeps all three inspections in memory. Each run uses one board-wide
 column. These are observed extremes across the selected patterns.

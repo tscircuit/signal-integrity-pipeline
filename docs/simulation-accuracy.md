@@ -454,3 +454,29 @@ slower than the 24-panel quasi-TEM prediction. A finer static mesh cannot
 recover this dispersion. The odd high point lies above the loss fit band.
 These checks cover lossless uniform propagation only. They do not validate
 via scattering, conductor loss, package models or receiver voltage.
+
+### High-rate two-trace DDR3 experiment
+
+Run `SI_NATIVE_TESTS=1 bun test tests/pipeline/routed-pipeline/ddr-coupon.test.tsx`
+with ngspice and the locked models in `IBIS_MODEL_DIR`. This synthetic
+TSX board has two straight 8 mm paths at 0.35 mm pitch. Each lane uses
+a separate AM335x M3 Model_336 driving a W631GG6MB-12 E3 ODT_60 input.
+The two components have separate ideal supplies because their minimum
+and maximum model voltages differ. Ground is shared. The quiet path
+stays low. DATA uses the first 16 bits of a pseudo-random binary sequence
+(PRBS7) with seed 37. No shared-package switching, strobe or controller
+timing is represented. The 40 ns duration is shorter than a full sequence.
+
+At 400 Mbps on ohmx-box, all nine simulations passed the sensitivity
+screen in a single checked sweep taking about 86 seconds. Each die capture
+had 16 valid unshifted centers and 15 complete aligned bits. The minimum,
+typical and maximum die openings on their primary grids were 2.279, 2.382
+and 2.354 ns. Intersecting all nine yielded **1.913 ns** at the die
+(0.976 to 2.889 ns after launch) and **1.895 ns** at the board pin.
+A receiver using one clock cannot assume the best corner's opening.
+
+At 800 Mbps for 20 ns on the same fixture, typical and maximum completed
+but minimum failed the converter's overlapping-edge guard. Typical missed
+nine unshifted centers at the die while retaining a 1.131 ns aligned
+opening. This is a partial result, with no three-corner conclusion.
+The converter guard stays in place. Neither run qualifies DDR3 compliance.
