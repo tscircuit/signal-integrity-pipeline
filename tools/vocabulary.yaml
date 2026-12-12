@@ -18,6 +18,8 @@
 threshold: 85
 
 domain:
+  strobe: a clock edge received alongside data to mark when to sample it
+  clock: a periodic signal used as a time reference
   ambiguous: having multiple possible transmitted edges for one observed crossing
   coverage: the portion of a requested time or spatial interval represented in the data
   sensitive: changing beyond the numerical screening limit under refinement

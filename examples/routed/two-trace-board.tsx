@@ -59,18 +59,23 @@ const ddr = [
 
 interface TwoTraceBoardProps {
   "ddr-coupon"?: boolean
+  "forwarded-clock"?: boolean
   "bit-rate"?: string
   "duration-seconds"?: number
   "data-pattern"?: string
 }
 
-/** Two physical 8 mm traces with a switching driver and a quiet victim. */
+/** Two physical 8 mm traces with a switching driver and a quiet victim or forwarded clock. */
 export function TwoTraceBoard({
   "ddr-coupon": ddrCoupon = false,
+  "forwarded-clock": forwardedClock = false,
   "bit-rate": bitRate = "50Mbps",
   "duration-seconds": durationSeconds = RECORDING_SECONDS,
   "data-pattern": dataPattern = "01",
 }: TwoTraceBoardProps = {}): React.JSX.Element {
+  let second = { name: "VICTIM", pattern: "0", offset: "0UI" }
+  if (forwardedClock)
+    second = { name: "STROBE", pattern: "clock", offset: "0.5UI" }
   let devices = cmos
   let right = 7
   let seed: number | undefined
@@ -235,10 +240,9 @@ export function TwoTraceBoard({
           seed={seed}
         />
         <simulation.pcbdriverreceiverchannel
-          name="VICTIM"
+          {...second}
           driverRef=".TX1 > .Y"
           receiverRef=".RX1 > .A"
-          pattern="0"
         />
       </simulation.pcbtransientchannelsimulation>
     </board>
