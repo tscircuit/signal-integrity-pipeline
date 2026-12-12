@@ -2,6 +2,12 @@ import type { SourcePort, SourceSimpleResistor } from "circuit-json"
 
 /** Electrical declarations derived from the selected circuit and IBIS buffers. */
 export interface Modeling {
+  /** Effective series feed and optional board-side shunt per retained voltage source, in SI units. */
+  supplyImpedance?: {
+    readonly resistanceOhms: number
+    readonly inductanceH: number
+    readonly capacitanceF?: number
+  }
   channelReference?:
     | {
         sourcePortId: SourcePort["source_port_id"]

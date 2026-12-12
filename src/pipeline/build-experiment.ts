@@ -49,7 +49,7 @@ export function buildExperiment({
     requiredSourcePortIds,
     receiverPaths,
     traceContacts: snapshot(traceContacts),
-    modeling: snapshot(modeling),
+    modeling: snapshot({ ...modeling, supplyImpedance: input.supplyImpedance }),
     controls: snapshot(prepared.controls),
     panelsPerEdge: resolution.panels,
     timing: Object.freeze({

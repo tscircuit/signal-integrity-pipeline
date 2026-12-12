@@ -1,6 +1,7 @@
 import type { CircuitJson, SourcePort } from "circuit-json"
 import type { Dielectric } from "./dielectric"
 import type { Experiment } from "./experiment"
+import type { Modeling } from "./modeling"
 
 /** The circuit board, its IBIS assets and the transient runs declared on it. */
 export interface Board {
@@ -13,6 +14,7 @@ export interface Board {
   readonly nearbyGapMm?: number
   readonly captureDrivers?: boolean
   readonly disabledAggressorPorts?: readonly SourcePort["source_port_id"][]
+  readonly supplyImpedance?: Modeling["supplyImpedance"]
   readonly materials?: Dielectric
   readonly experiments?: readonly Experiment[]
 }

@@ -42,7 +42,10 @@ Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
 a denser field mesh and route ladder, half the maximum time step, tighter
 ngspice tolerances and the nine-pole loss fit. Each mode runs once.
 Check `compiled.evidence.warnings` before using the receiver voltages.
-Ideal power rails, typical IBIS models and approximate via returns limit both
+Supply rails default to ideal. To model droop, set `input.supplyImpedance`
+to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
+Each retained source gets the same feed and a `SUPPLY_0`, `SUPPLY_1`, …
+board-side probe. Typical IBIS models and approximate via returns limit both
 modes. A completed capture alone cannot establish timing compliance.
 
 See [simulation accuracy and known shortcuts](docs/simulation-accuracy.md)

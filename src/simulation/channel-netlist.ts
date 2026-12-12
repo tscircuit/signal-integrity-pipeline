@@ -34,6 +34,7 @@ import { generalDeclarations } from "./declarations"
 import { fail } from "./diagnostics"
 import { electricalSources } from "./netlist"
 import { modelRunDefinition } from "./netlist/model-run-definition"
+import { releaseRails } from "./netlist/release-rails"
 import { portComponentOutlines } from "./port-component-outlines"
 import type { CircuitNodes, Declarations } from "./types"
 
@@ -113,11 +114,30 @@ export class ChannelNetlistSolver extends BaseSolver {
       controls,
     })
     const [experiment] = experiments
+    const { lines, sourceBindings } = electricalSources({
+      circuit,
+      modeling,
+      nodes,
+    })
+    const probes = [...experiment.probes]
+    if (modeling.supplyImpedance) {
+      for (const [i, source] of sourceBindings.entries()) {
+        probes.push({
+          name: `SUPPLY_${i}`,
+          simulationVoltageProbeId: `supply_feed_${i}`,
+          column: probes.length + 1,
+          signalSourceId: source.positive,
+          referenceSourceId: source.negative,
+          signalNode: source.positiveNode,
+          referenceNode: source.negativeNode,
+        })
+      }
+    }
     const scope = rootScope("buffers").child(artifactPrefix)
     return {
-      experiment,
+      experiment: { ...experiment, probes },
       nodes,
-      electricalLines: electricalSources({ circuit, modeling, nodes }).lines,
+      electricalLines: lines,
       sources: validateIbisSources({
         models: experiment.models,
         ibisSources,
@@ -139,7 +159,16 @@ export class ChannelNetlistSolver extends BaseSolver {
       ibisSwitchingCoefficientTolerance:
         this.input.ibisSwitchingCoefficientTolerance,
     })
-    this.models.push(compiled)
+    if (this.input.modeling.supplyImpedance) {
+      this.models.push({
+        ...compiled,
+        source: releaseRails(compiled.source),
+        warnings: [
+          ...compiled.warnings,
+          "Package rails driven through board feed. IBIS switching coefficients retain nominal bias.",
+        ],
+      })
+    } else this.models.push(compiled)
     this.stats = { models: this.models.length }
     if (this.models.length !== experiment.models.length) return
     this.finalize(this.state)
