@@ -6,6 +6,7 @@ import { type SamplingWindow, samplingWindow } from "./sampling-window"
 
 /** Voltage headroom relative to the commanded level on an unshifted transmitter clock. */
 export interface ReceiverMargin {
+  ambiguousArrival?: true
   arrivalWindow?: ArrivalWindow
   samplingWindow?: SamplingWindow
   sampledBits: number
@@ -108,7 +109,9 @@ export function receiverMargin({
       high,
     }
     result.samplingWindow = samplingWindow(input)
-    result.arrivalWindow = arrivalWindow(input)
+    const arrival = arrivalWindow(input)
+    if (arrival === "ambiguous") result.ambiguousArrival = true
+    else result.arrivalWindow = arrival
   }
   return result
 }
