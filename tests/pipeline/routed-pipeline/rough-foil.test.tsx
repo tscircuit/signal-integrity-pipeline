@@ -13,12 +13,16 @@ test("roughness changes routed skin elements without changing the DC network", a
       input: {
         ...root.inputProblem,
         accuracy: "refined",
-        materials: { ...materials, copperRoughnessRmsUm },
+        materials: { copperRoughnessRmsUm },
       },
       context: root.context,
     })
     solver.solveUntilStage("ChannelTransientAnalysisSolver")
     const [{ deck }] = solver.experimentsAfter("ChannelNetworkAssemblySolver")
+    assert.deepEqual(deck!.evidence.materials, {
+      ...materials,
+      copperRoughnessRmsUm,
+    })
     decks.push(deck!.deck.split("\n"))
   }
   const [smooth, rough] = decks

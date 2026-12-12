@@ -46,11 +46,13 @@ change from halving the step and refining the mesh separately.
 Check `compiled.evidence.warnings` before using the receiver voltages.
 Supply rails default to ideal. To model droop, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
-Use `input.materials.copperRoughnessRmsUm` for known foil RMS height.
 Each retained source gets the same feed and a `SUPPLY_0`, `SUPPLY_1`, …
 board-side probe. Set `input.ibisCorner` to `"minimum"`, `"typical"` (default)
 or `"maximum"` for one vendor model column across the board. Approximate via
 returns and uncertain physical inputs limit every mode. A completed capture alone cannot establish timing compliance.
+
+Set only known material values, for example `materials: { copperRoughnessRmsUm: 2 }`
+for 2 µm RMS foil. Other properties retain stackup or default values.
 
 See [simulation accuracy and known shortcuts](docs/simulation-accuracy.md)
 for exact settings, evidence fields and an example where refinement helped

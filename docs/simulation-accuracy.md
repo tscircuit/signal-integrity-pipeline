@@ -141,8 +141,12 @@ Use `input.materials.copperRoughnessRmsUm` for an RMS height in micrometres.
 Omission or zero keeps smooth copper. Positive values use nine poles even
 in standard mode. The target is the
 [Hammerstad–Jensen conductor loss correction](https://qucs.github.io/tech/node75.html)
-with copper conductivity 58 MS/m. A nonnegative fit adds only skin weights
-before the existing DC crossover. The numerical check samples 201 frequencies
+using the stackup foil conductivity (58 MS/m on the test coupon).
+For mixed conductivities the roughness factor uses the highest value with
+a warning. Smooth wall recession still weights each layer separately.
+The smooth wall alone gets the DC crossover shift. Up to nine additional
+passive stages per strip apply the texture increment without shifting it.
+Material overrides merge field by field over stackup and defaults. The numerical check samples 201 frequencies
 from 10 MHz to 5 GHz at 0, 0.25, 0.5, 1, 2, 4 and 8 µm. Worst relative error
 in unshifted real surface impedance was 0.82% against that formula.
 This is a fit check. It gives no such bound on phase, shifted loss, total

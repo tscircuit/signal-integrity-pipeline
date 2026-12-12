@@ -14,10 +14,16 @@ const INTERVALS = 64
 const SWEEPS = 60
 
 /** Fit only added wall resistance with nonnegative Foster weights, preserving DC and dielectric terms. */
-export function roughCopper(rmsUm: number): LossPole[] {
+export function roughCopper({
+  rmsUm,
+  conductivitySm = CONDUCTIVITY,
+}: {
+  rmsUm: number
+  conductivitySm?: number
+}): LossPole[] {
   const poles = causalLossPoles()
   const squaredRatioPerHz =
-    (rmsUm * METRES_PER_MICRON) ** 2 * Math.PI * PERMEABILITY * CONDUCTIVITY
+    (rmsUm * METRES_PER_MICRON) ** 2 * Math.PI * PERMEABILITY * conductivitySm
   const samples = Array.from({ length: INTERVALS + 1 }, (_, i) => {
     const frequency = START_HZ * (STOP_HZ / START_HZ) ** (i / INTERVALS)
     const omega = 2 * Math.PI * frequency
@@ -45,5 +51,9 @@ export function roughCopper(rmsUm: number): LossPole[] {
       for (const sample of samples) sample.residual -= delta * sample.row[j]
     }
   }
-  return poles.map((pole, i) => ({ ...pole, skin: pole.skin * (1 + gains[i]) }))
+  return poles.map((pole, i) => ({
+    ...pole,
+    roughness: pole.skin * gains[i],
+    skin: pole.skin * (1 + gains[i]),
+  }))
 }

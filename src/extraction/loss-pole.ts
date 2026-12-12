@@ -2,5 +2,7 @@
 export interface LossPole {
   rate: number
   skin: number
+  /** Wall texture increment already included in skin, excluded from the smooth DC shift. */
+  roughness?: number
   dielectric: number
 }
