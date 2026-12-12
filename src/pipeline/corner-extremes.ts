@@ -1,7 +1,9 @@
 import type { Board, Experiment } from "../model"
+import { commonStrobe } from "./common-strobe"
 import { commonWindow } from "./common-window"
 import type { RoutedInspection } from "./routed-pipeline"
 import type { SamplingWindow } from "./sampling-window"
+import type { StrobeTiming } from "./strobe-timing"
 
 /** A complete inspection for one board-wide vendor column. */
 export interface CornerRun {
@@ -22,6 +24,7 @@ interface ProbeExtremes {
   peak: Extreme
   trough: Extreme
   commonWindow?: SamplingWindow
+  commonStrobe?: StrobeTiming
   center?: Extreme
   constantPattern?: Extreme
 }
@@ -41,10 +44,14 @@ export function cornerExtremes(runs: readonly CornerRun[]): ProbeExtremes[] {
         if (!run || index === undefined || index < 0) return undefined
         let window: SamplingWindow | undefined =
           run.measurements[index].margin?.arrivalWindow
-        if (run.resolutionCheck)
+        let strobe = run.measurements[index].strobe
+        if (run.resolutionCheck) {
           window = run.resolutionCheck.probes[index]?.commonWindow
+          strobe = run.resolutionCheck.probes[index]?.commonStrobe
+        }
         return {
           window,
+          strobe,
           corner,
           duration: run.compiled.durationSeconds,
           status: run.resolutionCheck?.status,
@@ -75,8 +82,10 @@ export function cornerExtremes(runs: readonly CornerRun[]): ProbeExtremes[] {
             p.status === present[0].status &&
             (!p.status || p.status === "stable"),
         )
-      )
+      ) {
         row.commonWindow = commonWindow(windows)
+        row.commonStrobe = commonStrobe(present.map((p) => p.strobe))
+      }
       for (const key of ["worstCenterV", "constantPatternMarginV"] as const) {
         const candidates = present.flatMap(({ corner, measurement }) => {
           const volts = measurement.margin?.[key]

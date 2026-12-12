@@ -83,7 +83,8 @@ opening and the shared opening in a resolution check also flags sensitivity.
 For a source-synchronous comparison, put one clock with `pattern="clock"`
 and `offset="0.5UI"` in the same simulation as its zero-offset data lanes.
 Read `measurements[i].strobe` for the shortest valid time before and after
-received clock edges. Group only lanes that share that clock. See
+received clock edges. Sweep results report conservative minima in
+`extremes[i].commonStrobe` when all runs support them. Group only lanes that share that clock. See
 [assumptions and missing-edge handling](docs/simulation-accuracy.md#forwarded-clock).
 
 Read `measurements` for voltage extrema, swing and optional scalar threshold

@@ -49,18 +49,18 @@ export function forwardedClock({
     const reference = measurements[index]
     const probe = experiment.deck?.probes[index]
     if (!probe || probe.signalSourceId !== ports[0]) return measurement
-    let midpoint = 0
+    let clockGuides: ProbeMeasurement["guides"]
     if (ports.length === 2) {
       if (probe.referenceSourceId !== ports[1]) return measurement
     } else {
       if (!reference?.guides || !reference.margin) return measurement
-      midpoint = (reference.guides.low + reference.guides.high) / 2
+      clockGuides = reference.guides
     }
     const strobe = strobeTiming({
       clockProbe,
       times: capture.timestampsSeconds,
       clock: capture.probes[index].voltageLevels,
-      midpoint,
+      clockGuides,
       data: capture.probes[i].voltageLevels,
       low: measurement.guides.low,
       high: measurement.guides.high,
