@@ -21,6 +21,8 @@ interface ResolutionCheck {
     name: string
     timeMaxDeltaV: number
     spaceMaxDeltaV: number
+    worstCenterV?: number
+    constantPatternMarginV?: number
     windowLossSeconds?: number
     decisionChanged: boolean
     commonWindow?: SamplingWindow
@@ -175,7 +177,16 @@ export function resolutionCheck({
           commonWindow: undefined,
           commonStrobe: undefined,
         }
-      return { ...comparison, commonWindow: shared, commonStrobe: strobe }
+      const checked: ResolutionCheck["probes"][number] = {
+        ...comparison,
+        commonWindow: shared,
+        commonStrobe: strobe,
+      }
+      for (const key of ["worstCenterV", "constantPatternMarginV"] as const) {
+        const values = margins.flatMap((m) => m?.[key] ?? [])
+        if (values.length === margins.length) checked[key] = Math.min(...values)
+      }
+      return checked
     },
   )
   const sensitive = probes.some(
