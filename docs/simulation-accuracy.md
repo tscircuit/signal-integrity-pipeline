@@ -688,3 +688,23 @@ before the additional sampled voltage screen.
 
 The receiver uses scalar 0.6 V and 0.9 V data guides. Neither the short
 pattern nor the convergence screen establishes a DDR3 timing budget.
+
+#### Full pattern at the received clock
+
+With the same fixture, change only the recording duration to 161.25 ns
+and use standard accuracy for a three-column sweep. This covers 129 bit
+periods, allowing for the initial clock level and the incomplete final
+interval. The 127 observed crossings span one full PRBS7 cycle. On
+ohmx-box all three runs completed in 239 s total, with no misses or
+ambiguous clock edges. Values are rounded to the nearest mV and ps.
+
+| IBIS column | Pin margin (mV) | Die margin (mV) | Die before / after (ps) |
+| --- | ---: | ---: | ---: |
+| Minimum | 274 | 281 | 571 / 619 |
+| Typical | 340 | 358 | 574 / 624 |
+| Maximum | 320 | 342 | 569 / 616 |
+
+The minimum column limits voltage while the maximum column limits the
+available time. A single “worst” corner would hide this distinction.
+This longer run has no numerical sensitivity check. One deterministic
+cycle does not cover random jitter or establish a bit error rate.
