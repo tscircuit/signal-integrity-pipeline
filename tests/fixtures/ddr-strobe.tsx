@@ -2,7 +2,11 @@ import { simulation } from "@tscircuit/core"
 import React from "react"
 
 /** One data lane alongside a differential strobe, sharing one package and supply per end. */
-export function DdrStrobe(): React.JSX.Element {
+export function DdrStrobe({
+  parallel = false,
+}: {
+  parallel?: boolean
+} = {}): React.JSX.Element {
   return (
     <board
       width={16}
@@ -17,6 +21,9 @@ export function DdrStrobe(): React.JSX.Element {
       {[
         {
           name: "TX",
+          power: "F5 G5 H5 J5 K5 L5",
+          ground:
+            "A18 F8 G11 G12 G8 G9 H10 H12 H6 H7 H8 H9 J10 J11 J6 J7 J8 J9 K10 K11 K7 K9 L10 L11 L12 L13 M10 M12 M6 M7 M8 M9 N10 N11 N7 V1 V18",
           x: -4,
           balls: ["M3", "P1", "P2", "A1", "E5"],
           models: ["Model_351", "Model_663", "Model_855"],
@@ -26,6 +33,8 @@ export function DdrStrobe(): React.JSX.Element {
         },
         {
           name: "RX",
+          power: "A8 C1 C9 D2 E9 F1 H2 H9",
+          ground: "B9 D1 D8 E2 E8 F9 G1 G9",
           x: 4,
           balls: ["E3", "F3", "G3", "B1", "A1"],
           models: ["ODT_60", "ODT_60", "ODT_60"],
@@ -33,86 +42,117 @@ export function DdrStrobe(): React.JSX.Element {
           component: "W631GG6MB-12",
           rail: "RXPOWER",
         },
-      ].map(({ name, x, balls, models, file, component, rail }) => {
-        const labels = ["DQ", "P", "N", "GND", "VCC"]
-        return (
-          <React.Fragment key={name}>
-            <chip
-              name={name}
-              pcbX={x}
-              pinLabels={{
-                pin1: "DQ",
-                pin2: "P",
-                pin3: "N",
-                pin4: "GND",
-                pin5: "VCC",
-              }}
-              connections={{ GND: "net.GND", VCC: `net.${rail}` }}
-              footprint={
-                <footprint>
-                  {[-0.7, 0, 0.45, -2.5, 2.5].map((y, i) => (
-                    <React.Fragment key={y}>
-                      <smtpad
-                        portHints={[`pin${i + 1}`]}
-                        pcbX={0}
-                        pcbY={y}
-                        width={0.3}
-                        height={0.3}
-                        shape="rect"
-                      />
-                    </React.Fragment>
-                  ))}
-                </footprint>
-              }
-            />
-            <via
-              name={`G_${name}`}
-              pcbX={x}
-              pcbY={-2.5}
-              fromLayer="top"
-              toLayer="bottom"
-              holeDiameter={0.15}
-              outerDiameter={0.3}
-              connectsTo={`.${name} > .GND`}
-            />
-            <simulation.ibismodel
-              componentRef={`.${name}`}
-              ibisModelUrl={`./models/${file}`}
-              ibisComponentName={component}
-              ibisPinNameToPortLabel={Object.fromEntries(
-                balls.map((ball, i) => [ball, labels[i]]),
-              )}
-              ibisPinNameToModelName={Object.fromEntries(
-                models.map((model, i) => [balls[i], model]),
-              )}
-              ibisPinNameToReferencePortLabels={Object.fromEntries(
-                models.map((_, i) => [
-                  balls[i],
-                  {
-                    pullup: "VCC",
-                    pulldown: "GND",
-                    powerClamp: "VCC",
-                    groundClamp: "GND",
-                  },
-                ]),
-              )}
-            />
-            <net name={rail} />
-            <copperpour
-              name={`P_${name}`}
-              connectsTo={`net.${rail}`}
-              layer="top"
-              unbroken
-              outline={[
-                { x: x - 1, y: 2 },
-                { x: x + 1, y: 2 },
-                { x: x + 1, y: 3 },
-                { x: x - 1, y: 3 },
-              ]}
-            />
-          </React.Fragment>
-        )
-      })}
+      ].map(
+        ({ name, x, balls, models, file, component, rail, power, ground }) => {
+          const labels = ["DQ", "P", "N", "GND", "VCC"]
+          const mapping = Object.fromEntries(
+            balls.map((ball, i) => [ball, labels[i]]),
+          )
+          const connections: Record<string, string> = {
+            GND: "net.GND",
+            VCC: `net.${rail}`,
+          }
+          const extra: string[] = []
+          if (parallel) {
+            for (const ball of [...power.split(" "), ...ground.split(" ")]) {
+              const label = "BALL" + ball
+              extra.push(label)
+              mapping[ball] = label
+              let net = "net.GND"
+              if (power.split(" ").includes(ball)) net = `net.${rail}`
+              connections[label] = net
+            }
+          }
+          return (
+            <React.Fragment key={name}>
+              <chip
+                name={name}
+                pcbX={x}
+                pinLabels={Object.fromEntries(
+                  [...labels, ...extra].map((label, i) => [
+                    `pin${i + 1}`,
+                    label,
+                  ]),
+                )}
+                connections={connections}
+                footprint={
+                  <footprint>
+                    {[-0.7, 0, 0.45, -2.5, 2.5].map((y, i) => (
+                      <React.Fragment key={y}>
+                        <smtpad
+                          portHints={[`pin${i + 1}`]}
+                          pcbX={0}
+                          pcbY={y}
+                          width={0.3}
+                          height={0.3}
+                          shape="rect"
+                        />
+                      </React.Fragment>
+                    ))}
+                    {extra.map((label, i) => (
+                      <React.Fragment key={label}>
+                        <smtpad
+                          portHints={[`pin${i + 6}`]}
+                          pcbX={
+                            Math.sign(x) * (0.5 + 0.45 * Math.floor(i / 10))
+                          }
+                          pcbY={-2.25 + 0.45 * (i % 10)}
+                          width={0.3}
+                          height={0.3}
+                          shape="rect"
+                        />
+                      </React.Fragment>
+                    ))}
+                  </footprint>
+                }
+              />
+              <via
+                name={`G_${name}`}
+                pcbX={x}
+                pcbY={-2.5}
+                fromLayer="top"
+                toLayer="bottom"
+                holeDiameter={0.15}
+                outerDiameter={0.3}
+                connectsTo={`.${name} > .GND`}
+              />
+              <simulation.ibismodel
+                componentRef={`.${name}`}
+                ibisModelUrl={`./models/${file}`}
+                ibisComponentName={component}
+                ibisPinNameToPortLabel={mapping}
+                ibisPinNameToModelName={Object.fromEntries(
+                  models.map((model, i) => [balls[i], model]),
+                )}
+                ibisPinNameToReferencePortLabels={Object.fromEntries(
+                  models.map((_, i) => [
+                    balls[i],
+                    {
+                      pullup: "VCC",
+                      pulldown: "GND",
+                      powerClamp: "VCC",
+                      groundClamp: "GND",
+                    },
+                  ]),
+                )}
+              />
+              <net name={rail} />
+              <copperpour
+                name={`P_${name}`}
+                connectsTo={`net.${rail}`}
+                layer="top"
+                unbroken
+                outline={[
+                  { x: x - 1, y: 2 },
+                  { x: x + 1, y: 2 },
+                  { x: x + 1, y: 3 },
+                  { x: x - 1, y: 3 },
+                ]}
+              />
+            </React.Fragment>
+          )
+        },
+      )}
       {["DQ", "P", "N"].map((label) => (
         <React.Fragment key={label}>
           <trace

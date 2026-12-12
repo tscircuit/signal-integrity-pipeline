@@ -4,6 +4,7 @@ import type {
   IbisRunConfig,
 } from "@tscircuit/ibis-to-spice"
 import type { ModelRunDefinition } from "../../buffers"
+import type { Modeling } from "../../model"
 import { fail } from "../diagnostics"
 import type { Declarations, PipelineIbisModel } from "../types"
 import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
@@ -15,10 +16,12 @@ import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
 export function modelRunDefinition({
   model,
   packageRails,
+  parallelRailPins,
   corner = "typical",
   plan,
 }: {
   packageRails?: boolean
+  parallelRailPins?: Modeling["parallelRailPins"]
   corner?: IbisModelDefinition["corner"]
   model: PipelineIbisModel
   plan: Pick<
@@ -26,7 +29,12 @@ export function modelRunDefinition({
     "durationSeconds" | "states" | "stimuli"
   >
 }): ModelRunDefinition {
-  const pinMap = model.ibis_pin_name_to_source_port_id
+  const pinMap = { ...model.ibis_pin_name_to_source_port_id }
+  if (packageRails && parallelRailPins) {
+    for (const port of Object.values(pinMap)) {
+      for (const ball of parallelRailPins[port] ?? []) pinMap[ball] = port
+    }
+  }
   const selected = new Set(Object.values(pinMap))
   const pinStates: IbisRunConfig["pinStates"] = Object.create(null)
   const stimuli: IbisRunConfig["stimuli"] = Object.create(null)

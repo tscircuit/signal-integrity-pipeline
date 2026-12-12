@@ -114,6 +114,10 @@ Supply rails default to ideal. To model droop, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
 To isolate the package, set `{ resistanceOhms: 0, inductanceH: 0 }`.
 This holds the board supply ideal while allowing the die voltage to move.
+For package-fed rails, map each physical power and ground pin to its own
+chip port. Additional pins with the same IBIS signal name and role on the
+same board net share the selected reference when it is unique. Unmapped
+balls contribute nothing. See [package assumptions](docs/simulation-accuracy.md#mapped-package-connections).
 Each inferred rail and identified DC supply gets the same feed and a
 `SUPPLY_i` board-side probe. Square-wave sources keep their specified waveform. Set `input.ibisCorner` to `"minimum"`, `"typical"` (default)
 or `"maximum"` for one vendor model column across the board. Ground returns use an
@@ -286,7 +290,7 @@ flowchart TD
   s1 --> manifest["Transient channel simulation plan manifest"]
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]
-  s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, compile IBIS models with ideal or package-fed die supplies"]
+  s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group mapped supply pins by net and compile IBIS package rails"]
   s4 -->|"Netlist"| s5["5. Group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}

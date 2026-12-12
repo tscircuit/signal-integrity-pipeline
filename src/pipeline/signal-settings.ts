@@ -1,6 +1,7 @@
 import { type CircuitJson, stackupFromCircuitJson } from "../board"
 import { validateIbisPackageBindings } from "./ibis-package-bindings"
 import type { NumericalSettings } from "./modeling"
+import { parallelRailPins } from "./parallel-rail-pins"
 import type { ScopedSignalPins } from "./scoped-signal-pins"
 import { retainedPassiveComponents } from "./signal-loads"
 import type { SignalPins } from "./signal-pins"
@@ -23,7 +24,7 @@ export function prepareSignalSettings({
 }: {
   pruned: PrunedIbisModels
   signalPins: Pick<SignalPins, "connectivity" | "rails" | "reference">
-  scopedPins: Pick<ScopedSignalPins, "copperScope" | "retained">
+  scopedPins: Pick<ScopedSignalPins, "copperScope" | "retained" | "pins">
   traceContacts: NumericalSettings["traceContacts"]
 }): SuppliedSignalSettings {
   const { connectivity, rails, reference } = signalPins
@@ -59,6 +60,8 @@ export function prepareSignalSettings({
     retained,
     reference,
   })
+  const parallel = parallelRailPins({ pins: scopedPins.pins, connectivity })
+  if (Object.keys(parallel).length) settings.parallelRailPins = parallel
   const ranges: [string, { lowV: number; highV: number }][] = []
   for (const { port, buffer } of pruned.pins.values()) {
     // Match the converter's PU_REF and PD_REF defaults without requiring

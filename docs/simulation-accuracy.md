@@ -791,3 +791,29 @@ typical case on ohmx-box gave 0.923–2.133 V at the transmitter and
 before / after. Both rails still triggered the screen. The converter now
 owns the package nodes and ground shunts. Treat this as a model change
 when comparing old and new deck hashes or waveforms.
+
+#### Mapped package connections
+
+With a physical supply or an explicit feed, the planner retains additional
+mapped power and ground balls sharing the selected reference's component,
+IBIS signal name, role and electrical net. It requires one unique matching
+reference. The converter joins their board terminals and die terminals
+and records the branches under `compiled.evidence.assembly` in each
+model's `metadata.packageRails.railPins[].physicalBranches`. No ball count
+is inferred from an unmapped vendor pin. The default ideal die path is unchanged.
+
+The 20 ns typical 800 Mbps TSX test with `<DdrStrobe parallel />` on
+ohmx-box mapped 7 DDR power and 38 ground balls on the transmitter,
+9 power and 9 return balls on the receiver. All extra pads use net
+connectivity only. They have no routed supply copper and the fixture allows
+the corresponding unconnected PCB port diagnostics. This gives every
+ground ball an ideal board connection. For a merged matrix bus, the
+converter retains the mutual terms once and uses uncoupled self terms for
+the other branches. A vendor bus may already represent several pins.
+Verify its interpretation before relying on the parallel result.
+
+The transmitter rail reached 1.218–1.645 V and the receiver 1.431–1.572 V.
+The measured die margin was 339 mV with 561 / 626 ps before / after.
+The transmitter still exceeded the voltage range, so these measurements
+remain diagnostic. This explicit pin mapping and native ground shunt
+model supersede the temporary scalar substitution above for this test.

@@ -169,6 +169,7 @@ export class ChannelNetlistSolver extends BaseSolver {
           ...args,
           corner: this.input.modeling.ibisCorner,
           packageRails,
+          parallelRailPins: this.input.modeling.parallelRailPins,
         }),
       ibisSwitchingCoefficientTolerance:
         this.input.ibisSwitchingCoefficientTolerance,
