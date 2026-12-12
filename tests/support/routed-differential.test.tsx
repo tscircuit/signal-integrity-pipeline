@@ -52,6 +52,23 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(
       /R.*120/m,
       "physical termination remains in the circuit",
     )
+    const explicit = new RoutedPipelineSolver({
+      input: {
+        circuitJson: circuit,
+        ibisSources: sources,
+        ibisCorner: "typical",
+      },
+      context: port,
+    })
+    explicit.solveUntilStage("ChannelTransientAnalysisSolver")
+    const deck = explicit.experimentsAfter("ChannelNetworkAssemblySolver")[0]
+      .deck!
+    const pair = deck.probes[0]
+    const die = deck.probes.find((p) => p.name === `${pair.name}_DIE`)
+    assert.ok(die)
+    assert.equal(die.referenceSourceId, pair.referenceSourceId)
+    assert.notEqual(die.referenceNode, "0")
+    assert.notEqual(die.signalNode, die.referenceNode)
     const routes = result.evidence.routes as RouteEvidence[]
     assert.equal(new Set(routes.map((route) => route.sourceTraceId)).size, 2)
     assert.ok(

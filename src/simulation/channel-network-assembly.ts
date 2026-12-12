@@ -300,7 +300,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
     if (
       this.input.modeling.supplyImpedance ||
       db.simulation_voltage_source.list().length ||
-      corner !== "typical"
+      this.input.modeling.ibisCorner !== undefined
     )
       probes.push(
         ...dieProbes({ netlist: channelNetlist, offset: probes.length }),

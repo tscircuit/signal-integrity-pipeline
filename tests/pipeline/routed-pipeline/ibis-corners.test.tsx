@@ -68,7 +68,10 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
     assert.equal(extremes[0].trough.corner, "minimum")
     assert.equal(extremes[1].constantPattern?.corner, "maximum")
     assert.ok(extremes[1].constantPattern!.volts < -0.6)
-    assert.equal(extremes.length, 3)
+    const die = extremes.find((probe) => probe.name === "DATA_0_DIE")
+    assert.equal(die?.peak.corner, "maximum")
+    assert.ok(die!.peak.volts > peaks[2])
+    assert.ok(extremes.some((probe) => probe.name.startsWith("DIE_RAIL_")))
     assert.ok(peaks[2] > 4.9 && peaks[2] < 5.2)
     assert.ok(peaks[0] < peaks[1] && peaks[1] < peaks[2])
   },

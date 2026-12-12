@@ -12,6 +12,8 @@ export function dieProbes({
   offset: number
 }): Probe[] {
   const result: Probe[] = []
+  const pads = new Map<Probe["signalSourceId"], string>()
+  const pairs = new Map<number, Probe["signalSourceId"]>()
   for (const [i, model] of netlist.models.entries()) {
     /** Resolve exposed terminals on the board and internal nodes in the instance. */
     const node = (terminal: string): string => {
@@ -28,9 +30,12 @@ export function dieProbes({
       const pin = model.metadata.pins.find((p) => p.port === port)
       if (!pin || !pad || !up || !down)
         fail("ibis_contract", "Unrecognized converter buffer terminals")
+      pads.set(port, node(pad))
       const board = netlist.probes.find((p) => p.signalSourceId === port)
       const referenceNode = node(down)
-      if (board)
+      if (board) {
+        if (board.referenceSourceId && board.referenceNode !== "0")
+          pairs.set(result.length, board.referenceSourceId)
         result.push({
           ...board,
           name: `${board.name}_DIE`,
@@ -40,6 +45,7 @@ export function dieProbes({
           referenceNode,
           referenceSourceId: pin.references.pulldown,
         })
+      }
       if (up === down) continue
       result.push({
         name: `DIE_RAIL_${i}_${index}`,
@@ -53,5 +59,12 @@ export function dieProbes({
       })
     }
   }
-  return result
+  // The opposite receiver can appear later in this or a separate wrapper.
+  return result.map((probe, i) => {
+    const referenceSourceId = pairs.get(i)
+    if (!referenceSourceId) return probe
+    const referenceNode = pads.get(referenceSourceId)
+    if (!referenceNode) return probe
+    return { ...probe, referenceSourceId, referenceNode }
+  })
 }
