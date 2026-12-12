@@ -125,6 +125,7 @@ domain:
   h: inductance measured in henries
   halo: a dark outline behind a mark so it reads over copper
   header: a heading for a drawing or a directive at the start of a line
+  hosted: a model served from a public HTTPS address
   hold: the interval over which a switching coefficient stays fixed
   impedance: a wire's opposition to changing current, in ohms
   henry: SI unit of inductance
@@ -203,6 +204,7 @@ domain:
   recede: move a conducting wall away from the field region
   recession: displacement of conducting walls away from the field for Wheeler loss
   reciprocity: the check that a matrix is symmetric (the effect of A on B equals B on A)
+  redirect: an HTTP response pointing to another download location
   reference: a copper surface or edge that supplies a return path
   refinement: a finer spatial subdivision of a solve, used to check that the answer stops changing
   region: the part of a cross-section electrically separated by reference planes

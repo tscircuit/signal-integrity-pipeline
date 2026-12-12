@@ -53,6 +53,7 @@
     "circuit-json-to-connectivity-map": "0.0.35",
     "format-si-unit": "0.0.12",
     "graphics-debug": "0.0.101",
+    "ipaddr.js": "2.5.0",
     "zod": "3.25.76"
   },
   "devDependencies": {
