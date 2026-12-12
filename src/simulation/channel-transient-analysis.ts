@@ -79,6 +79,15 @@ export class ChannelTransientAnalysisSolver extends BaseSolver {
       const raw = run.outputs["waveform.raw"]
       const rows = spiceProbeRows({ text: raw, probes: compiled.probes })
       validateCoverage({ compiled, rows })
+      for (const [i, probe] of compiled.probes.entries()) {
+        if (!probe.dieRail) continue
+        const reversed = rows.find((row) => row[i + 1] < 0)
+        if (reversed)
+          fail(
+            "supply_reference",
+            `${probe.name}: die supply reversed to ${reversed[i + 1]} V at ${reversed[0]} s. Fixed-bias IBIS switching is invalid for this rail excursion.`,
+          )
+      }
       const capture = completedCapture({ compiled, rows })
       const artifact = scope.json("capture.json", {
         ...capture,

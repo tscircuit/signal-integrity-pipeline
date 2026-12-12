@@ -27,6 +27,7 @@ import { branchSaves } from "./branch-saves"
 import { createRouteEndpoint } from "./create-route-endpoint"
 import { finite } from "./finite"
 import { lowestStimulusFrequencyHz } from "./lowest-stimulus-frequency-hz"
+import { dieProbes } from "./netlist/die-probes"
 import { namespaceSpice } from "./netlist/namespace-spice"
 import { spiceWords } from "./netlist/spice-words"
 import { offsetPoint } from "./offset-point"
@@ -290,7 +291,16 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         })
       }
     }
-    // Only save receiver nodes and behavioural-source branch dependencies; the engine exposes the resulting vectors.
+    const corner = this.input.modeling.ibisCorner ?? "typical"
+    if (
+      this.input.modeling.supplyImpedance ||
+      db.simulation_voltage_source.list().length ||
+      corner !== "typical"
+    )
+      probes.push(
+        ...dieProbes({ netlist: channelNetlist, offset: probes.length }),
+      )
+    // Save probe nodes and behavioural-source branch dependencies.
     const probeNodes = probes.flatMap((probe) => [
       probe.signalNode,
       probe.referenceNode,
@@ -407,7 +417,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       ]),
     )
     const evidence = {
-      ibis_corner: this.input.modeling.ibisCorner ?? "typical",
+      ibis_corner: corner,
       supply_impedance: this.input.modeling.supplyImpedance,
       endpoint_nodes: endpointNodes,
       probes,

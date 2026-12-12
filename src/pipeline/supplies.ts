@@ -2,6 +2,7 @@ import { cju } from "@tscircuit/circuit-json-util"
 import type { CircuitJson, SourcePortId } from "../board"
 import { referenceVoltages } from "../buffers"
 import type { Modeling } from "../model"
+import { voltageSourceTerminals } from "../simulation"
 import { netKey } from "./net-key"
 import { retainedVoltageSources } from "./retained-voltage-sources"
 import type { ChannelSimulationSupplyOptions } from "./supplies-shared"
@@ -16,6 +17,7 @@ interface ReferenceBias {
 
 /** Circuit with its retained sources and any inferred supplies. */
 interface ChannelSimulationSupplies {
+  warnings: string[]
   circuit: CircuitJson
   supplies: NonNullable<Modeling["supplies"]>
 }
@@ -81,10 +83,24 @@ export function withChannelSimulationSupplies(
       voltageV: voltage,
     })
   }
+  const warnings: string[] = []
+  for (const source of sources) {
+    const [pos, neg] = voltageSourceTerminals(source)
+    if (!pos || !neg) continue
+    const high = netVoltages.get(netKey({ connectivity, id: pos }))
+    const low = netVoltages.get(netKey({ connectivity, id: neg }))
+    if (!high || !low || source.voltage === undefined) continue
+    const expected = high.voltage - low.voltage
+    if (Math.abs(source.voltage - expected) > REFERENCE_VOLTAGE_TOLERANCE_V)
+      warnings.push(
+        `${source.simulation_voltage_source_id}: explicit ${source.voltage} V differs from IBIS reference ${expected} V. The source drives the package, switching coefficients retain corner bias.`,
+      )
+  }
   const discardedSources = new Set<CircuitJson[number]>(
     voltageSources.filter((source) => !sources.has(source)),
   )
   return {
+    warnings,
     circuit: circuit.filter((record) => !discardedSources.has(record)),
     supplies,
   }

@@ -48,7 +48,11 @@ export function prepareSignalSettings({
     copperScope,
     channelReference: { sourcePortId: reference },
   }
-  const { circuit, supplies } = withChannelSimulationSupplies({
+  const {
+    circuit,
+    supplies,
+    warnings: supplyWarnings,
+  } = withChannelSimulationSupplies({
     ...pruned,
     connectivity,
     retained,
@@ -62,5 +66,5 @@ export function prepareSignalSettings({
     retained,
     rails,
   })
-  return { circuit, settings, warnings }
+  return { circuit, settings, warnings: [...warnings, ...supplyWarnings] }
 }

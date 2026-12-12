@@ -85,8 +85,13 @@ Branched routes remain unsupported. Inline IBIS coupled package matrices are
 validated before the deck is built and lowered to a passive lumped package. Unlisted
 pins follow the IBIS [Pin]/[Package] hierarchy and merged rail bus rules;
 missing or invalid matrix definitions still fail.
-Die POWER/GND references default to ideal bias. With a supply feed the
-vendor package R/L/C remains between every mapped pin and its die node.
+With only inferred ideal supplies, die POWER/GND references default to
+ideal bias. Retaining a physical source or specifying a feed releases
+converter rail clamps and keeps package R/L/C in the path. Those runs and
+non-typical corners include `_DIE` probes relative to internal pulldown and
+`DIE_RAIL_` supply probes. Unsuffixed receivers are board-pin measurements.
+The solver rejects reversed die supplies. Positive rails alone do not
+establish that the fixed-bias model is valid.
 
 The TSX examples use the pinned `@tscircuit/core` preview. Place transient
 simulations and eye diagrams directly under the board, including when it
@@ -282,7 +287,7 @@ PRBS7 uses 127 unit intervals. Quiet channels use one unit interval from time
 zero. A default clock-only or short-literal capture shows the time trace. Set
 `duration` for a longer recording or to run PRBS15 or PRBS31. Explicit durations
 are used as supplied.
-IBIS values always use the typical corner.
+IBIS defaults to the typical corner.
 
 ### 2D RLGC calculation
 

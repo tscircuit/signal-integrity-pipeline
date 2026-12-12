@@ -42,6 +42,7 @@ import type { CircuitNodes, Declarations } from "./types"
 interface ChannelNetlistState {
   experiment: Declarations["experiments"][number]
   nodes: CircuitNodes
+  physicalSupply: boolean
   electricalLines: string[]
   sources: Produced<ValidatedIbisSources>
   scope: ArtifactScope
@@ -137,6 +138,9 @@ export class ChannelNetlistSolver extends BaseSolver {
     return {
       experiment: { ...experiment, probes },
       nodes,
+      physicalSupply: circuit.some(
+        (record) => record.type === "simulation_voltage_source",
+      ),
       electricalLines: lines,
       sources: validateIbisSources({
         models: experiment.models,
@@ -160,13 +164,13 @@ export class ChannelNetlistSolver extends BaseSolver {
       ibisSwitchingCoefficientTolerance:
         this.input.ibisSwitchingCoefficientTolerance,
     })
-    if (this.input.modeling.supplyImpedance) {
+    if (this.input.modeling.supplyImpedance || this.state.physicalSupply) {
       this.models.push({
         ...compiled,
         source: releaseRails(compiled.source),
         warnings: [
           ...compiled.warnings,
-          "Package rails driven through board feed. IBIS switching coefficients retain nominal bias.",
+          "Package rails follow board sources. IBIS switching coefficients retain the selected corner bias. Large rail excursions invalidate this approximation.",
         ],
       })
     } else this.models.push(compiled)
