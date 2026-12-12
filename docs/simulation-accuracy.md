@@ -384,3 +384,35 @@ estimate. No spatial plane or return-current spreading solve is performed.
 Standard mode and unequal reference diffusion times retain the infinite
 thickness model with a warning. Comparing standard and refined can therefore
 change the physical model. Checked keeps the same foil model in all trials.
+
+### Independent full-wave pair reference
+
+The optional [Maxwell calculation](../tools/reference/microstrip.py) solves
+the vector curl-curl eigenproblem at fixed longitudinal propagation constant
+using transverse Nédélec edges and a longitudinal nodal field. It does not
+read the pipeline's capacitance, inductance, material fits or waveforms.
+The pair has 1 mm wide, 35 µm thick perfect conductors, 0.5 mm edge gap,
+a 1 mm substrate with relative permittivity 4, air above and ground below.
+A magnetic or electric symmetry wall selects even or odd excitation.
+The homogeneous control recovered 6.671282 ps/mm at both propagation constants.
+
+On ohmx-box, use a separate Python environment with numpy 2.5.5, scipy 1.18.1
+and scikit-fem 12.0.2. Run
+`OPENBLAS_NUM_THREADS=1 python tools/reference/microstrip.py`. Normal tests
+use recorded values and require no Python. Phase delays are in ps/mm.
+
+| Mode | Propagation constant (rad/mm) | GHz | Maxwell | Pipeline 12 panels | Pipeline 24 panels |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Even | 0.035 | 0.9504 | 5.86134 | 5.85057 | 5.85407 |
+| Odd | 0.035 | 1.0499 | 5.30559 | 5.30354 | 5.30370 |
+| Even | 0.175 | 4.7091 | 5.91454 | 5.85057 | 5.85407 |
+| Odd | 0.175 | 5.2391 | 5.31622 | 5.30354 | 5.30370 |
+
+At 16 subdivisions moving the outer electric walls from 20 to 40 mm
+changed delay by up to 0.10%. Increasing subdivisions from 16 to 24
+at 40 mm changed it by under 0.04%. The regression budgets of 0.3% and
+1.2% cover this fixture only. The even mode near 4.71 GHz is about 1%
+slower than the 24-panel quasi-TEM prediction. A finer static mesh cannot
+recover this dispersion. The odd high point lies above the loss fit band.
+These checks cover lossless uniform propagation only. They do not validate
+via scattering, conductor loss, package models or receiver voltage.
