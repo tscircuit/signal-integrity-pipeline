@@ -7,6 +7,9 @@ export interface Modeling {
   railRanges?: Readonly<
     Record<SourcePort["source_port_id"], { lowV: number; highV: number }>
   >
+  parallelRailPins?: Readonly<
+    Record<SourcePort["source_port_id"], readonly string[]>
+  >
   ibisCorner?: IbisCorner
   /** Physical DC sources identified during planning across IBIS references. */
   dcRailSourceIds?: readonly string[]
