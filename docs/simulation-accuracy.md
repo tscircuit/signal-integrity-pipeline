@@ -202,8 +202,14 @@ The screen reports `sensitive` if either exceeds 10 mV anywhere or
 `decisionChanged` is true for any probe. The latter compares sampled and
 missed center counts, whether a quiet signal left its guaranteed band,
 and whether an observed opening survives all three trials. A missing
-arrival result in one trial or unequal complete bit counts also invalidate
-an otherwise present opening. A shared zero width means no usable window.
+arrival result in one trial invalidates an otherwise present opening.
+For aligned signals, `windowLossSeconds` subtracts the shared width
+from the widest individual width across the three numerical trials.
+Loss greater than 1% of one bit period flags sensitivity even if some
+opening remains. This heuristic corresponds to a standard bit-limited
+time step. It is independent of the receiver timing specification.
+In a synthetic slow crossing a 4 mV perturbation lost 40 ps of a 1 ns bit.
+A shared zero width means no usable window across all observed complete bits.
 If all three trials lack an opening, agreement alone cannot show a pass.
 A 4 mV change from 0.798 to 0.802 V at a 0.8 V limit is sensitive.
 The sweep uses each checked probe's `commonWindow` across all three
@@ -396,8 +402,12 @@ Unshifted centers and `samplingWindow` are preserved.
 
 The sweep intersects all `intervals` before selecting the widest
 `commonWindow`. A zero width indicates disjoint openings. No field means
-at least one arrival window was unavailable, capture durations or complete
-bit counts differed, or a checked trial was sensitive or undersampled.
+at least one arrival window was unavailable, capture durations differed,
+or a checked trial was sensitive or undersampled. When delays leave unequal
+numbers of complete bits, `completeBits` reports the smallest count.
+The intersection retains constraints from all additional complete tail
+bits in longer observations. This can narrow or close the window compared
+with truncating all runs at the common prefix.
 Standard and refined sweeps have no resolution screen. Verify that the
 declared pattern, capture length and clock are appropriate before relying
 on the result. Neither check models setup, hold, jitter or clock recovery.

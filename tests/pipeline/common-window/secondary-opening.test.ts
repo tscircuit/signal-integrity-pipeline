@@ -34,5 +34,7 @@ test("disjoint widest openings can share a smaller fixed sample delay", () => {
   })
   assert.equal(commonWindow([a, { ...b, intervals: [late] }])?.widthSeconds, 0)
   assert.equal(commonWindow([a, undefined]), undefined)
-  assert.equal(commonWindow([a, { ...b, completeBits: 5 }]), undefined)
+  const shorter = commonWindow([a, { ...b, completeBits: 5 }])
+  assert.equal(shorter?.completeBits, 5)
+  assert.equal(shorter?.widthSeconds, 1)
 })

@@ -18,6 +18,11 @@
 threshold: 85
 
 domain:
+  ambiguous: having multiple possible transmitted edges for one observed crossing
+  coverage: the portion of a requested time or spatial interval represented in the data
+  sensitive: changing beyond the numerical screening limit under refinement
+  widest: having the longest continuous range of valid sample times
+  worst: least favorable measured value for a receiver or error bound
   arrival: time an observed receiver edge reaches the midpoint of the logic guides
   window: interval of sample delays that satisfy the required logic levels
   launch: scheduled time of a transmitted logic change

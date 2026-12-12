@@ -2,6 +2,7 @@ import { type SamplingWindow, samplingWindow } from "./sampling-window"
 
 /** Sampling delays from each transmitted boundary, including the first observed transition latency. */
 export interface ArrivalWindow extends SamplingWindow {
+  periodSeconds: number
   delaySeconds: number
 }
 
@@ -52,6 +53,7 @@ export function arrivalWindow(
     return {
       ...window,
       delaySeconds,
+      periodSeconds: period,
       intervals: window.intervals.map(({ startSeconds, endSeconds }) => ({
         startSeconds: startSeconds + delaySeconds,
         endSeconds: endSeconds + delaySeconds,
