@@ -78,6 +78,8 @@ runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
 change from halving the step and refining the mesh separately. Check
 `resolutionCheck.probes[i].decisionChanged` even for sub-10 mV deviations.
 Checked sweeps intersect timing openings over all nine simulations.
+A loss of more than 1% of one bit period between the widest individual
+opening and the shared opening in a resolution check also flags sensitivity.
 Read `measurements` for voltage extrema, swing and optional scalar threshold
 entries. Inspect `margin.missedCenters` on driven single-ended receivers.
 When complete bits include both logic levels, `margin.samplingWindow` gives

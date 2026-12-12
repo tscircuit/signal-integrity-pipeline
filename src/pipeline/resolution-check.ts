@@ -5,6 +5,8 @@ import { waveformDifference } from "./waveform-difference"
 
 /** Absolute sensitivity screen in volts, independent of receiver protocol. */
 const SCREEN_VOLTS = 0.01
+/** One standard sampling step per bit when the bit duration sets the time grid. */
+const SCREEN_BIT_FRACTION = 0.01
 /** Permit timestamp roundoff from the raw file. */
 const ROUNDING = 1e-8
 
@@ -16,6 +18,7 @@ interface ResolutionCheck {
     name: string
     timeMaxDeltaV: number
     spaceMaxDeltaV: number
+    windowLossSeconds?: number
     decisionChanged: boolean
     commonWindow?: SamplingWindow
   }[]
@@ -85,7 +88,16 @@ export function resolutionCheck({
       )
       const windows = margins.map((margin) => margin?.arrivalWindow)
       const shared = commonWindow(windows)
+      let windowLossSeconds: number | undefined
+      let timingSensitive = false
+      if (shared && windows[0]) {
+        const widest = Math.max(...windows.map((w) => w!.widthSeconds))
+        windowLossSeconds = Math.max(0, widest - shared.widthSeconds)
+        timingSensitive =
+          windowLossSeconds > SCREEN_BIT_FRACTION * windows[0].periodSeconds
+      }
       const decisionChanged =
+        timingSensitive ||
         margins.some(
           (margin) =>
             margin?.missedCenters !== margins[0]?.missedCenters ||
@@ -101,6 +113,7 @@ export function resolutionCheck({
         timeMaxDeltaV,
         spaceMaxDeltaV,
         decisionChanged,
+        windowLossSeconds,
         commonWindow: shared,
       }
     },

@@ -7,8 +7,12 @@ export function commonWindow(
   const first = windows[0]
   if (!first) return undefined
   let intervals = first.intervals
+  let completeBits = first.completeBits
   for (const window of windows.slice(1)) {
-    if (!window || window.completeBits !== first.completeBits) return undefined
+    if (!window) return undefined
+    // Keep constraints from every extra tail bit. A positive intersection
+    // remains usable over at least the shared prefix of complete bits.
+    completeBits = Math.min(completeBits, window.completeBits)
     const next: SampleInterval[] = []
     let j = 0
     for (const left of intervals) {
@@ -36,7 +40,7 @@ export function commonWindow(
     startSeconds = span.startSeconds
   }
   return {
-    completeBits: first.completeBits,
+    completeBits,
     intervals,
     widthSeconds,
     startSeconds,
