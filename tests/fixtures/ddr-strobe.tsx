@@ -4,9 +4,13 @@ import React from "react"
 /** One data lane alongside a differential strobe, sharing one package and supply per end. */
 export function DdrStrobe({
   parallel = false,
+  slowStrobe = false,
 }: {
   parallel?: boolean
+  slowStrobe?: boolean
 } = {}): React.JSX.Element {
+  let driverModels = ["Model_351", "Model_663", "Model_855"]
+  if (slowStrobe) driverModels = ["Model_351", "Model_599", "Model_791"]
   return (
     <board
       width={16}
@@ -26,7 +30,7 @@ export function DdrStrobe({
             "A18 F8 G11 G12 G8 G9 H10 H12 H6 H7 H8 H9 J10 J11 J6 J7 J8 J9 K10 K11 K7 K9 L10 L11 L12 L13 M10 M12 M6 M7 M8 M9 N10 N11 N7 V1 V18",
           x: -4,
           balls: ["M3", "P1", "P2", "A1", "E5"],
-          models: ["Model_351", "Model_663", "Model_855"],
+          models: driverModels,
           file: "sprm552c.ibs",
           component: "am335x_zcz",
           rail: "VCC",
