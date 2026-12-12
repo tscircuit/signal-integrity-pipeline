@@ -31,6 +31,7 @@ import { openStub } from "./transitions/open-stub"
 import { returnLoop } from "./transitions/return-loop"
 import { spanAntipad } from "./transitions/span-antipad"
 import { spanPermittivity } from "./transitions/span-permittivity"
+import { viaField } from "./transitions/via-field"
 import { viaPlaneAntipads } from "./via-antipads"
 
 /** Copper conductivity in siemens per metre. */
@@ -77,7 +78,9 @@ export function routeTransitions({
   geometry,
   endpoint,
   groundPort,
+  refinement = 1,
 }: {
+  refinement?: number
   circuit: CircuitJson
   scope: Scope
   geometry: Copper
@@ -86,6 +89,10 @@ export function routeTransitions({
 }): RouteTransitions {
   const output: RouteTransitions = { lines: [], records: [], warnings: [] }
   const layers = geometry.stackup.copperLayers
+  const viaFields = new Map<string, number>()
+  // Cosine intervals per feature, checked against independent quadratic elements.
+  let subdivisions = 12
+  if (refinement > 2) subdivisions = 16
   const db = cju([...circuit])
   const connectivity = getSourcePortConnectivityMapFromCircuitJson(db.toArray())
   const ground = sourceNetMembers({ connectivity, memberId: groundPort })
@@ -164,7 +171,7 @@ export function routeTransitions({
         highMm: hi,
       })
       let inductanceH = barrelInductance({ height: h, diameter })
-      const capacitanceF = barrelCapacitance({
+      let capacitanceF = barrelCapacitance({
         height: h,
         diameter,
         antipad,
@@ -199,7 +206,32 @@ export function routeTransitions({
         { refs: before, name: via.from_layer },
         { refs: after, name: via.to_layer },
       ]
+      const field =
+        refinement > 1 &&
+        planes.length === 2 &&
+        lo === layerHeight({ layers, name: layers[0].name }) &&
+        hi === layerHeight({ layers, name: layers[layers.length - 1].name }) &&
+        planes.every((p) => p.antipadMm > diameter + VIA_POSITION_TOLERANCE)
+      if (field) {
+        const pad = physical.outer_diameter
+        const key = JSON.stringify([planes, diameter, pad, er])
+        let capacitance = viaFields.get(key)
+        if (capacitance === undefined) {
+          capacitance = viaField({
+            layers,
+            planes,
+            diameter,
+            pad,
+            er,
+            count: subdivisions,
+          })
+          viaFields.set(key, capacitance)
+        }
+        capacitanceF = capacitance
+      }
       const padCapacitanceF = connectedEnds.map(({ refs, name }) => {
+        // Both end disks already participate in the volume solve.
+        if (field) return 0
         const layer = layers.find((layer) => layer.name === name)!
         return refs.reduce((sum, ref) => {
           const gap = Math.min(
@@ -340,6 +372,7 @@ export function routeTransitions({
         padAreaMm2,
         padCapacitanceF,
       }
+      if (field) record.viaFieldSubdivisions = subdivisions
       if (planes.length) record.planeAntipads = planes
       output.records.push(record)
       if (!nearest && returnInductanceH) {
@@ -410,14 +443,24 @@ export function routeTransitions({
       "Signal-to-signal via and via-to-trace mutual coupling is omitted;",
       "ground loops use up to eight spanning stitches, equipotential planes and outer-wall barrel skin loss.",
     ].join(" "),
-    [
-      "Via pads use connected-end annular parallel-plate capacitance;",
-      "nonfunctional internal pads are unspecified and omitted. Antipad edge fringing is not resolved.",
-    ].join(" "),
-    [
-      "Via capacitance uses enclosed reference-plane openings as coaxial clearances.",
-      "A barrel span without a usable opening assumes outer pad diameter + 0.20 mm.",
-    ].join(" "),
+  )
+  if (viaFields.size) {
+    output.warnings.push(
+      "Vias with viaFieldSubdivisions include both end pads and fringing in an isolated axisymmetric field with averaged substrate and ideal return planes. Other vias use coax and separate pad estimates. Internal pads are omitted.",
+    )
+  } else {
+    output.warnings.push(
+      [
+        "Via pads use connected-end annular parallel-plate capacitance;",
+        "nonfunctional internal pads are unspecified and omitted. Antipad edge fringing is not resolved.",
+      ].join(" "),
+      [
+        "Via capacitance uses enclosed reference-plane openings as coaxial clearances.",
+        "A barrel span without a usable opening assumes outer pad diameter + 0.20 mm.",
+      ].join(" "),
+    )
+  }
+  output.warnings.push(
     [
       "Return-loop L is signal-referred at the via;",
       "ideal equipotential planes omit shared plane spreading resonances and PDN impedance.",

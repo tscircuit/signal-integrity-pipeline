@@ -19,6 +19,7 @@ Repeat close decisions with refined and keep all physical inputs identical.
 | Maximum time step | Smallest of bit time / 100, edge time / 20 and duration / 2 | Half the standard limit |
 | Skin and dielectric loss fit | 5 poles if eligible, otherwise 9 | 9 poles |
 | Parallel coupling screen | 0.5% per pair | Less than 0.5% discarded per wire and section |
+| Through via with two openings | Coax and annular pads | Axisymmetric field including both pads |
 | Return foil | Infinite thickness | Finite when reference diffusion times agree |
 | Relative, current (A), voltage (V) tolerances | 1e-4, 1e-9, 1e-6 | 1e-5, 1e-12, 1e-8 |
 
@@ -501,9 +502,29 @@ At 10 subdivisions per interval and 6 mm outer extent the results were:
 | --- | ---: | ---: |
 | 0.3 / 0.3 mm | 187.42 fF | 299.2 fF |
 | 0.6 / 0.6 mm | 138.38 fF | 159.0 fF |
-| 0.3 / 0.6 mm | 162.92 fF | about 229 fF |
+| 0.3 / 0.6 mm | 162.92 fF | 229.1 fF |
 
 Eight subdivisions with 3 mm extent differed by under 0.1%. This is a
 static comparison for isolated circular holes. No connected traces,
 stitches, solder mask, loss or resonances enter the reference. It cannot
 verify via inductance or scattering parameters.
+
+The refined deck uses a separate finite-volume calculation on a graded
+radial and vertical grid. It integrates flux over annular faces, eliminates
+free potentials and splits the resulting total capacitance equally between
+the two terminals. The two end pads are included once. This equal split
+does not resolve asymmetric longitudinal loading. Exact repeated geometry
+is reused within one deck. On ohmx-box a nominal 0.3 mm pair took about
+18 ms at 12 subdivisions and 49 ms at 16 subdivisions in isolation.
+
+| Rendered aperture diameters | Refined, 12 subdivisions | Checked spatial trial, 16 subdivisions |
+| --- | ---: | ---: |
+| 0.3 / 0.3 mm | 189.58 fF | 188.79 fF |
+| 0.6 / 0.6 mm | 139.40 fF | 139.05 fF |
+| 0.3 / 0.6 mm | 164.23 fF | 163.79 fF |
+
+The regression allows 2% including polygonal aperture error. Inspect
+`viaFieldSubdivisions` in the transition. Only outer-to-outer vias with
+two measured plane openings clear of the barrel qualify. Other spans
+retain the coax estimate. The calculation shares the reference geometry
+assumptions. Neither numerical method establishes real-board accuracy.
