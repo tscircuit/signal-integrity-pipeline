@@ -1,3 +1,4 @@
+import { ibisCornerValue } from "@tscircuit/ibis-to-spice"
 import { fail } from "./diagnostics"
 import type { InspectedPin } from "./inspected-pin"
 import { pinCapabilities } from "./pin-capabilities"
@@ -19,13 +20,11 @@ export function edgeDurationSeconds(pin: InspectedPin): number {
     )
 
   const corner = pin.corner ?? "typical"
-  const index = { typical: 0, minimum: 1, maximum: 2 } as const
-  const column = index[corner]
   const durationsSeconds: number[] = []
   for (const waveform of pin.buffer.waveforms) {
     const samples: typeof waveform.data = []
     for (const row of waveform.data) {
-      const voltage = row[column + 1]
+      const voltage = ibisCornerValue([row[1], row[2], row[3]], corner)
       if (voltage === null) break
       samples.push([row[0], voltage, null, null])
     }
@@ -39,7 +38,10 @@ export function edgeDurationSeconds(pin: InspectedPin): number {
   if (durationsSeconds.length) return Math.min(...durationsSeconds)
 
   const ramp = pin.buffer.ramp
-  const ratios = [ramp?.rising[column], ramp?.falling[column]]
+  const ratios = [
+    ibisCornerValue(ramp?.rising, corner),
+    ibisCornerValue(ramp?.falling, corner),
+  ]
   for (const ratio of ratios) {
     if (!ratio || ratio.voltage <= 0 || ratio.timeSeconds <= 0) continue
     const durationSeconds = ratio.timeSeconds * RAMP_TO_EDGE_DURATION
