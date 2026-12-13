@@ -691,10 +691,10 @@ test("preparation rejects incompatible typical voltages on one reference rail", 
     expectedErrors: ["pcb_port_not_connected_error"],
   })
   const sources = { [inverterIbisPath]: separateClampIbis }
-  assert.throws(
-    () => prepareChannelSimulations({ circuit, sources }),
-    /shared reference has incompatible/,
-  )
+  assert.throws(() => prepareChannelSimulations({ circuit, sources }), {
+    message:
+      "Net VCC: .TX needs 3.3 V and .TX needs 1.8 V at the typical IBIS corner; add a <voltagesource> to set it.",
+  })
 })
 
 test("a routed differential termination shares the receiver endpoint on each leg", async () => {
