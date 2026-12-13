@@ -249,10 +249,9 @@ values. Check the mismatch warning when both terminal references are known.
 A retained physical source releases die biases for all models. Missing vendor data can prevent a solve.
 `RoutedPipelineSolver.sweepIbisCorners({ input, context })` overrides
 `ibisCorner` and runs minimum, typical and maximum sequentially. It rejects
-on any failed solve. All three runs save die rail probes. Explicit
-`ibisCorner: "typical"` also requests these probes. Omitting the corner keeps
-the lighter default capture with inferred ideal supplies. The extra saved
-vectors change deck and artifact hashes compared with an implicit typical run.
+on any failed solve. The minimum and maximum runs save die rail probes. An
+explicit `ibisCorner: "typical"` plans the same run as no corner: the lighter
+default capture with inferred ideal supplies.
 
 Receiver waveforms are pin voltages unless the channel simulation sets
 `probeAtReceiverDie`, which records them at the receiver's die pad under the

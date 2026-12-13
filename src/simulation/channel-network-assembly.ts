@@ -321,7 +321,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
     if (
       this.input.modeling.supplyImpedance ||
       db.simulation_voltage_source.list().length ||
-      this.input.modeling.ibisCorner !== undefined
+      corner !== "typical"
     )
       probes.push(...dieRailProbes({ rails: die.rails, offset: probes.length }))
     // Save probe nodes and behavioural-source branch dependencies.

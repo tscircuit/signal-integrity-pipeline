@@ -28,6 +28,11 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
       const [{ id, compiled, capture, measurements }] =
         result.channelSimulations
       assert.equal(compiled.evidence.ibis_corner, ibisCorner)
+      assert.equal(
+        capture.probes.some((probe) => probe.name.startsWith("DIE_RAIL_")),
+        ibisCorner !== "typical",
+        "an explicit typical corner plans the same run as no corner",
+      )
       const supply = compiled.deck
         .split("\n")
         .find((line) => line.startsWith("VDECLARED0 "))
@@ -68,7 +73,6 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
     assert.equal(extremes[0].trough.corner, "minimum")
     assert.equal(extremes[1].constantPattern?.corner, "maximum")
     assert.ok(extremes[1].constantPattern!.volts < -0.6)
-    assert.ok(extremes.some((probe) => probe.name.startsWith("DIE_RAIL_")))
     assert.ok(peaks[2] > 4.9 && peaks[2] < 5.2)
     assert.ok(peaks[0] < peaks[1] && peaks[1] < peaks[2])
   },
