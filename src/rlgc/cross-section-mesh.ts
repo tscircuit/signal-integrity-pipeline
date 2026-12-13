@@ -10,7 +10,6 @@ const MAX_REGION_PANELS = 3072
 export function buildRegionPanels(mesh: RegionMeshInput): BoundaryPanel[] {
   const edges = fitPanelBudget({
     edges: [...planRegionEdges(mesh)],
-    panelsPerEdge: mesh.panelsPerEdge,
     maxPanels: MAX_REGION_PANELS,
   })
   return edges.flatMap(buildEdgePanels)
