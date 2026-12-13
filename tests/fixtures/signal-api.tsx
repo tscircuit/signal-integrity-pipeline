@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises"
 import React from "react"
+import { milliseconds } from "./milliseconds"
 import { Inverter, Reference, simulation } from "./signal-parts"
 
 const modelDir = process.env.IBIS_MODEL_DIR || "models"
@@ -59,7 +60,7 @@ export function Four(): React.JSX.Element {
       <simulation.pcbtransientchannelsimulation
         name="FOUR"
         bitRate={20e6}
-        duration={48 / 20e6}
+        duration={milliseconds(48 / 20e6)}
       >
         {[0, 1, 2, 3].map((i) => (
           <simulation.pcbdriverreceiverchannel

@@ -737,7 +737,7 @@ test("a routed differential termination shares the receiver endpoint on each leg
 
 test("PRBS31 generates exactly 65536 intervals for this duration", async () => {
   const circuit = await renderSignals({
-    tree: <Board pattern="prbs31" duration={65_536 / 20e6} />,
+    tree: <Board pattern="prbs31" duration={65_536 / 20e3} />,
   })
   const [prepared] = prepareChannelSimulations({
     circuit,
@@ -749,7 +749,7 @@ test("PRBS31 generates exactly 65536 intervals for this duration", async () => {
 
 test("the default capture accepts a quiet driver whose offset is past the end", async () => {
   const automatic = await renderSignals({
-    tree: <Board pattern="0" offset={3e-6} />,
+    tree: <Board pattern="0" offset={3e-3} />,
   })
   const [prepared] = prepareChannelSimulations({
     circuit: automatic,
@@ -761,7 +761,7 @@ test("the default capture accepts a quiet driver whose offset is past the end", 
 
 test("a constant driver with an in-range offset starts at zero", async () => {
   const circuit = await renderSignals({
-    tree: <Board pattern="111" offset={0.5e-6} />,
+    tree: <Board pattern="111" offset={0.5e-3} />,
   })
   const [prepared] = prepareChannelSimulations({
     circuit,
@@ -773,7 +773,7 @@ test("a constant driver with an in-range offset starts at zero", async () => {
 
 test("an explicit capture accepts a constant driver with a late offset and starts it at zero", async () => {
   const circuit = await renderSignals({
-    tree: <Board pattern="0" offset={3e-6} duration={1e-6} />,
+    tree: <Board pattern="0" offset={3e-3} duration={1e-3} />,
   })
   const [prepared] = prepareChannelSimulations({
     circuit,
@@ -785,7 +785,7 @@ test("an explicit capture accepts a constant driver with a late offset and start
 
 test("a switching driver keeps its nonzero offset", async () => {
   const circuit = await renderSignals({
-    tree: <Board pattern="01" offset={0.5} />,
+    tree: <Board pattern="01" offset={500} />,
   })
   const [prepared] = prepareChannelSimulations({
     circuit,
@@ -797,7 +797,7 @@ test("a switching driver keeps its nonzero offset", async () => {
 
 test("capture timing rejects a switching driver whose offset is past the end", async () => {
   const explicit = await renderSignals({
-    tree: <Board pattern="01" offset={3e-6} duration={1e-6} />,
+    tree: <Board pattern="01" offset={3e-3} duration={1e-3} />,
   })
   assert.throws(
     () =>
@@ -811,7 +811,7 @@ test("capture timing rejects a switching driver whose offset is past the end", a
 
 test("an invalid repeated pattern is rejected even with an offset past the capture", async () => {
   const circuit = await renderSignals({
-    tree: <Board pattern="xxx" offset={3e-6} duration={1e-6} />,
+    tree: <Board pattern="xxx" offset={3e-3} duration={1e-3} />,
   })
   assert.throws(
     () => prepareChannelSimulations({ circuit, sources: inverterSources }),
@@ -821,7 +821,7 @@ test("an invalid repeated pattern is rejected even with an offset past the captu
 
 test("capture timing limits the maximum timestep for a 1 ps recording", async () => {
   const circuit = await renderSignals({
-    tree: <Board pattern="01" duration={1e-12} />,
+    tree: <Board pattern="01" duration={1e-9} />,
   })
   const [prepared] = prepareChannelSimulations({
     circuit,
@@ -866,7 +866,7 @@ test("explicit duration converts to ms and automatic duration stays absent", asy
     127 / 20e6,
   )
 
-  const explicit = await renderSignals({ tree: <Board duration={1e-9} /> })
+  const explicit = await renderSignals({ tree: <Board duration={1e-6} /> })
   const [prepared] = prepareChannelSimulations({
     circuit: explicit,
     sources: inverterSources,
@@ -878,8 +878,8 @@ test("explicit duration converts to ms and automatic duration stays absent", asy
   )
 })
 
-test("numeric TSX offsets are seconds and precede one pattern period", async () => {
-  const circuit = await renderSignals({ tree: <Board offset={0.5} /> })
+test("numeric TSX offsets are milliseconds and precede one pattern period", async () => {
+  const circuit = await renderSignals({ tree: <Board offset={500} /> })
   const [prepared] = prepareChannelSimulations({
     circuit,
     sources: inverterSources,

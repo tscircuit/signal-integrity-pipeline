@@ -4,6 +4,9 @@ import React from "react"
 /** Recording includes the vendor waveform lead-in and settling. */
 const RECORDING_SECONDS = 40e-9
 
+/** Simulation time props are milliseconds. */
+const MILLISECONDS_PER_SECOND = 1000
+
 /** Centre-to-centre spacing of the two parallel traces. */
 const TRACE_SPACING_MM = 0.35
 
@@ -230,7 +233,7 @@ export function TwoTraceBoard({
       <simulation.pcbtransientchannelsimulation
         name="TWO"
         bitRate={bitRate}
-        duration={durationSeconds}
+        duration={durationSeconds * MILLISECONDS_PER_SECOND}
       >
         <simulation.pcbdriverreceiverchannel
           name="DATA"

@@ -2,6 +2,7 @@
 import { simulation } from "@tscircuit/core"
 import type { ResistorProps } from "@tscircuit/props"
 import { Fragment, type JSX, type ReactNode } from "react"
+import { milliseconds } from "./milliseconds"
 import { Reference, Transceiver } from "./signal-parts"
 
 /** Differential test rate in bits per second. */
@@ -157,7 +158,7 @@ export default function ({
         aggressorDisabled
         allowUnroutedTraces={allowUnroutedTraces}
         bitRate={BIT_RATE_BPS}
-        duration={CAPTURE_BITS / BIT_RATE_BPS}
+        duration={milliseconds(CAPTURE_BITS / BIT_RATE_BPS)}
       >
         <simulation.pcbdriverreceiverchannel
           name="BUS"

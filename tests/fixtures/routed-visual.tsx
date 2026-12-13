@@ -5,12 +5,12 @@ import { formatSpiceVectors } from "../../src/observation"
 import { RoutedPipelineSolver } from "../../src/pipeline"
 import type { SolverContext } from "../../src/solver"
 import { renderCoreSignals } from "../support/core-render"
+import { milliseconds } from "./milliseconds"
 import {
   savedVectors,
   transientDurationSeconds,
   voltageNames,
 } from "./routed-deck"
-
 import { routedVisualIbis } from "./routed-visual-fixture"
 
 /** The simulation plan shown by the two-trace SVG and stage-one PNG. */
@@ -48,7 +48,7 @@ function multiChannelSimulationBoard({
       key={name}
       name={name}
       bitRate={FIXTURE_BIT_RATE}
-      duration={FIXTURE_DURATION_SECONDS}
+      duration={milliseconds(FIXTURE_DURATION_SECONDS)}
       aggressorPattern="0"
     >
       <simulation.pcbdriverreceiverchannel

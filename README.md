@@ -367,7 +367,7 @@ IBIS edge rates, bit rates, stackup and actual routes. Every channel simulation 
 independent run. A differential endpoint drives opposite physical levels and
 measures P minus N. Quiet channels remain connected and are probed at the far
 receiver and at the near quiet driver. Single-ended probes always use their chip's
-local ground. Numeric offsets are seconds. Automatic duration ends when the
+local ground. Numeric `offset` and `duration` props are milliseconds, as in `@tscircuit/core` 0.0.2525 and later. Automatic duration ends when the
 last channel or switching aggressor completes one full pattern at its
 declared bit rate after its offset.
 Clock uses two unit intervals, a switching literal uses its bit count, and
