@@ -249,6 +249,12 @@ planning, including aggressors. Check `compiled.evidence.ibis_corner` and the
 resolved `stackup` before comparing runs. Explicit sources retain their own
 values. Check the mismatch warning when both terminal references are known.
 A retained physical source releases die biases for all models. Missing vendor data can prevent a solve.
+Models from different vendors often agree at `typ` but not at `min` or
+`max`: a DDR3 DRAM model gives its supply 1.425 V at `min` while a controller
+model rated for 10% gives the same net 1.35 V. A `<voltagesource>` on that
+net sets it and the models' own voltages for it are not used. Without one,
+planning fails with `Net VCC: .TX needs 1.35 V and .RX needs 1.425 V at the
+minimum IBIS corner; add a <voltagesource> to set it.`
 `RoutedPipelineSolver.sweepIbisCorners({ input, context })` sets
 `ibis_corner` on every channel simulation and runs minimum, typical and maximum sequentially. It rejects
 on any failed solve. All three runs save internal die and rail probes.

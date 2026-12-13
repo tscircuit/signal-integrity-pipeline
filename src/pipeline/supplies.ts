@@ -3,11 +3,12 @@ import type { CircuitJson, SourcePortId } from "../board"
 import { referenceVoltages } from "../buffers"
 import type { Modeling } from "../model"
 import { voltageSourceTerminals } from "../simulation"
+import { disagreeingReferenceMessage } from "./disagreeing-reference-message"
 import { netKey } from "./net-key"
 import { retainedVoltageSources } from "./retained-voltage-sources"
 import type { ChannelSimulationSupplyOptions } from "./supplies-shared"
 
-/** Allowed difference between typical IBIS voltages on one reference net. */
+/** Allowed difference between IBIS voltages on one reference net. */
 const REFERENCE_VOLTAGE_TOLERANCE_V = 1e-8
 
 interface ReferenceBias {
@@ -56,8 +57,16 @@ export function withChannelSimulationSupplies(
         previous &&
         Math.abs(previous.voltage - voltage) > REFERENCE_VOLTAGE_TOLERANCE_V
       ) {
+        // A declared source sets the net, so the models' own voltages for it are not used.
+        if (sourceNets.has(key)) continue
         throw new Error(
-          `${pin.port}: shared reference has incompatible IBIS ${pin.corner ?? "typical"} voltages.`,
+          disagreeingReferenceMessage({
+            db,
+            connectivity,
+            first: previous,
+            second: { port, voltage },
+            corner: pin.corner ?? "typical",
+          }),
         )
       }
       if (!previous) netVoltages.set(key, { port, voltage })
