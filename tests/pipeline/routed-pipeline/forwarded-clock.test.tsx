@@ -9,6 +9,7 @@ import {
   vendorModels,
 } from "../../fixtures/vendor-models"
 import { renderCoreSignals } from "../../support/core-render"
+import { withProbeAtReceiverDie } from "../../support/with-probe-at-receiver-die"
 
 test.skipIf(
   process.env.SI_NATIVE_TESTS !== "1" ||
@@ -33,7 +34,7 @@ test.skipIf(
     }
     const solver = new RoutedPipelineSolver({
       input: {
-        circuitJson,
+        circuitJson: withProbeAtReceiverDie({ circuitJson }),
         ibisSources,
         accuracy: "standard",
         ibisCorner: "typical",
@@ -43,11 +44,11 @@ test.skipIf(
     })
     await solver.solveAsync()
     const [channel] = solver.getOutput().channelSimulations
-    for (const suffix of ["", "_DIE"]) {
+    {
       const timing = channel.measurements.find(
-        (m) => m.name === `DATA_0${suffix}`,
+        (m) => m.name === "DATA_0",
       )?.strobe
-      assert.equal(timing?.clockProbe, `STROBE_0${suffix}`)
+      assert.equal(timing?.clockProbe, "STROBE_0")
       assert.equal(timing?.completeEdges, 14)
       assert.equal(timing?.ambiguousEdges, 0)
       assert.equal(timing?.missedEdges, 0)

@@ -3,10 +3,12 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import type { SourceTrace } from "circuit-json"
 import { RoutedPipelineSolver } from "../../src/pipeline"
-import { dieProbes } from "../../src/simulation/netlist/die-probes"
+import { dieNodes } from "../../src/simulation/netlist/die-nodes"
+import { probesAtReceiverDie } from "../../src/simulation/netlist/probes-at-receiver-die"
 import { prepareChannelSimulations } from "../fixtures/signal-render"
 import { VendorDifferential } from "../fixtures/vendor-differential"
 import { renderCoreSignals } from "./core-render"
+import { withProbeAtReceiverDie } from "./with-probe-at-receiver-die"
 
 /** Evidence for the routed length of one bus leg. */
 interface RouteEvidence {
@@ -53,38 +55,41 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(
       /R.*120/m,
       "physical termination remains in the circuit",
     )
-    const explicit = new RoutedPipelineSolver({
+    const atDie = new RoutedPipelineSolver({
       input: {
-        circuitJson: circuit,
+        circuitJson: withProbeAtReceiverDie({ circuitJson: circuit }),
         ibisSources: sources,
         ibisCorner: "typical",
       },
       context: port,
     })
-    explicit.solveUntilStage("ChannelTransientAnalysisSolver")
-    const deck = explicit.experimentsAfter("ChannelNetworkAssemblySolver")[0]
-      .deck!
-    const pair = deck.probes[0]
-    const die = deck.probes.find((p) => p.name === `${pair.name}_DIE`)
-    assert.ok(die)
-    assert.equal(die.referenceSourceId, pair.referenceSourceId)
-    assert.notEqual(die.referenceNode, "0")
-    assert.notEqual(die.signalNode, die.referenceNode)
-    const netlist = explicit.experimentsAfter("ChannelNetlistSolver")[0]
-      .netlist!
-    const models = netlist.models.map((model) => ({
-      ...model,
-      source: model.source
-        .split("\n")
-        .filter((line) => {
-          if (!line.startsWith("XBUF")) return true
-          const index = line.split(" ")[0].slice("XBUF".length)
-          return model.spicePinMapping[`PAD${index}`] !== pair.referenceSourceId
-        })
-        .join("\n"),
-    }))
+    atDie.solveUntilStage("ChannelTransientAnalysisSolver")
+    const deck = atDie.experimentsAfter("ChannelNetworkAssemblySolver")[0].deck!
+    assert.deepEqual(
+      deck.probes.map((p) => p.name),
+      result.probes.map((p) => p.name),
+      "die waveforms replace pin waveforms under the same names",
+    )
+    const [pinPair] = result.probes
+    const [pair] = deck.probes
+    assert.equal(pair.referenceSourceId, pinPair.referenceSourceId)
+    assert.notEqual(pair.signalNode, pinPair.signalNode)
+    assert.notEqual(pair.referenceNode, "0")
+    assert.notEqual(pair.signalNode, pair.referenceNode)
+    const netlist = atDie.experimentsAfter("ChannelNetlistSolver")[0].netlist!
+    const { pads } = dieNodes({ netlist })
+    const withoutNegative = new Map(pads)
+    withoutNegative.delete(pinPair.referenceSourceId!)
     assert.throws(
-      () => dieProbes({ netlist: { ...netlist, models }, offset: 0 }),
+      () =>
+        probesAtReceiverDie({
+          probes: result.probes,
+          pads: withoutNegative,
+          receiverPorts: new Set([
+            pinPair.signalSourceId,
+            pinPair.referenceSourceId!,
+          ]),
+        }),
       /Missing negative die pad/,
     )
     const routes = result.evidence.routes as RouteEvidence[]

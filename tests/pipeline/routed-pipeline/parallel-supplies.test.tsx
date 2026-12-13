@@ -10,6 +10,7 @@ import {
   vendorAvailable,
   vendorModels,
 } from "../../fixtures/vendor-models"
+import { withProbeAtReceiverDie } from "../../support/with-probe-at-receiver-die"
 
 test.skipIf(
   process.env.SI_NATIVE_TESTS !== "1" ||
@@ -29,7 +30,7 @@ test.skipIf(
     }
     const solver = new RoutedPipelineSolver({
       input: {
-        circuitJson,
+        circuitJson: withProbeAtReceiverDie({ circuitJson }),
         ibisSources,
         accuracy: "standard",
         ibisCorner: "typical",
@@ -57,9 +58,7 @@ test.skipIf(
     assert.ok(tx.minimumV > 1.15 && tx.minimumV < 1.3)
     assert.equal(tx.railRange?.outside, true)
     assert.equal(rx.railRange?.outside, false)
-    const timing = channel.measurements.find(
-      (m) => m.name === "DATA_0_DIE",
-    )?.strobe
+    const timing = channel.measurements.find((m) => m.name === "DATA_0")?.strobe
     assert.ok(
       timing?.minimumDataMarginV &&
         timing.minimumDataMarginV > 0.32 &&

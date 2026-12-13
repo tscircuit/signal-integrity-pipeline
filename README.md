@@ -166,9 +166,11 @@ missing or invalid matrix definitions still fail.
 With only inferred ideal supplies, die POWER/GND references default to
 ideal bias. Retaining a physical source or specifying a feed releases
 converter rail clamps and keeps package R/L/C in the path. Those runs and
-explicit `ibisCorner` selections (including typical) include `_DIE` probes
-relative to internal pulldown or the opposite differential die pad (required for pairs), plus
-`DIE_RAIL_` supply probes. Unsuffixed receivers are board-pin measurements.
+explicit `ibisCorner` selections (including typical) add `DIE_RAIL_` supply
+probes. Receivers are recorded at their PCB pins unless the channel
+simulation sets `probeAtReceiverDie`, which records each receiver at its die
+pad under the same name: single-ended against its die pulldown, differential
+as die P − N. A quiet driver's near end stays at its pin.
 The solver rejects reversed die supplies. Positive rails alone do not
 establish that the fixed-bias model is valid.
 
