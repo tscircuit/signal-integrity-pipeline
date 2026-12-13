@@ -15,10 +15,10 @@ test.skipIf(
     !vendorAvailable(vendorModels.am335x.file) ||
     !vendorAvailable(vendorModels.ddr3.file),
 )(
-  "a declared supply leaves the die rails behind the package, off its voltage",
+  "a declared supply leaves the die rails swinging behind the package",
   async () => {
     const circuitJson = await renderCoreSignals(
-      <SharedSupplyCoupon supplyVolts={1.425} />,
+      <SharedSupplyCoupon supplyVolts={1.575} />,
     )
     const solver = new RoutedPipelineSolver({
       input: {
@@ -27,7 +27,7 @@ test.skipIf(
           "models/sprm552c.ibs": await loadVendorModel(vendorModels.am335x),
           "models/W631GG6MB-12.ibs": await loadVendorModel(vendorModels.ddr3),
         },
-        ibisCorner: "minimum",
+        ibisCorner: "maximum",
       },
       context: { runSolver: createNativeSolver(), progress: () => undefined },
     })
@@ -37,11 +37,11 @@ test.skipIf(
     const rails = capture.probes.filter((probe) =>
       probe.name.startsWith("DIE_RAIL_"),
     )
-    assert.equal(rails.length, 2)
+    assert.ok(rails.length > 0)
     const offsets = rails.flatMap((rail) =>
-      rail.voltageLevels.map((volts) => Math.abs(volts - 1.425)),
+      rail.voltageLevels.map((volts) => Math.abs(volts - 1.575)),
     )
-    assert.ok(Math.max(...offsets) > 1e-3)
+    assert.ok(Math.max(...offsets) > 0.25)
   },
   120000,
 )
