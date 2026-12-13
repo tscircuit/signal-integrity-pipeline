@@ -1,4 +1,5 @@
-import type { Board, Experiment } from "../model"
+import type { IbisCorner } from "@tscircuit/ibis-to-spice"
+import type { Experiment } from "../model"
 import { commonStrobe } from "./common-strobe"
 import { commonWindow } from "./common-window"
 import type { ReceiverMargin } from "./receiver-margin"
@@ -6,9 +7,9 @@ import type { RoutedInspection } from "./routed-pipeline"
 import type { SamplingWindow } from "./sampling-window"
 import type { StrobeTiming } from "./strobe-timing"
 
-/** A complete inspection for one board-wide vendor column. */
+/** A complete inspection with every channel simulation at one vendor column. */
 export interface CornerRun {
-  corner: NonNullable<Board["ibisCorner"]>
+  corner: IbisCorner
   result: RoutedInspection
 }
 

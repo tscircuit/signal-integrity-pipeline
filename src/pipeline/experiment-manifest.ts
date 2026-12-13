@@ -14,15 +14,17 @@ export function experimentManifest({
   const {
     ibisSources,
     accuracy = "standard",
-    ibisCorner = "typical",
     materials,
     supplyImpedance,
   } = input
-  const channelSimulations = experiments.map(({ id, name, warnings }) => ({
-    simulationPcbTransientChannelSimulationId: id,
-    name,
-    warnings,
-  }))
+  const channelSimulations = experiments.map(
+    ({ id, name, warnings, modeling }) => ({
+      simulationPcbTransientChannelSimulationId: id,
+      name,
+      ibisCorner: modeling.ibisCorner ?? "typical",
+      warnings,
+    }),
+  )
   const assetPaths = Object.keys(ibisSources).sort((a, b) =>
     compareNames({ a, b }),
   )
@@ -37,7 +39,6 @@ export function experimentManifest({
       channelSimulations,
       models,
       accuracy,
-      ibisCorner,
       materials,
       supplyImpedance,
     }),

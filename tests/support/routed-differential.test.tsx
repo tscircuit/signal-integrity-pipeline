@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import type { SourceTrace } from "circuit-json"
 import { RoutedPipelineSolver } from "../../src/pipeline"
+import { withIbisCorner } from "../../src/pipeline/with-ibis-corner"
 import { dieProbes } from "../../src/simulation/netlist/die-probes"
 import { prepareChannelSimulations } from "../fixtures/signal-render"
 import { VendorDifferential } from "../fixtures/vendor-differential"
@@ -55,9 +56,11 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(
     )
     const explicit = new RoutedPipelineSolver({
       input: {
-        circuitJson: circuit,
+        circuitJson: withIbisCorner({
+          circuitJson: circuit,
+          ibisCorner: "typical",
+        }),
         ibisSources: sources,
-        ibisCorner: "typical",
       },
       context: port,
     })

@@ -241,16 +241,18 @@ loads, edge rates and stimulus sequences need their own checks.
 
 ### IBIS corners
 
-Choose one `ibisCorner` per board. The selected column drives vendor
+Choose one `ibisCorner` per channel simulation with the
+`<simulation.pcbtransientchannelsimulation ibisCorner="maximum">` prop, which
+Circuit JSON records as `ibis_corner`. The selected column drives vendor
 conversion, reference checks, inferred supplies and waveform or ramp edge
 planning, including aggressors. Check `compiled.evidence.ibis_corner` and the
 resolved `stackup` before comparing runs. Explicit sources retain their own
 values. Check the mismatch warning when both terminal references are known.
 A retained physical source releases die biases for all models. Missing vendor data can prevent a solve.
-`RoutedPipelineSolver.sweepIbisCorners({ input, context })` overrides
-`ibisCorner` and runs minimum, typical and maximum sequentially. It rejects
+`RoutedPipelineSolver.sweepIbisCorners({ input, context })` sets
+`ibis_corner` on every channel simulation and runs minimum, typical and maximum sequentially. It rejects
 on any failed solve. All three runs save internal die and rail probes.
-Explicit `ibisCorner: "typical"` also requests these probes. Omitting the
+An explicit `ibisCorner="typical"` also requests these probes. Omitting the
 corner keeps the lighter default capture with inferred ideal supplies.
 A differential die trace subtracts the negative receiver die pad when
 both legs are modeled. A missing opposite pad fails compilation with
