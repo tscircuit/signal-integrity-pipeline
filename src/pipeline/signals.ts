@@ -38,7 +38,7 @@ export function prepareChannelSimulation(
     circuit,
     sources,
     nearbyGapMm,
-    corner: options.ibisCorner,
+    corner: channelSimulation.ibis_corner,
   }
   const signalPins = inspectSignalPins(inspection)
   const scopedPins = scopeSignalPins({ ...inspection, signalPins })

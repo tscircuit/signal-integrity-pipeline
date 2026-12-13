@@ -39,6 +39,7 @@ import { routedStage } from "./routed-stage"
 import type { RoutedStageSolver } from "./routed-stage-solver"
 import { RoutedTransientStage } from "./routed-transient-stage"
 import { TransientChannelSimulationPlanSolver } from "./transient-channel-simulation-plan"
+import { withIbisCorner } from "./with-ibis-corner"
 
 /** All six rows exist before the first step and publish their results in planning order. */
 export const routedStages = [
@@ -126,7 +127,7 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
     super(captureBoard(input))
     this.context = context
   }
-  /** Execute each vendor column sequentially, preserving evidence and rejecting incomplete sweeps. */
+  /** Run every channel simulation at each vendor column sequentially, preserving evidence and rejecting incomplete sweeps. */
   static async sweepIbisCorners({
     input,
     context,
@@ -138,7 +139,13 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
     const runs: CornerRun[] = []
     for (const corner of ["minimum", "typical", "maximum"] as const) {
       const solver = new RoutedPipelineSolver({
-        input: { ...board, ibisCorner: corner },
+        input: {
+          ...board,
+          circuitJson: withIbisCorner({
+            circuitJson: board.circuitJson,
+            ibisCorner: corner,
+          }),
+        },
         context,
       })
       await solver.solveAsync()

@@ -2,6 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { createNativeSolver } from "../../../src/adapters"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
+import { withIbisCorner } from "../../../src/pipeline/with-ibis-corner"
 import { renderTwoTracePlanInput } from "../../fixtures/two-trace-plan-input"
 import { vendorAvailable } from "../../fixtures/vendor-models"
 
@@ -18,7 +19,10 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
     const solver = new RoutedPipelineSolver({
       input: {
         ...input,
-        ibisCorner: "maximum",
+        circuitJson: withIbisCorner({
+          circuitJson: input.circuitJson,
+          ibisCorner: "maximum",
+        }),
         accuracy: "refined",
         supplyImpedance: {
           resistanceOhms: 0.1,

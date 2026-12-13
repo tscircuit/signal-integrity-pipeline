@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
 import { createNativeSolver } from "../../../src/adapters"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
+import { withIbisCorner } from "../../../src/pipeline/with-ibis-corner"
 import {
   loadVendorModel,
   vendorAvailable,
@@ -33,10 +34,9 @@ test.skipIf(
     }
     const solver = new RoutedPipelineSolver({
       input: {
-        circuitJson,
+        circuitJson: withIbisCorner({ circuitJson, ibisCorner: "typical" }),
         ibisSources,
         accuracy: "standard",
-        ibisCorner: "typical",
         nearbyGapMm: 1,
       },
       context: { runSolver: createNativeSolver(), progress: () => undefined },

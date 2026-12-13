@@ -121,8 +121,9 @@ chip port. Additional pins with the same IBIS signal name and role on the
 same board net share the selected reference when it is unique. Unmapped
 balls contribute nothing. See [package assumptions](docs/simulation-accuracy.md#mapped-package-connections).
 Each inferred rail and identified DC supply gets the same feed and a
-`SUPPLY_i` board-side probe. Square-wave sources keep their specified waveform. Set `input.ibisCorner` to `"minimum"`, `"typical"` (default)
-or `"maximum"` for one vendor model column across the board. Ground returns use an
+`SUPPLY_i` board-side probe. Square-wave sources keep their specified waveform. Set `ibisCorner` on a
+`<simulation.pcbtransientchannelsimulation>` to `"minimum"`, `"typical"` (default)
+or `"maximum"` for one vendor model column across that simulation. Ground returns use an
 infinite-plane spreading estimate over the shared vertical span. A ground-to-power reference
 change has no solved return path and uses a flagged distance estimate. Slots, finite plane edges
 and cavity modes remain outside the model. A completed capture alone cannot establish timing compliance.
@@ -166,7 +167,7 @@ missing or invalid matrix definitions still fail.
 With only inferred ideal supplies, die POWER/GND references default to
 ideal bias. Retaining a physical source or specifying a feed releases
 converter rail clamps and keeps package R/L/C in the path. Those runs and
-explicit `ibisCorner` selections (including typical) include `_DIE` probes
+simulations with an explicit `ibisCorner` (including typical) include `_DIE` probes
 relative to internal pulldown or the opposite differential die pad (required for pairs), plus
 `DIE_RAIL_` supply probes. Unsuffixed receivers are board-pin measurements.
 The solver rejects reversed die supplies. Positive rails alone do not

@@ -23,7 +23,6 @@ export function buildExperiment({
       : resolutions[input.accuracy ?? "standard"]
   const prepared = prepareChannelSimulation({
     resolution,
-    ibisCorner: input.ibisCorner,
     boardCircuitJson: input.circuitJson,
     sources: input.ibisSources,
     ...validatedChannelSimulation,
@@ -55,7 +54,7 @@ export function buildExperiment({
     traceContacts: snapshot(traceContacts),
     modeling: snapshot({
       ...modeling,
-      ibisCorner: input.ibisCorner,
+      ibisCorner: channelSimulation.ibis_corner,
       supplyImpedance: input.supplyImpedance,
     }),
     controls: snapshot(prepared.controls),
