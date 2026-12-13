@@ -3,6 +3,7 @@ import type { CircuitJson, SourcePortId } from "../board"
 import { referenceVoltages } from "../buffers"
 import type { Modeling } from "../model"
 import { voltageSourceTerminals } from "../simulation"
+import { declaredDieRailVoltages } from "./declared-die-rail-voltages"
 import { disagreeingReferenceMessage } from "./disagreeing-reference-message"
 import { netKey } from "./net-key"
 import { retainedVoltageSources } from "./retained-voltage-sources"
@@ -19,6 +20,7 @@ interface ReferenceBias {
 /** Circuit with its retained sources and any inferred supplies. */
 interface ChannelSimulationSupplies {
   dcRailSourceIds: string[]
+  dieRailVoltages: Record<SourcePortId, number>
   warnings: string[]
   circuit: CircuitJson
   supplies: NonNullable<Modeling["supplies"]>
@@ -106,7 +108,7 @@ export function withChannelSimulationSupplies(
       dcRailSourceIds.push(source.simulation_voltage_source_id)
     if (Math.abs(source.voltage - expected) > REFERENCE_VOLTAGE_TOLERANCE_V)
       warnings.push(
-        `${source.simulation_voltage_source_id}: explicit ${source.voltage} V differs from IBIS reference ${expected} V. The source drives the package, switching coefficients retain corner bias.`,
+        `${source.simulation_voltage_source_id}: explicit ${source.voltage} V differs from IBIS reference ${expected} V. The source sets the die rails; switching coefficients retain corner bias.`,
       )
   }
   const discardedSources = new Set<CircuitJson[number]>(
@@ -114,6 +116,12 @@ export function withChannelSimulationSupplies(
   )
   return {
     dcRailSourceIds,
+    dieRailVoltages: declaredDieRailVoltages({
+      sources,
+      pins,
+      connectivity,
+      reference,
+    }),
     warnings,
     circuit: circuit.filter((record) => !discardedSources.has(record)),
     supplies,

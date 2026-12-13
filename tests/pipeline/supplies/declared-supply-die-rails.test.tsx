@@ -15,7 +15,7 @@ test.skipIf(
     !vendorAvailable(vendorModels.am335x.file) ||
     !vendorAvailable(vendorModels.ddr3.file),
 )(
-  "a declared supply leaves the die rails swinging behind the package",
+  "a declared supply holds the die rails ideal at its voltage",
   async () => {
     const circuitJson = await renderCoreSignals(
       <SharedSupplyCoupon supplyVolts={1.575} />,
@@ -33,7 +33,7 @@ test.skipIf(
     })
     await solver.solveAsync()
     const [{ compiled, capture }] = solver.getOutput().channelSimulations
-    assert.doesNotMatch(compiled.deck, /^VDIE/m)
+    assert.match(compiled.deck, /^VDIE\d+ DIE\d+ 0 1\.575$/m)
     const rails = capture.probes.filter((probe) =>
       probe.name.startsWith("DIE_RAIL_"),
     )
@@ -41,7 +41,7 @@ test.skipIf(
     const offsets = rails.flatMap((rail) =>
       rail.voltageLevels.map((volts) => Math.abs(volts - 1.575)),
     )
-    assert.ok(Math.max(...offsets) > 0.25)
+    assert.ok(Math.max(...offsets) < 1e-6)
   },
   120000,
 )

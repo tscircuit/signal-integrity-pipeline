@@ -17,11 +17,13 @@ export function modelRunDefinition({
   model,
   packageRails,
   parallelRailPins,
+  dieRailVoltages,
   corner = "typical",
   plan,
 }: {
   packageRails?: boolean
   parallelRailPins?: Modeling["parallelRailPins"]
+  dieRailVoltages?: Modeling["dieRailVoltages"]
   corner?: IbisModelDefinition["corner"]
   model: PipelineIbisModel
   plan: Pick<
@@ -105,6 +107,18 @@ export function modelRunDefinition({
     packagePolicy,
   }
   if (packageRails) definition.packageDieRails = "package"
+  const modelPorts = new Set<string>(Object.values(pinMap))
+  for (const ports of Object.values(references)) {
+    for (const port of Object.values(ports)) {
+      if (port !== undefined) modelPorts.add(port)
+    }
+  }
+  const railVoltages: Record<string, number> = Object.create(null)
+  for (const [port, volts] of Object.entries(dieRailVoltages ?? {})) {
+    if (modelPorts.has(port)) railVoltages[port] = volts
+  }
+  if (Object.keys(railVoltages).length)
+    definition.dieRailVoltages = railVoltages
   return {
     definition,
     run: {

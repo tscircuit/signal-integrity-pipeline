@@ -246,7 +246,8 @@ conversion, reference checks, inferred supplies and waveform or ramp edge
 planning, including aggressors. Check `compiled.evidence.ibis_corner` and the
 resolved `stackup` before comparing runs. Explicit sources retain their own
 values. Check the mismatch warning when both terminal references are known.
-A retained physical source releases die biases for all models. Missing vendor data can prevent a solve.
+A retained physical source sets the ideal die bias of every IBIS reference on
+its net to its voltage. Only a supply feed releases the biases. Missing vendor data can prevent a solve.
 Models from different vendors often agree at `typ` but not at `min` or
 `max`: a DDR3 DRAM model gives its supply 1.425 V at `min` while a controller
 model rated for 10% gives the same net 1.35 V. A `<voltagesource>` on that

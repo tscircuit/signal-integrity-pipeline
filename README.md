@@ -163,9 +163,10 @@ Branched routes remain unsupported. Inline IBIS coupled package matrices are
 validated before the deck is built and lowered to a passive lumped package. Unlisted
 pins follow the IBIS [Pin]/[Package] hierarchy and merged rail bus rules;
 missing or invalid matrix definitions still fail.
-With only inferred ideal supplies, die POWER/GND references default to
-ideal bias. Retaining a physical source or specifying a feed releases
-converter rail clamps and keeps package R/L/C in the path. Those runs and
+Die POWER/GND references are ideal biases behind the package R/L/C. A
+declared source sets the bias of every IBIS reference on its net to its
+voltage. Only a supply feed (`supplyImpedance`) releases the biases, so
+the die rails follow package current. Runs with a source or a feed and
 explicit `ibisCorner` selections (including typical) include `_DIE` probes
 relative to internal pulldown or the opposite differential die pad (required for pairs), plus
 `DIE_RAIL_` supply probes. Unsuffixed receivers are board-pin measurements.

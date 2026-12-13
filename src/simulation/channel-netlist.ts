@@ -41,7 +41,6 @@ import type { CircuitNodes, Declarations } from "./types"
 interface ChannelNetlistState {
   experiment: Declarations["experiments"][number]
   nodes: CircuitNodes
-  physicalSupply: boolean
   electricalLines: string[]
   sources: Produced<ValidatedIbisSources>
   scope: ArtifactScope
@@ -140,9 +139,6 @@ export class ChannelNetlistSolver extends BaseSolver {
     return {
       experiment: { ...experiment, probes },
       nodes,
-      physicalSupply: circuit.some(
-        (record) => record.type === "simulation_voltage_source",
-      ),
       electricalLines: lines,
       sources: validateIbisSources({
         models: experiment.models,
@@ -158,9 +154,8 @@ export class ChannelNetlistSolver extends BaseSolver {
     this.state ??= this.initialize()
     const { experiment, sources } = this.state
     const model = experiment.models[this.models.length]
-    const packageRails =
-      this.input.modeling.supplyImpedance !== undefined ||
-      this.state.physicalSupply
+    // Die rails stay ideal unless a supply feed is requested; a declared source sets their voltage.
+    const packageRails = this.input.modeling.supplyImpedance !== undefined
     const [[compiled]] = compileBuffers({
       validated: sources.value,
       plans: [{ ...experiment, models: [model] }],
@@ -170,6 +165,7 @@ export class ChannelNetlistSolver extends BaseSolver {
           corner: this.input.modeling.ibisCorner,
           packageRails,
           parallelRailPins: this.input.modeling.parallelRailPins,
+          dieRailVoltages: this.input.modeling.dieRailVoltages,
         }),
       ibisSwitchingCoefficientTolerance:
         this.input.ibisSwitchingCoefficientTolerance,
