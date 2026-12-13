@@ -22,6 +22,7 @@ export function experimentManifest({
       simulationPcbTransientChannelSimulationId: id,
       name,
       ibisCorner: modeling.ibisCorner ?? "typical",
+      probeAtReceiverDie: modeling.probeAtReceiverDie === true,
       warnings,
     }),
   )

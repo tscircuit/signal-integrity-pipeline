@@ -257,14 +257,18 @@ planning fails with `Net VCC: .TX needs 1.35 V and .RX needs 1.425 V at the
 minimum IBIS corner; add a <voltagesource> to set it.`
 `RoutedPipelineSolver.sweepIbisCorners({ input, context })` sets
 `ibis_corner` on every channel simulation and runs minimum, typical and maximum sequentially. It rejects
-on any failed solve. All three runs save internal die and rail probes.
-An explicit `ibisCorner="typical"` also requests these probes. Omitting the
-corner keeps the lighter default capture with inferred ideal supplies.
-A differential die trace subtracts the negative receiver die pad when
-both legs are modeled. A missing opposite pad fails compilation with
-`ibis_contract` to prevent a mislabeled single-ended comparison. Single-ended
-traces reference local pulldown. The extra saved vectors change deck and
-artifact hashes compared with an implicit typical run. Auxiliary leg
+on any failed solve. The minimum and maximum runs save die rail probes;
+`ibisCorner="typical"` plans the same run as no corner.
+
+Receiver waveforms are pin voltages unless the channel simulation sets
+`probeAtReceiverDie`, which records them at the receiver's die pad under the
+same names. A controller receiving a DDR read decides at its die, so a read
+block sets it; JEDEC states DRAM input levels at the balls, so a write block
+leaves it off. Run the same block twice to compare both views. A
+differential die waveform subtracts the negative receiver die pad. A missing
+opposite pad fails compilation with `ibis_contract` to prevent a mislabeled
+single-ended comparison. Single-ended die waveforms reference the die
+pulldown. Without package values the die pad is the pin. Auxiliary leg
 copies measured against global ground omit receiver guides and margins
 when their reference differs from the declared pin reference.
 Inspect warnings and resolution status in each
@@ -301,7 +305,8 @@ The same maximum corner with the illustrative 0.1 Ω, 1 nH, 10 nF feed
 caused the driver supply to reverse at about 11.86 ns. The pipeline now
 rejects this combination with `supply_reference`. Fixed-bias IBIS currents
 can become nonphysical as internal references move. Inspect `DIE_RAIL_`
-and compare `_DIE` against board-pin waveforms even on accepted runs.
+and compare a `probeAtReceiverDie` run against the pin run even on accepted
+runs.
 The guard catches polarity reversal only. It cannot certify valid bias,
 predict damage, or establish compliance. These results are synthetic.
 
@@ -329,7 +334,7 @@ feed. See the compiled evidence for the resolved materials.
   entries at or below Vinl and at or above Vinh. Times are interpolated
   seconds from simulation start. A trace starting high has no rising entry
   until it drops below Vinh and returns. Ringing counts again.
-- Compare board pins and available `_DIE` probes separately. Guides do not
+- Compare pin and `probeAtReceiverDie` runs separately. Guides do not
   follow rail droop or corner-specific model specs. They cannot establish
   timing or noise margin at a sampling instant. A minimum or maximum vendor
   value left as `NA` uses its typical value, the usual reading of `NA` in

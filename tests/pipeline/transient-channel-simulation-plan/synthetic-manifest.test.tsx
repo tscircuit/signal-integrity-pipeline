@@ -66,6 +66,7 @@ test("synthetic planning emits the receiver paths and hashes the supplied bytes"
         simulationPcbTransientChannelSimulationId,
         name: "TWO",
         ibisCorner: "typical",
+        probeAtReceiverDie: false,
         warnings: [],
       },
     ],

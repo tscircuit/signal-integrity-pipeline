@@ -18,6 +18,7 @@ export function DaisyChainFixture({
   placedLoad = false,
   nearbyCopperInclusionDistance,
   ibisCorner,
+  probeAtReceiverDie,
   children,
 }: {
   routeFinalLeg: boolean
@@ -30,6 +31,7 @@ export function DaisyChainFixture({
   placedLoad?: boolean | "mapped"
   nearbyCopperInclusionDistance?: string | number
   ibisCorner?: PcbTransientChannelSimulationProps["ibisCorner"]
+  probeAtReceiverDie?: boolean
   children?: ReactNode
 }): JSX.Element {
   const driver = ".TX > .Y"
@@ -175,6 +177,7 @@ export function DaisyChainFixture({
         allowUnroutedTraces={!routeFinalLeg || idealMiddleLeg || bypassFinalLeg}
         nearbyCopperInclusionDistance={nearbyCopperInclusionDistance}
         ibisCorner={ibisCorner}
+        probeAtReceiverDie={probeAtReceiverDie}
       >
         <simulation.pcbdriverreceiverchannel
           name="DATA"

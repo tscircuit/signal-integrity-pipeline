@@ -11,6 +11,8 @@ export interface Modeling {
     Record<SourcePort["source_port_id"], readonly string[]>
   >
   ibisCorner?: IbisCorner
+  /** Also record each receiver at its IBIS die pad. */
+  probeAtReceiverDie?: boolean
   /** Physical DC sources identified during planning across IBIS references. */
   dcRailSourceIds?: readonly string[]
   /** Effective series feed and optional board-side shunt per identified DC rail, in SI units. */

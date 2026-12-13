@@ -28,8 +28,10 @@ import { createRouteEndpoint } from "./create-route-endpoint"
 import { planeDiffusion } from "./energy/plane-diffusion"
 import { finite } from "./finite"
 import { lowestStimulusFrequencyHz } from "./lowest-stimulus-frequency-hz"
-import { dieProbes } from "./netlist/die-probes"
+import { dieNodes } from "./netlist/die-nodes"
+import { dieRailProbes } from "./netlist/die-rail-probes"
 import { namespaceSpice } from "./netlist/namespace-spice"
+import { probesAtReceiverDie } from "./netlist/probes-at-receiver-die"
 import { spiceWords } from "./netlist/spice-words"
 import { offsetPoint } from "./offset-point"
 import { type RouteContactKey, routeContactKey } from "./route-contact-key"
@@ -119,7 +121,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       throw new Error(`Experiment ${id} is missing timing.maxStepSeconds`)
     const { models } = channelNetlist
     const { materials } = extracted
-    const probes = [...channelNetlist.probes]
+    let probes = [...channelNetlist.probes]
     const circuit = cloneCircuitJson(this.input.circuitJson)
     const db = cju(circuit)
     const ports = db.pcb_port.list()
@@ -306,14 +308,22 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       }
     }
     const corner = this.input.modeling.ibisCorner ?? "typical"
+    const die = dieNodes({ netlist: channelNetlist })
+    const probeAtReceiverDie = this.input.modeling.probeAtReceiverDie === true
+    if (probeAtReceiverDie)
+      probes = probesAtReceiverDie({
+        probes,
+        pads: die.pads,
+        receiverPorts: new Set(
+          receiverPaths.map((path) => path.toSourcePortId),
+        ),
+      })
     if (
       this.input.modeling.supplyImpedance ||
       db.simulation_voltage_source.list().length ||
-      this.input.modeling.ibisCorner !== undefined
+      corner !== "typical"
     )
-      probes.push(
-        ...dieProbes({ netlist: channelNetlist, offset: probes.length }),
-      )
+      probes.push(...dieRailProbes({ rails: die.rails, offset: probes.length }))
     // Save probe nodes and behavioural-source branch dependencies.
     const probeNodes = probes.flatMap((probe) => [
       probe.signalNode,
@@ -446,6 +456,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       plane_diffusion_seconds: planeDiffusionSeconds,
       cell_plane_diffusion_seconds: ladder.cellPlaneTimes,
       ibis_corner: corner,
+      probe_at_receiver_die: probeAtReceiverDie,
       supply_impedance: this.input.modeling.supplyImpedance,
       endpoint_nodes: endpointNodes,
       probes,

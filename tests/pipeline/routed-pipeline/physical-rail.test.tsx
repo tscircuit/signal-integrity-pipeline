@@ -72,7 +72,10 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
     assert.ok(Math.abs(rail.voltageLevels[0] - 3.225) < 0.001)
     const settled = capture.timestampsSeconds.findIndex((t) => t > 8e-9)
     assert.ok(Math.abs(rail.voltageLevels[settled] - 3.275) < 0.01)
-    assert.ok(capture.probes.some((p) => p.name === "DATA_0_DIE"))
+    assert.ok(
+      !capture.probes.some((p) => p.name.endsWith("_DIE")),
+      "receivers stay at their pins unless the block asks for the die",
+    )
   },
   30000,
 )

@@ -9,6 +9,7 @@ import {
   vendorModels,
 } from "../../fixtures/vendor-models"
 import { renderCoreSignals } from "../../support/core-render"
+import { withProbeAtReceiverDie } from "../../support/with-probe-at-receiver-die"
 
 test.skipIf(
   process.env.SI_NATIVE_TESTS !== "1" ||
@@ -31,21 +32,26 @@ test.skipIf(
       "models/W631GG6MB-12.ibs": await loadVendorModel(vendorModels.ddr3),
     }
     const { runs, extremes } = await RoutedPipelineSolver.sweepIbisCorners({
-      input: { circuitJson, ibisSources, accuracy: "checked", nearbyGapMm: 1 },
+      input: {
+        circuitJson: withProbeAtReceiverDie({ circuitJson }),
+        ibisSources,
+        accuracy: "checked",
+        nearbyGapMm: 1,
+      },
       context: { runSolver: createNativeSolver(), progress: () => undefined },
     })
-    const die = extremes.find((p) => p.name === "DATA_0_DIE")?.commonWindow
+    const die = extremes.find((p) => p.name === "DATA_0")?.commonWindow
     assert.equal(die?.completeBits, 15)
     assert.ok(die!.widthSeconds > 1.85e-9 && die!.widthSeconds < 1.97e-9)
     for (const { result } of runs) {
       const [channel] = result.channelSimulations
       assert.equal(channel.resolutionCheck?.status, "stable")
       const probe = channel.resolutionCheck.probes.find(
-        (p) => p.name === "DATA_0_DIE",
+        (p) => p.name === "DATA_0",
       )
       assert.ok(probe?.commonWindow)
       assert.ok(probe.commonWindow.widthSeconds > die!.widthSeconds)
-      const data = channel.measurements.find((p) => p.name === "DATA_0_DIE")
+      const data = channel.measurements.find((p) => p.name === "DATA_0")
       assert.equal(data?.margin?.sampledBits, 16)
       assert.equal(data?.margin?.missedCenters, 0)
       assert.ok(

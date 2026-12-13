@@ -11,6 +11,7 @@ import {
   vendorModels,
 } from "../../fixtures/vendor-models"
 import { renderCoreSignals } from "../../support/core-render"
+import { withProbeAtReceiverDie } from "../../support/with-probe-at-receiver-die"
 
 test.skipIf(
   process.env.SI_NATIVE_TESTS !== "1" ||
@@ -20,10 +21,17 @@ test.skipIf(
 )(
   "800 Mbps differential strobe uses the receiver swing at the pin and die",
   async () => {
-    for (const slowStrobe of [false, true]) {
-      const circuitJson = await renderCoreSignals(
+    for (const [slowStrobe, probeAtReceiverDie] of [
+      [false, false],
+      [false, true],
+      [true, false],
+      [true, true],
+    ]) {
+      let circuitJson = await renderCoreSignals(
         <DdrStrobe slowStrobe={slowStrobe} />,
       )
+      if (probeAtReceiverDie)
+        circuitJson = withProbeAtReceiverDie({ circuitJson })
       let ibisCorner: "typical" | "minimum" = "typical"
       if (slowStrobe) ibisCorner = "minimum"
       const ibisSources = {
@@ -41,7 +49,7 @@ test.skipIf(
       })
       await solver.solveAsync()
       const [channel] = solver.getOutput().channelSimulations
-      if (slowStrobe) {
+      if (slowStrobe && probeAtReceiverDie) {
         const assembly = channel.compiled.evidence.assembly as {
           metadata: IbisConversionMetadata
         }[]
@@ -56,7 +64,7 @@ test.skipIf(
           [134.1, 134.1, 265.9, 265.9],
         )
         const timing = channel.measurements.find(
-          (m) => m.name === "DATA_0_DIE",
+          (m) => m.name === "DATA_0",
         )?.strobe
         assert.ok(
           timing?.minimumAfterSeconds &&
@@ -64,21 +72,21 @@ test.skipIf(
             timing.minimumAfterSeconds < 0.51e-9,
         )
       }
-      assert.deepEqual(
-        channel.measurements.find((m) => m.name === "DIE_RAIL_0_0")?.railRange,
-        { lowV: 1.425, highV: 1.575, outside: false },
-      )
-      for (const suffix of ["", "_DIE"]) {
-        const clock = channel.measurements.find(
-          (m) => m.name === `DQS_0${suffix}`,
+      if (slowStrobe)
+        assert.deepEqual(
+          channel.measurements.find((m) => m.name === "DIE_RAIL_0_0")
+            ?.railRange,
+          { lowV: 1.425, highV: 1.575, outside: false },
         )
+      {
+        const clock = channel.measurements.find((m) => m.name === "DQS_0")
         assert.equal(clock?.guides?.low, -0.35)
         assert.equal(clock?.guides?.high, 0.35)
         assert.ok(clock?.margin?.sampledBits)
         const timing = channel.measurements.find(
-          (m) => m.name === `DATA_0${suffix}`,
+          (m) => m.name === "DATA_0",
         )?.strobe
-        assert.equal(timing?.clockProbe, `DQS_0${suffix}`)
+        assert.equal(timing?.clockProbe, "DQS_0")
         assert.equal(timing?.clockCheck, "differential-swing")
         assert.equal(timing?.differentialThresholdV, 0.35)
         assert.equal(timing?.completeEdges, 14)

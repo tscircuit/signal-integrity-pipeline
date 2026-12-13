@@ -55,6 +55,7 @@ export function buildExperiment({
     modeling: snapshot({
       ...modeling,
       ibisCorner: channelSimulation.ibis_corner,
+      probeAtReceiverDie: channelSimulation.probe_at_receiver_die,
       supplyImpedance: input.supplyImpedance,
     }),
     controls: snapshot(prepared.controls),

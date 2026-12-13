@@ -42,9 +42,7 @@ export function forwardedClock({
       return measurement
     const skew = drive.start_time_ms - data.start_time_ms
     if (Math.abs(skew / data.bit_duration_ms - 0.5) > 1e-9) return measurement
-    let clockProbe = `${clock.name}_0`
-    if (experiment.deck?.probes[i].simulationVoltageProbeId.startsWith("die_"))
-      clockProbe += "_DIE"
+    const clockProbe = `${clock.name}_0`
     const index = measurements.findIndex((m) => m.name === clockProbe)
     const reference = measurements[index]
     const probe = experiment.deck?.probes[index]

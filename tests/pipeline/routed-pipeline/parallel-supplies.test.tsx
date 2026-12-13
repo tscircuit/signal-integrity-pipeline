@@ -3,7 +3,6 @@ import assert from "node:assert/strict"
 import type { IbisConversionMetadata } from "@tscircuit/ibis-to-spice"
 import { createNativeSolver } from "../../../src/adapters"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
-import { withIbisCorner } from "../../../src/pipeline/with-ibis-corner"
 import { DdrStrobe } from "../../fixtures/ddr-strobe"
 import { renderSignals } from "../../fixtures/signal-render"
 import {
@@ -11,6 +10,7 @@ import {
   vendorAvailable,
   vendorModels,
 } from "../../fixtures/vendor-models"
+import { withProbeAtReceiverDie } from "../../support/with-probe-at-receiver-die"
 
 test.skipIf(
   process.env.SI_NATIVE_TESTS !== "1" ||
@@ -30,7 +30,7 @@ test.skipIf(
     }
     const solver = new RoutedPipelineSolver({
       input: {
-        circuitJson: withIbisCorner({ circuitJson, ibisCorner: "typical" }),
+        circuitJson: withProbeAtReceiverDie({ circuitJson }),
         ibisSources,
         accuracy: "standard",
         nearbyGapMm: 1,
@@ -57,9 +57,7 @@ test.skipIf(
     assert.ok(tx.minimumV > 1.15 && tx.minimumV < 1.3)
     assert.equal(tx.railRange?.outside, true)
     assert.equal(rx.railRange?.outside, false)
-    const timing = channel.measurements.find(
-      (m) => m.name === "DATA_0_DIE",
-    )?.strobe
+    const timing = channel.measurements.find((m) => m.name === "DATA_0")?.strobe
     assert.ok(
       timing?.minimumDataMarginV &&
         timing.minimumDataMarginV > 0.32 &&
