@@ -107,10 +107,16 @@ if __name__ == "__main__":
     assert np.all(check(reduced, 20e6, 2.5e9) < 0.05)
     frequencies = np.geomspace(20e6, 2.5e9, 1001)
     errors = []
+    absolute = []
     for shift in np.linspace(0, 25e6, 101):
         a = shifted(reduced, shift, frequencies)
         b = shifted(reference, shift, frequencies)
+        # DC plus skin impedance divided by S sqrt(f), h = shift in Hz.
+        dc = np.sqrt(2 * shift / frequencies)
+        target = np.sqrt(2 * (shift / frequencies + 1j))
+        absolute.append([np.max(abs((dc + z.real) / target.real - 1)) for z in (a, b)])
         r, x = a.real / b.real, a.imag / b.imag
         errors.append(np.max(abs(np.array([r, x, x / r]) - 1), axis=1))
+    print("peak total R errors against square root (five, nine)", np.max(absolute, axis=0))
     print("peak shifted errors (R, X, X/R)", np.max(errors, axis=0))
     assert np.max(errors) < 0.05
