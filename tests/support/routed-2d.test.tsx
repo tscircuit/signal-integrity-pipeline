@@ -412,6 +412,20 @@ describe("via-in-pad route", () => {
     )
   })
 
+  test("a blind via without a crossed plane requires a declared coax diameter", () => {
+    assert.throws(
+      () =>
+        routeTransitions({
+          circuit: viaCircuit,
+          scope: viaScope,
+          geometry: viaGeometry,
+          endpoint: ({ wire }) => wire.layer,
+          groundPort: "source_net_0",
+        }),
+      /viaCoaxDiameterMm.*pcb_via_.*barrel/,
+    )
+  })
+
   test("connects surface pad capacitance through the vias", () => {
     const viaTransitions = routeTransitions({
       circuit: viaCircuit,
