@@ -6,6 +6,8 @@ export interface SolverRequest {
   files: Record<string, string>
   args: string[]
   outputFiles: string[]
+  /** Local real binary raw data carried as base64 in the text protocol. */
+  nativeBinaryRaw?: true
 }
 
 export interface SolverResult {
@@ -18,6 +20,8 @@ export interface SolverResult {
 /** Reject on failure or return a nonzero exitCode. Logs are evidence only. */
 export interface RunSolver {
   (request: SolverRequest, signal?: AbortSignal): Promise<SolverResult>
+  /** This runner can return binary raw data in the caller's byte order. */
+  readonly nativeBinaryRaw?: true
   /** Preferred concurrent submissions for this runner. Defaults to one. */
   readonly maxConcurrentRuns?: number
 }
