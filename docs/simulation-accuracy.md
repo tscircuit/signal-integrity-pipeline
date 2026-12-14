@@ -131,7 +131,7 @@ measures sensitivity to numerical choices and supplies no physical ground truth.
 
 ### Angled traces
 
-The oblique correction solves a parallel cross section at the closest
+For nonintersecting projections the oblique correction solves a parallel cross section at the closest
 centreline distance. It uses the same distance recorded in the evidence.
 Previously a 0.3501 mm spacing on the TSX fixture became 0.351 mm,
 reducing the calculated capacitor from 22.906 fF to 22.827 fF.
@@ -1087,3 +1087,33 @@ combined endpoints would also include corner drift. In checked mode,
 a change greater than 1% of a bit in any of the three delay statistics
 flags numerical sensitivity. These summaries do not compare individual
 edge times when the extrema stay fixed.
+
+### Adjacent layers with intersecting centre lines
+
+For a point a distance x along a straight trace from the crossing,
+its perpendicular distance to the other infinite centre line is
+`abs(x sin(angle))`. Integrate the parallel section mutual capacitance
+per metre at that separation over the allotted length of the shorter
+trace. The plane slice comes from the earlier layer in stackup order.
+This assumes one local environment across the crossing. A tie in length
+uses the smaller end distance. Trim the arms equally around the crossing
+until an endpoint limits one arm, then give the rest to the other arm.
+
+The integration uses the existing panel count per nonempty arm. Space
+boundaries uniformly in `asinh(x sin(angle) / dielectricGap)` to resolve
+the central region where lateral separation is below the vertical gap.
+Weight each midpoint by its physical interval length. This adds up to
+two field solves per panel before caching for each crossing.
+
+On ohmx-box the 0.15 mm right-angle TSX crossing in
+`tests/simulation/route-oblique/broadside.test.tsx` gave 263.82 or
+243.98 fF depending on declaration order under the old constant-spacing
+rule. Both orders now give 75.73 fF. Holding the boundary mesh at 12
+panels and increasing only intervals per arm to 24 and 96 gave 75.93 and
+75.99 fF. The 0.34% change from 12 to 96 measures integration sensitivity.
+Physical error is unknown. There is no correction for the other trace's
+finite ends, changes to isolated self capacitance, or magnetic coupling.
+The capacitor stays at the nearest ladder nodes. Noncrossing encounters
+still use the closest spacing and twice the reference gap divided by
+angle sine as a length cap. Moving a crossing past an endpoint can
+therefore cause a discontinuity.

@@ -8,7 +8,7 @@ import {
   renderCopperGeometryBoard,
 } from "../../fixtures/copper-geometry-board"
 
-test("crossed layer capacitance depends on declaration order", async () => {
+test("crossed layer capacitance is independent of declaration order", async () => {
   const results = []
   for (const reverse of [false, true]) {
     const selected = <CopperTrace name="Selected" width={0.15} />
@@ -78,5 +78,7 @@ test("crossed layer capacitance depends on declaration order", async () => {
     expect(crossing?.capacitanceF).toBeGreaterThan(0)
     results.push(crossing!.capacitanceF!)
   }
-  expect(results[0] / results[1]).toBeGreaterThan(1.08)
+  // A 96-interval replay with the same boundary mesh gives 75.989 fF.
+  expect(results[0] * 1e15).toBeCloseTo(75.989, 0)
+  expect(results[0] / results[1]).toBeCloseTo(1, 10)
 })
