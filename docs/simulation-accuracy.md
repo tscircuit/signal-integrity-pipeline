@@ -1143,12 +1143,42 @@ matrix is inverse(Y) times μ₀/(2π) in consistent length units. The
 return fractions are columns of −G inverse(Y). These are signed shares
 for individual excitations. Actual currents superpose across active lanes.
 
-Check reciprocity and positive energy, add each exterior lead's self
-inductance to its diagonal and reverse the corresponding row and column
+For multiple signals, estimating each column independently can give
+different transfer values when the source and victim exchange roles.
+Correcting only the diagonal energy does not remove that first-order
+error. Instead, use the current patterns from all excitations as a
+basis for the shared field. Let X contain those patterns as columns,
+K be the field operator, A contain the post totals by excitation (one
+excitation per row), and B be its signal columns. The magnetic energy
+for a combination c is proportional to cᵀ E c, with E = Xᵀ K X.
+Each solver residual rⱼ is the requested potential minus K xⱼ after
+removing the common potential. Every pattern has zero net current,
+so Eᵢⱼ = Bᵢⱼ − xᵢᵀ rⱼ. This uses the existing residuals and avoids
+another dense field multiplication.
+
+For applied signal voltages v, minimizing ½ cᵀ E c − cᵀ B v gives
+E c = B v. The post response is Aᵀ E⁻¹ B, with signal block
+Y = Bᵀ E⁻¹ B. The same weights combine the return currents. Check
+E and Y for positive energy and reciprocity at the existing relative
+tolerance √(machine epsilon). Keeping the patterns and residuals costs
+two vectors per signal. The extra dense inverse has one row per signal.
+
+The four-signal, seven-stitch TSX regression on ohmx-box previously
+gave a relative mismatch of 1.58419 × 10⁻⁸ against a 1.49012 × 10⁻⁸ limit.
+The independent line-source calculation in `tools/reference/posts.py`
+prescribes unit currents directly. At 48 and 60 sources per wall its
+first mutual is 5.16028459 pH and the second signal's self term is
+153.08582216 pH. At all three mesh settings every matrix entry was
+within 0.000001 pH of that reference and the signed ground shares summed
+to one within 10⁻¹². These are regression tolerances for this particular
+static geometry. They do not bound modeling error on a routed board.
+
+Check reciprocity and positive energy, add the exterior lead matrix
+and reverse the corresponding row and column
 for a reversed route. SPICE gets one K per pair, M / sqrt(L₁ L₂).
 Both via records list the other ID, signed henries and coefficient in
 `mutualInductances`. The solver omits magnetic coupling between different
-groups, mutual capacitance, exterior lead coupling, via-to-trace interaction,
+groups, mutual capacitance, via-to-trace interaction,
 return loss and finite-plane propagation. Distant signals on the same two
 pours still interact instantaneously. No distance cutoff is applied.
 
@@ -1160,8 +1190,24 @@ zero potential gives L − M²/L = 3L/4. Run `python tools/reference/posts.py`
 with NumPy to check that last quantity using interior line sources.
 At 48 and 60 points per wall the implied M is 393.183573282 pH. The
 standard harmonic solve agrees to the digits shown. With exterior leads
-the diagonal is 829.048 pH. In ngspice 42 the isolated emitted inductors
-and K stamp gave +2.47045 mV imaginary voltage on an open victim for
-1 A at 1 MHz, and −2.47045 mV after reversing its route, as predicted
-by ωM. The previous deck had zero magnetic transfer. This is a synthetic
-check of a static subnetwork. It cannot establish total routed crosstalk.
+the diagonal is 829.048 pH.
+
+#### Exterior lead coupling
+
+Model straight parallel leads on each side of the plane pair as free-space
+filaments. The ideal planes isolate opposite sides. For two leads starting
+at the same face with lengths a and b and centre spacing d, integrate
+`1 / sqrt(d² + (z − z′)²)` over [0,a] × [0,b]. The two squares of sides
+a and b minus the unmatched square of side |a − b| contain twice this
+integral by symmetry. Each square integral is twice
+`F(x) = x asinh(x/d) − (sqrt(x²+d²) − d)`. Multiply the rectangular
+integral in mm by μ₀/(4π) × 0.001 to obtain henries. The same kernel
+with the plated radius replaces d for self terms. This approximation
+omits plane images outside the gap, pad spreading and nearby trace fields.
+
+The two 0.1321 mm leads per signal add 3.48503 pH to the mutual term
+on the six-layer coupon, giving 396.66861 pH. Direct midpoint integration
+with 256 intervals on each axis agrees within 0.000001 pH. The predicted
+open-victim voltage for 1 A at 1 MHz changes from 2.47045 to 2.49234 mV
+in quadrature and reverses sign when one route reverses. The test isolates
+the magnetic subnetwork. It cannot establish total routed crosstalk.

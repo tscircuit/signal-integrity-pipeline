@@ -1,6 +1,6 @@
 import type { PcbVia } from "circuit-json"
 import type { Matrix } from "../../kernel"
-import { postCurrents } from "./post-currents"
+import { postResponse } from "./post-response"
 
 /** One row of post currents per signal excited at unit potential with other posts grounded. */
 export function postField({
@@ -19,13 +19,11 @@ export function postField({
   partial: Matrix
 }): Matrix {
   if (height === 0) {
-    return [
-      postCurrents({
-        port: 0,
-        rows: partial.map((row, i) => Float64Array.from(row.slice(0, i + 1))),
-        stride: 1,
-      }),
-    ]
+    return postResponse({
+      signals,
+      rows: partial.map((row, i) => Float64Array.from(row.slice(0, i + 1))),
+      stride: 1,
+    })
   }
   const radii = posts.map((p) => p.hole_diameter / 2 + platingMm)
   for (const [i, a] of posts.entries()) {
@@ -101,7 +99,5 @@ export function postField({
       }
     }
   }
-  return Array.from({ length: signals }, (_, port) =>
-    postCurrents({ rows, stride, port }),
-  )
+  return postResponse({ rows, stride, signals })
 }
