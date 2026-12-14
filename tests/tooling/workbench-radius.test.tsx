@@ -1,18 +1,19 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { categorizeCopper } from "../../site/channel-inspector/copper"
 import {
   editScopeRadius,
   stimulusRadius,
   withStimulusRadius,
 } from "../../site/workbench/model/stimulus"
 import { TransientChannelSimulationPlanSolver } from "../../src/pipeline"
-import { DaisyChainFixture } from "../fixtures/daisy-chain-fixture"
-import { renderSignals } from "../fixtures/signal-render"
-import { routedVisualIbis } from "../fixtures/routed-visual-fixture"
 import { Wire } from "../fixtures/copper-scope-board"
+import { DaisyChainFixture } from "../fixtures/daisy-chain-fixture"
+import { routedVisualIbis } from "../fixtures/routed-visual-fixture"
+import { renderSignals } from "../fixtures/signal-render"
 
-test("Workbench radius edits currently leave the declared planner distance unchanged", async () => {
+test("Workbench edits and exports the distance used by the planner", async () => {
   const circuit = await renderSignals({
     expectedErrors: ["pcb_port_not_connected_error"],
     tree: (
@@ -32,6 +33,12 @@ test("Workbench radius edits currently leave the declared planner distance uncha
   const selected = cju([
     ...edited,
   ]).simulation_pcb_transient_channel_simulation.get(id)!
+  const preview = categorizeCopper({
+    circuit: edited,
+    simulation: selected,
+    distanceMm: 1,
+  })
+  assert.ok(preview.copper.some((c) => c.category === "near"))
   const saved = withStimulusRadius({ simulation: selected, defaultMm: 10 })
   const solver = new TransientChannelSimulationPlanSolver({
     circuitJson: edited,
@@ -45,6 +52,6 @@ test("Workbench radius edits currently leave the declared planner distance uncha
       saved.nearby_copper_inclusion_distance,
       solver.getOutput().experiments![0].scope.nearbyGapMm,
     ],
-    [10, 1, 1],
+    [1, 4, 4],
   )
 })
