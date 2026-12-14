@@ -88,7 +88,10 @@ Read `measurements[i].strobe` for the shortest valid time before and after
 received clock edges and `strobe.minimumDataMarginV` for the worst voltage
 margin at those crossings. A zero crossing alone gives no timing estimate.
 Sweep results report conservative minima in
-`extremes[i].commonStrobe` when all runs support them. Group only lanes that share that clock. See
+`extremes[i].commonStrobe` when all runs support them. Group only lanes that share that clock.
+A [late first edge](docs/simulation-accuracy.md#longer-forwarded-clock-routes)
+can shift the clock intervals once if it arrives before the next rise is
+commanded. See
 [assumptions and missing-edge handling](docs/simulation-accuracy.md#forwarded-clock).
 
 Check `measurements[i].railRange` on die rails. An excursion beyond the
@@ -255,7 +258,7 @@ flowchart LR
   disconnect["HTTP client disconnects"] --> queue
   queue --> cancelled["Withdraw queued run or terminate active ngspice"]
   transient --> capture["Actual waveform samples"]
-  capture --> timing["Check receiver bands and sample data voltage and timing at qualified clock edges"]
+  capture --> timing["Check receiver bands, align the first clock edge and sample data at qualified crossings"]
 ```
 
 The backend validates JSON bodies, checks same-origin loopback

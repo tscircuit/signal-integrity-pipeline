@@ -595,9 +595,16 @@ lane with input guides in the simulation is assumed to use it. Separate unrelate
 clock domains. A literal `"01"` does not declare a clock.
 
 The first clock edge launches at data bit 1's center (zero-based). Each
-`completeEdges` interval starts at an edge launch and ends just before
-the next launch. Bit 0 and a partial final interval are excluded. Assume
-clock delay below one bit. Within each interval require one crossing with
+interval normally starts at an edge launch and ends just before the next
+launch. If the first interval has no midpoint crossing, the receiver
+has clock guides and a second full interval is recorded, shift every
+interval by one bit. The bit labels stay fixed. This allows the first
+rise to arrive before the second rising command, up to but excluding
+two bit periods after launch. A missing full clock cycle cannot be
+distinguished from a longer delay. Never realign later edges.
+Bit 0 and a partial final interval are excluded. A delay that moves
+across the one-bit boundary during the run can still cause ambiguity.
+Within each complete interval require one crossing with
 the commanded polarity, at the midpoint of the single-ended input guides
 or zero volts on a differential clock. Pair pin with pin and die with die.
 Linear interpolation finds the data voltage there and the nearest exits
@@ -877,3 +884,23 @@ Both transmitter rails exceed the vendor envelope. Neither comparison
 establishes a preferred drive strength. On-die supply decoupling and
 power-aware switching currents are missing. Adding an arbitrary capacitor
 to make the screen pass would not validate either model.
+
+#### Longer forwarded clock routes
+
+On ohmx-box, the 800 Mbps minimum-column 9 mA strobe fixture above
+ran for 20 ns at standard accuracy with ideal die rails. Only the trace
+length, board width and return plane extent changed. Use
+`<DdrStrobe slowStrobe lengthMm={90} />` to reproduce the longer path.
+
+| Length | First die clock delay | Complete intervals | Die before / after | Minimum sampled margin |
+| --- | ---: | ---: | ---: | ---: |
+| 60 mm | 1167 ps | 14 | 685 / 491 ps | 283 mV |
+| 90 mm | 1351 ps | 13 | 652 / 484 ps | 277 mV |
+
+At 90 mm the old rule marked all 14 launch intervals ambiguous.
+On the same ngspice samples the shifted intervals gave zero ambiguous
+or missed edges. A fourteenth crossing was visible but its interval
+ended after the capture. These are delays from commanded transitions,
+including buffer and package response. The traces are straight, have
+no signal vias and use one data lane. This checks event association,
+not physical delay accuracy or DDR3 compliance.

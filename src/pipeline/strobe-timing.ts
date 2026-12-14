@@ -64,11 +64,11 @@ export function strobeTiming({
     result.differentialThresholdV = clockGuides.high
   let observedTail = Infinity
   let cursor = 1
+  let shift = 0
   // A 01 clock starts low. The first launched edge is on data bit one.
   for (let bit = 1; repeat || bit < bits.length; bit++) {
-    const launch = offset + (bit + 0.5) * period
+    const launch = offset + (bit + 0.5) * period + shift
     if (launch + period > times.at(-1)! + slack) break
-    result.completeEdges++
     let edge = -1
     let at = 0
     while (cursor < times.length) {
@@ -88,6 +88,20 @@ export function strobeTiming({
       if (times[cursor] >= launch + period) break
       cursor++
     }
+    // Only the first empty interval can be flight time. The next rising
+    // command is two periods after launch. Never search it for a better match.
+    if (
+      bit === 1 &&
+      shift === 0 &&
+      edge === -1 &&
+      clockGuides &&
+      launch + 2 * period <= times.at(-1)! + slack
+    ) {
+      shift = period
+      bit--
+      continue
+    }
+    result.completeEdges++
     // Follow the received swing to each band, stopping at the next
     // midpoint recrossing even if it falls outside the launch interval.
     if (edge > 0 && clockGuides) {
