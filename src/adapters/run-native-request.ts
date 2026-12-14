@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { promisify } from "node:util"
+import type { DiagnosticInit } from "../kernel"
 import type { SolverRequest, SolverResult } from "../solver"
 import { contained } from "./contained"
 import { fail } from "./diagnostics"
@@ -61,7 +62,7 @@ export async function runNativeRequest({
       const detail = error as ExecFileException
       const logs = `\n${detail.stdout ?? ""}\n${detail.stderr ?? ""}`
       const code = detail.code ?? detail.signal
-      let upstream
+      let upstream: DiagnosticInit["upstream"]
       if (code != null) upstream = { source: request.solver, code }
       fail("native_solver", `${request.solver}: ${detail.message}${logs}`, {
         cause: error,
