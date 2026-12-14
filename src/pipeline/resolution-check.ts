@@ -115,7 +115,21 @@ export function resolutionCheck({
       )
       const strobe = commonStrobe(strobes)
       const marginsAtClock = strobes.flatMap((s) => s?.minimumDataMarginV ?? [])
+      const delayFields = [
+        "minimumClockDelaySeconds",
+        "maximumClockDelaySeconds",
+        "peakToPeakClockDelaySeconds",
+      ] as const
       const strobeChanged =
+        delayFields.some((key) => {
+          const values = strobes.flatMap((s) => s?.[key] ?? [])
+          if (!values.length) return false
+          if (values.length !== strobes.length) return true
+          return (
+            Math.max(...values) - Math.min(...values) >
+            SCREEN_BIT_FRACTION * strobes[0]!.periodSeconds
+          )
+        }) ||
         Math.max(...marginsAtClock) - Math.min(...marginsAtClock) >
           SCREEN_VOLTS ||
         strobes.some((trial) => {

@@ -34,6 +34,16 @@ test("a late first rise can identify bit one only before the second rising comma
   assert.equal(late?.missedEdges, 0)
   assert.ok(Math.abs(late!.minimumBeforeSeconds! - 0.45e-9) < 1e-18)
   assert.ok(Math.abs(late!.minimumAfterSeconds! - 0.45e-9) < 1e-18)
+  assert.ok(Math.abs(late!.minimumClockDelaySeconds! - 1.3e-9) < 1e-18)
+  const skewed = strobeTiming({
+    ...input,
+    times: input.times.map((t, i) => {
+      if (i === 8 || i === 9) return t + 40e-12
+      return t
+    }),
+  })
+  assert.ok(Math.abs(skewed!.maximumClockDelaySeconds! - 1.34e-9) < 1e-18)
+  assert.ok(Math.abs(skewed!.peakToPeakClockDelaySeconds! - 40e-12) < 1e-18)
   for (const clock of [
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2],
     [0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2],
@@ -42,6 +52,7 @@ test("a late first rise can identify bit one only before the second rising comma
   ]) {
     const invalid = strobeTiming({ ...input, clock })
     assert.ok(invalid?.ambiguousEdges)
+    assert.equal(invalid?.maximumClockDelaySeconds, undefined)
     assert.equal(invalid?.minimumBeforeSeconds, undefined)
   }
 })

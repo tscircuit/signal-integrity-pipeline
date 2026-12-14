@@ -91,7 +91,9 @@ Sweep results report conservative minima in
 `extremes[i].commonStrobe` when all runs support them. Group only lanes that share that clock.
 A [late first edge](docs/simulation-accuracy.md#longer-forwarded-clock-routes)
 can shift the clock intervals once if it arrives before the next rise is
-commanded. See
+commanded. Use `strobe.peakToPeakClockDelaySeconds` for the observed
+[within-run delay range](docs/simulation-accuracy.md#observed-clock-delay-variation),
+including startup. See
 [assumptions and missing-edge handling](docs/simulation-accuracy.md#forwarded-clock).
 
 Check `measurements[i].railRange` on die rails. An excursion beyond the
@@ -258,7 +260,7 @@ flowchart LR
   disconnect["HTTP client disconnects"] --> queue
   queue --> cancelled["Withdraw queued run or terminate active ngspice"]
   transient --> capture["Actual waveform samples"]
-  capture --> timing["Check receiver bands, align the first clock edge and sample data at qualified crossings"]
+  capture --> timing["Check receiver bands, align the first clock edge and measure delay and data at qualified crossings"]
 ```
 
 The backend validates JSON bodies, checks same-origin loopback

@@ -14,6 +14,11 @@ export interface StrobeTiming {
   missedBits: number[]
   /** Smallest signed data margin sampled at a swing-qualified clock crossing. */
   minimumDataMarginV?: number
+  /** Delays from commanded edges, including package and buffer latency. */
+  minimumClockDelaySeconds?: number
+  maximumClockDelaySeconds?: number
+  /** Largest within-capture delay range, excluding shifts between corners. */
+  peakToPeakClockDelaySeconds?: number
   truncatedAfter?: true
   minimumBeforeSeconds?: number
   minimumAfterSeconds?: number
@@ -62,6 +67,8 @@ export function strobeTiming({
   }
   if (clockGuides?.differential)
     result.differentialThresholdV = clockGuides.high
+  let earliest = Infinity
+  let latest = -Infinity
   let observedTail = Infinity
   let cursor = 1
   let shift = 0
@@ -133,6 +140,9 @@ export function strobeTiming({
       result.ambiguousEdges++
       continue
     }
+    const delay = at - (launch - shift)
+    earliest = Math.min(earliest, delay)
+    latest = Math.max(latest, delay)
     const one = bits[bit % bits.length] === "1"
     let limit = low
     let sign = -1
@@ -194,6 +204,12 @@ export function strobeTiming({
   if (!result.completeEdges) return undefined
   if (!clockGuides) return result
   if (result.ambiguousEdges) delete result.minimumDataMarginV
+  else {
+    result.minimumClockDelaySeconds = earliest
+    result.maximumClockDelaySeconds = latest
+    if (result.completeEdges > 1)
+      result.peakToPeakClockDelaySeconds = latest - earliest
+  }
   if (result.ambiguousEdges || result.missedEdges) {
     delete result.minimumBeforeSeconds
     delete result.minimumAfterSeconds

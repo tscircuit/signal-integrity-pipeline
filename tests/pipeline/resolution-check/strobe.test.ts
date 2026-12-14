@@ -34,6 +34,24 @@ test("a clock-relative change above one percent of a bit invalidates stable volt
       },
     ],
   }))
+  const [fast, slow] = [0.2, 0.3].map((delay) => ({
+    ...base,
+    measurements: base.measurements.map((m) => ({
+      ...m,
+      strobe: {
+        ...m.strobe,
+        minimumClockDelaySeconds: delay * 1e-9,
+        maximumClockDelaySeconds: delay * 1e-9 + 5e-12,
+        peakToPeakClockDelaySeconds: 5e-12,
+      },
+    })),
+  }))
+  const drift = resolutionCheck({ base: fast, time: slow, space: fast })
+  assert.equal(drift.status, "sensitive")
+  const combined = drift.probes[0].commonStrobe
+  assert.equal(combined?.minimumClockDelaySeconds, 0.2 * 1e-9)
+  assert.equal(combined?.maximumClockDelaySeconds, 0.3 * 1e-9 + 5e-12)
+  assert.equal(combined?.peakToPeakClockDelaySeconds, 5e-12)
   const [a, b] = [1, 3].map((bit) => ({
     ...base,
     measurements: base.measurements.map((m) => ({

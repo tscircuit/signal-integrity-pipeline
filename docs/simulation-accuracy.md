@@ -904,3 +904,25 @@ ended after the capture. These are delays from commanded transitions,
 including buffer and package response. The traces are straight, have
 no signal vias and use one data lane. This checks event association,
 not physical delay accuracy or DDR3 compliance.
+
+#### Observed clock delay variation
+
+Subtract each original clock command time from its interpolated receiver
+crossing. A one-bit alignment shift changes the search interval only.
+For a swing-qualified sequence with no ambiguous edges, read
+`minimumClockDelaySeconds` and `maximumClockDelaySeconds` on the strobe.
+At least two complete edges are needed for `peakToPeakClockDelaySeconds`.
+A missed data sample does not erase valid clock observations.
+
+On the same 60 mm capture the delays ranged from 1153.4 to 1166.9 ps
+(13.5 ps peak to peak). At 90 mm they ranged from 1309.5 to 1351.4 ps
+(41.9 ps peak to peak). Both extremes occurred on the first two edges
+in each run. This includes startup, polarity effects and pattern history.
+It cannot estimate random jitter or a bit error rate.
+
+A combined strobe reports the earliest and latest delays across its
+runs and the **largest within-run** peak-to-peak value. Subtracting the
+combined endpoints would also include corner drift. In checked mode,
+a change greater than 1% of a bit in any of the three delay statistics
+flags numerical sensitivity. These summaries do not compare individual
+edge times when the extrema stay fixed.
