@@ -200,6 +200,10 @@ interpreting droop. To model a board feed, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
 To isolate the package, set `{ resistanceOhms: 0, inductanceH: 0 }`.
 This holds the board supply ideal while allowing the die voltage to move.
+If you know the die supply network, use
+[`supplyImpedance.dieBypass`](docs/package-power.md#explicit-die-bypass)
+to specify its series resistance, inductance and capacitance once per
+shared die rail pair. Omitting it adds no die capacitor.
 For package-fed rails, map each physical power and ground pin to its own
 chip port. Additional pins with the same IBIS signal name and role on the
 same board net share the selected reference when it is unique. Unmapped
@@ -386,6 +390,7 @@ flowchart TD
   s4 -->|"Netlist"| s5["5. Solve one return analytically or multiple stitches together, group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Missing or irregular opening without a declared equivalent"| stop["Stop with via ID and required span"]
   s5 -->|"Unresolved reference transfer"| unsupported["Stop with via ID"]
+  s5 -->|"Duplicate or unmapped die bypass"| bypassError["Stop with the option or port ID"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
   s6 -->|"Capture and rail checks, optional sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
