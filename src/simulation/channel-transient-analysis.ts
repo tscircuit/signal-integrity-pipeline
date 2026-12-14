@@ -7,6 +7,7 @@ import { spiceProbeRows } from "../observation"
 import { invoke, type SolverContext } from "../solver"
 import { completedCapture } from "./completed-capture"
 import { fail } from "./diagnostics"
+import { solveIndependent } from "./independent/solve-independent"
 import { routedRequest } from "./routed-request"
 import { validateCoverage } from "./validate-coverage"
 import {
@@ -22,6 +23,8 @@ interface DeckRouteEvidence {
 
 /** One async step invokes ngspice once and admits only complete real probe waveforms. */
 export class ChannelTransientAnalysisSolver extends BaseSolver {
+  /** Solve a flat linear transient on independent electrical components. */
+  static readonly solveIndependent = solveIndependent
   override MAX_ITERATIONS = Infinity
   private output?: Experiment
   private artifacts: readonly Artifact[] = []

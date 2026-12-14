@@ -43,6 +43,54 @@ const { channelSimulations, files } = solver.getOutput()
 for (const run of channelSimulations) console.table(run.measurements)
 ```
 
+### Parallel execution of independent transmission lines
+
+Use this separate entry point for an existing flat lossless-line SPICE deck.
+The routed IBIS pipeline still solves coupled nets together. It already runs
+separate experiments concurrently.
+
+```ts
+import { readFile, writeFile } from "node:fs/promises"
+import { ChannelTransientAnalysisSolver } from "@tscircuit/signal-integrity-pipeline"
+import { createNativeSolver } from "@tscircuit/signal-integrity-pipeline/node"
+
+const result = await ChannelTransientAnalysisSolver.solveIndependent({
+  deck: await readFile("ddr126_write.cir", "utf8"),
+  runSolver: createNativeSolver({ maxConcurrentRuns: 10 }),
+  sampleStepSeconds: 5e-12,
+})
+console.log(result.jobs.length, result.vectors.length)
+await writeFile("write.raw", result.toRaw())
+```
+
+```mermaid
+flowchart LR
+  input["Flat deck"] --> validate["Check supported elements and output commands"]
+  validate --> groups["Group terminals sharing an unknown potential"]
+  groups --> pool["Bounded ngspice processes"]
+  pool --> grid["Check coverage and interpolate saved node voltages"]
+  grid --> output["Subtract differential pairs and emit real vectors"]
+  validate --> reject["Reject unsupported dependencies"]
+  pool --> abort["On failure cancel siblings and discard partial output"]
+```
+
+Only ground and literal grounded DC voltage sources may be shared between
+jobs. A resistor across clock legs, a shared feed impedance or a coupling
+capacitor keeps those devices together. The solver accepts scalar R/L/C,
+independent DC and piecewise linear voltage sources, lossless T lines with
+Z0 and TD, numeric parameters, saved node voltages and one zero-start
+transient. Each component needs a saved voltage. Subcircuits, behavioral
+sources, mutual inductors and unknown directives are rejected before launch.
+The DDR126 run/let/write control block is recognized only for differences
+of saved voltages. Commands are never executed. The caller chooses the file
+name and `toRaw()` writes ASCII data.
+
+The sample step must divide the run duration. It sets the output grid only.
+The original transient step limits and default transmission line REL remain
+unchanged. Linear interpolation can miss sub-grid peaks. Independent solves
+can take different adaptive steps from a monolithic run. Compare one worker
+and multiple workers using the same grid. See [verification](docs/independent-transients.md).
+
 ### Required physical inputs
 
 Copper joins are ideal shorts. The pipeline adds no leakage resistors to
