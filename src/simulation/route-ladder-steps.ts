@@ -3,7 +3,6 @@ import { hypotenuse } from "../kernel"
 import { projectAcGroundedSeries } from "./ac-grounded-series"
 import { arcPoint } from "./arc-point"
 import { delaySecondsPerMetre } from "./delay-seconds-per-metre"
-import { maximumSkinCrossoverRate } from "./energy/maximum-skin-crossover-rate"
 import { seriesEnergy } from "./energy/series-energy"
 import { sharedPlaneTimes } from "./energy/shared-plane-times"
 import { shuntEnergy } from "./energy/shunt-energy"
@@ -345,11 +344,6 @@ export function* routeLadderSteps({
     : causalLossPoles({
         riseSeconds,
         lowestStimulusFrequencyHz,
-        maximumCrossoverRate: maximumSkinCrossoverRate({
-          matrix: skin,
-          dc,
-          strip,
-        }),
       })
   const stages = poles.map((_, p) => cells.map((_, i) => `ARCp${p}n${i}`))
   const stripStages = poles.map((_, p) => cells.map((_, i) => `ARCq${p}n${i}`))

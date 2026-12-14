@@ -1,6 +1,7 @@
 import type { LossPole } from "./loss-pole"
+import { skinInterpolation } from "./skin-interpolation"
 
-/** Foster stages of z(s + shift) - z(shift): every R || L stage keeps positive elements, so it stays passive. */
+/** Interpolate the smooth strip directly, keeping the independent wall texture stages. */
 export function crossoverPoles({
   poles,
   shift,
@@ -8,15 +9,21 @@ export function crossoverPoles({
   poles: LossPole[]
   shift: number
 }): LossPole[] {
-  const smooth = poles.map((pole) => ({
-    rate: pole.rate + shift,
-    skin:
-      ((pole.skin - (pole.roughness ?? 0)) * pole.rate) / (pole.rate + shift),
-    dielectric: pole.dielectric,
-  }))
+  if (!Number.isFinite(shift) || shift < 0)
+    throw new RangeError("Conductor crossover must be finite and nonnegative")
+  const smooth = skinInterpolation({
+    band: poles[0].band,
+    count: poles.length,
+    shift,
+  })
   // The extra wall loss already vanishes at DC. Shifting it again suppresses the fitted correction.
   for (const pole of poles)
     if (pole.roughness)
-      smooth.push({ rate: pole.rate, skin: pole.roughness, dielectric: 0 })
+      smooth.push({
+        band: pole.band,
+        rate: pole.rate,
+        skin: pole.roughness,
+        dielectric: 0,
+      })
   return smooth
 }
