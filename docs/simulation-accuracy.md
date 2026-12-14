@@ -1565,3 +1565,26 @@ from top to inner2 admits electrostatic coupling through an empty inner1
 and suppresses it with a continuous inner1 ground pour, in either trace
 order. This local approximation omits aperture and edge fringing and
 oblique magnetic coupling.
+
+## Two-plane kernel at large separation
+
+The parallel-plane Green function decays continuously. The implementation
+used to drop all terms past 200 plane spacings. At mid-height, the
+potential kernel for vanishing horizontal panels separated by x plane
+spacings is log(coth(πx/2))/(2π). With q = exp(−πx) this is
+(q + q³/3 + q⁵/5 + …)/π. Beyond 200 spacings these values are tiny even
+compared with double-precision relative rounding at unit scale. Removing
+the cutoff improves mathematical consistency. No measurable receiver
+voltage change is expected.
+
+To avoid overflow above log(Number.MAX_VALUE) in the dimensionless
+horizontal coordinate u, scale both numerator and denominator by
+q = exp(−abs(u)). Then q(cosh(u) − cos(v)) equals
+(1 − q)²/2 + 2q sin²(v/2). The scaled expression continues into the
+subnormal range until floating-point underflow. The direct test exercises
+201 and 228 spacings and checks underflow at 300.
+
+The four-point integration constants shared with the angled-wire
+calculation are mathematical quadrature values. Regenerate the nodes
+as ±sqrt((15 ± 2sqrt(30))/35) and their respective weights as
+(18 ∓ sqrt(30))/36. The weights sum to two on [−1, 1].
