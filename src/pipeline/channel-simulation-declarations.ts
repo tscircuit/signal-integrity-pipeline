@@ -3,6 +3,7 @@ import type {
   CircuitJson,
   SimulationPcbTransientChannelSimulation,
 } from "../board"
+import { fail } from "./diagnostics"
 
 /** Validate the shared channel simulation namespace before any independent channel simulation work. */
 export function listChannelSimulations(
@@ -16,7 +17,8 @@ export function listChannelSimulations(
     channelSimulations.some((channelSimulation) => !channelSimulation.name)
   ) {
     const element = "<simulation.pcbtransientchannelsimulation>"
-    throw new Error(
+    fail(
+      "simulation_id",
       `This board has ${channelSimulations.length} ${element} declarations; give each a name.`,
     )
   }
@@ -30,7 +32,8 @@ export function listChannelSimulations(
     simulationPcbTransientChannelSimulationIds.size !==
     channelSimulations.length
   )
-    throw new Error(
+    fail(
+      "simulation_id",
       "Duplicate simulation_pcb_transient_channel_simulation identifier",
     )
   for (const signal of db.simulation_pcb_driver_receiver_channel.list()) {
@@ -40,7 +43,18 @@ export function listChannelSimulations(
       )
     )
       continue
-    throw new Error(`${signal.name}: unknown transient channel simulation`)
+    fail(
+      "simulation_reference",
+      `${signal.name}: unknown transient channel simulation`,
+      {
+        subjects: [
+          {
+            kind: "record",
+            id: signal.simulation_pcb_driver_receiver_channel_id,
+          },
+        ],
+      },
+    )
   }
   return channelSimulations
 }

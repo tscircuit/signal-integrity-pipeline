@@ -2,6 +2,7 @@ import { cju } from "@tscircuit/circuit-json-util"
 import type { CircuitJson, SourcePortId } from "../board"
 import type { InspectedPin } from "../buffers"
 import { snapshot } from "../kernel"
+import { fail } from "./diagnostics"
 import { prunedIbisModel } from "./pruned-ibis-model"
 
 /** Pruned circuit and inspected pins pointing to its updated model records. */
@@ -39,7 +40,9 @@ export function withUsedIbisModels({
       Array.from(pins, ([sourcePortId, pin]) => {
         const model = models.get(pin.model)
         if (!model)
-          throw new Error(`${sourcePortId}: missing scoped IBIS model`)
+          fail("channel_model", `${sourcePortId}: missing scoped IBIS model`, {
+            subjects: [{ kind: "record", id: sourcePortId }],
+          })
         return [sourcePortId, { ...pin, model }]
       }),
     ),

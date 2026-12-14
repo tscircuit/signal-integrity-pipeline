@@ -6,6 +6,7 @@ import {
 import { validateIbisSwitchingCoefficientTolerance } from "../../buffers"
 import { safeId } from "../../kernel"
 import type { Board } from "../../model"
+import { fail } from "../diagnostics"
 import { listChannelSimulations } from "../signals"
 import { validateNearbyGapMm } from "../validate-nearby-gap-mm"
 
@@ -34,9 +35,13 @@ export function validatePlanningBoard({
     accuracy !== "refined" &&
     accuracy !== "checked"
   )
-    throw new Error("accuracy must be standard, refined or checked")
+    fail("simulation_scope", "accuracy must be standard, refined or checked", {
+      subjects: [{ kind: "option", id: "accuracy" }],
+    })
   if (!["typical", "minimum", "maximum"].includes(ibisCorner))
-    throw new Error("ibisCorner must be typical, minimum or maximum")
+    fail("simulation_scope", "ibisCorner must be typical, minimum or maximum", {
+      subjects: [{ kind: "option", id: "ibisCorner" }],
+    })
   validateCircuitRecords(circuitJson)
   validateIbisSwitchingCoefficientTolerance(ibisSwitchingCoefficientTolerance)
   const channelSimulations = listChannelSimulations(circuitJson).map(

@@ -3,6 +3,7 @@ import { type DiagnosticInit, diagnostics } from "../kernel"
 /** Diagnostics for IBIS inspection, source validation and conversion. */
 const raise = diagnostics("buffers", [
   "converter_version",
+  "simulation_scope",
   "vendor_hash",
   "ibis_asset",
   "ibis_model",

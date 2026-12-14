@@ -6,6 +6,7 @@ import {
   type SourcePortId,
 } from "../board"
 import type { InspectedPin } from "../buffers"
+import { fail } from "./diagnostics"
 
 /** Require a supported model for every component on the signal nets. */
 export function validateComponentModels({
@@ -33,8 +34,10 @@ export function validateComponentModels({
     )
       continue
     const label = component?.name ?? port.source_port_id
-    throw new Error(
+    fail(
+      "channel_model",
       `${label} is on the signal and has no supported SPICE or IBIS model.`,
+      { subjects: [{ kind: "record", id: port.source_port_id }] },
     )
   }
 }

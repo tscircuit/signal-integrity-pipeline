@@ -4,6 +4,7 @@ import {
   type SourcePortId,
 } from "../board"
 import type { InspectedPin } from "../buffers"
+import { fail } from "./diagnostics"
 
 /** Check that each differential pair belongs to one chip and follows the model's pin order. */
 export function checkDifferentialPairs({
@@ -20,13 +21,29 @@ export function checkDifferentialPairs({
       (pair) => pair.pin === p.pin && pair.invertedPin === n.pin,
     )
     if (p.model.source_component_id !== n.model.source_component_id) {
-      throw new Error(
+      fail(
+        "ibis_mapping",
         `${label}: both differential legs must belong to the same chip.`,
+        {
+          subjects: [
+            { kind: "record", id: p.port },
+            { kind: "record", id: n.port },
+          ],
+        },
       )
     }
     if (!pair) {
       const mismatch = `${label}: differential pin order disagrees with IBIS [Diff_pin];`
-      throw new Error(`${mismatch} swap p and n or repair the model mapping.`)
+      fail(
+        "ibis_mapping",
+        `${mismatch} swap p and n or repair the model mapping.`,
+        {
+          subjects: [
+            { kind: "record", id: p.port },
+            { kind: "record", id: n.port },
+          ],
+        },
+      )
     }
     // The vendor's model Polarity is already applied by the converter.
   }

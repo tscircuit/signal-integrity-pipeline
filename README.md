@@ -66,6 +66,13 @@ The list covers the entire board, including unrelated routes. Check the
 original severity and scope when deciding whether to proceed. The pipeline
 does not automatically reject every board issue.
 
+Planning failures use the same contract. For example, `stimulus_missing`
+identifies the ports that need an aggressor state. `channel_model` can point
+to a port with no model. `simulation_scope` can identify an invalid option
+by name in `subjects`, including `nearbyGapMm` and
+`ibisSwitchingCoefficientTolerance`. The latter now throws a `Diagnostic`
+instead of a `RangeError`. Some board-wide failures have no subjects.
+
 During IBIS parsing and conversion, `issue.code === "ibis_model"` can carry
 `issue.upstream` with source `"ibis-to-spice"` and its original code, such as
 `"missing_corner"`. Reference errors keep their more specific pipeline codes.

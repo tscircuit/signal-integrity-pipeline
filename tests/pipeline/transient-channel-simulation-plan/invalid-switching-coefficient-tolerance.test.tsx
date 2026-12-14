@@ -15,9 +15,8 @@ test("planning rejects invalid IBIS switching coefficient tolerances on empty an
         ibisSwitchingCoefficientTolerance: tolerance,
       })
       assert.throws(() => solver.step(), {
-        name: "RangeError",
-        message:
-          "ibisSwitchingCoefficientTolerance must be finite and nonnegative",
+        code: "simulation_scope",
+        subjects: [{ kind: "option", id: "ibisSwitchingCoefficientTolerance" }],
       })
     }
   }

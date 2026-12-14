@@ -154,7 +154,7 @@ test("requires one board net per merged package rail, even when the matrix pin i
     })
     assert.throws(
       () => splitNet.solve(),
-      /merged package pins (5 and 6|6 and 5) require the same board net/,
+      { code: "supply_short" },
       `matrix pin ${matrixPinName}`,
     )
   }

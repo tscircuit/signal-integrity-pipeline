@@ -3,6 +3,7 @@ import type { CircuitJson, SourcePortId } from "../board"
 import { referenceVoltages } from "../buffers"
 import type { Modeling } from "../model"
 import { voltageSourceTerminals } from "../simulation"
+import { fail } from "./diagnostics"
 import { netKey } from "./net-key"
 import { retainedVoltageSources } from "./retained-voltage-sources"
 import type { ChannelSimulationSupplyOptions } from "./supplies-shared"
@@ -47,8 +48,15 @@ export function withChannelSimulationSupplies(
       const voltage = voltages[role]
       const port = ports[role]
       if (!Number.isFinite(voltage))
-        throw new Error(
+        fail(
+          "supply_reference",
           `${pin.port}: invalid ${pin.corner ?? "typical"} ${role} reference voltage.`,
+          {
+            subjects: [
+              { kind: "record", id: pin.port },
+              { kind: "record", id: port },
+            ],
+          },
         )
       const key = netKey({ connectivity, id: port })
       const previous = netVoltages.get(key)
@@ -56,8 +64,16 @@ export function withChannelSimulationSupplies(
         previous &&
         Math.abs(previous.voltage - voltage) > REFERENCE_VOLTAGE_TOLERANCE_V
       ) {
-        throw new Error(
+        fail(
+          "supply_reference",
           `${pin.port}: shared reference has incompatible IBIS ${pin.corner ?? "typical"} voltages.`,
+          {
+            subjects: [
+              { kind: "record", id: pin.port },
+              { kind: "record", id: port },
+              { kind: "record", id: previous.port },
+            ],
+          },
         )
       }
       if (!previous) netVoltages.set(key, { port, voltage })
@@ -66,14 +82,23 @@ export function withChannelSimulationSupplies(
   for (const port of externalPorts) {
     const key = netKey({ connectivity, id: port })
     if (key === ground || netVoltages.has(key) || sourceNets.has(key)) continue
-    throw new Error(
+    fail(
+      "supply_missing",
       `${port}: external IBIS reference has no declared or nominal bias.`,
+      { subjects: [{ kind: "record", id: port }] },
     )
   }
   for (const [key, { port, voltage }] of netVoltages) {
     if (key === ground && Math.abs(voltage) > REFERENCE_VOLTAGE_TOLERANCE_V) {
-      throw new Error(
+      fail(
+        "supply_short",
         `${port}: nonzero IBIS reference shares the channel ground.`,
+        {
+          subjects: [
+            { kind: "record", id: port },
+            { kind: "record", id: reference },
+          ],
+        },
       )
     }
     if (key === ground) continue

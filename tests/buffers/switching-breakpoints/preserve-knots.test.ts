@@ -20,6 +20,6 @@ test("thins coefficient knots within tolerance and preserves edge anchors", () =
   assert.equal(thinIbisSwitchingBreakpoints({ source, tolerance: 0 }), source)
   assert.throws(
     () => thinIbisSwitchingBreakpoints({ source, tolerance: Number.NaN }),
-    RangeError,
+    { code: "simulation_scope" },
   )
 })
