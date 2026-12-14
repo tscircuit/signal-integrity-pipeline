@@ -3,10 +3,12 @@ import React from "react"
 
 /** One data lane alongside a differential strobe, sharing one package and supply per end. */
 export function DdrStrobe({
+  lengthMm = 8,
   splitReferences = false,
   parallel = false,
   slowStrobe = false,
 }: {
+  lengthMm?: number
   splitReferences?: boolean
   parallel?: boolean
   slowStrobe?: boolean
@@ -15,7 +17,7 @@ export function DdrStrobe({
   if (slowStrobe) driverModels = ["Model_351", "Model_599", "Model_791"]
   return (
     <board
-      width={16}
+      width={lengthMm + 8}
       height={12}
       layers={4}
       thickness={1.6}
@@ -30,7 +32,7 @@ export function DdrStrobe({
           power: "F5 G5 H5 J5 K5 L5",
           ground:
             "A18 F8 G11 G12 G8 G9 H10 H12 H6 H7 H8 H9 J10 J11 J6 J7 J8 J9 K10 K11 K7 K9 L10 L11 L12 L13 M10 M12 M6 M7 M8 M9 N10 N11 N7 V1 V18",
-          x: -4,
+          x: -lengthMm / 2,
           balls: ["M3", "P1", "P2", "A1", "E5"],
           models: driverModels,
           file: "sprm552c.ibs",
@@ -41,7 +43,7 @@ export function DdrStrobe({
           name: "RX",
           power: "A8 C1 C9 D2 E9 F1 H2 H9",
           ground: "B9 D1 D8 E2 E8 F9 G1 G9",
-          x: 4,
+          x: lengthMm / 2,
           balls: ["E3", "F3", "G3", "B1", "A1"],
           models: ["ODT_60", "ODT_60", "ODT_60"],
           file: "W631GG6MB-12.ibs",
@@ -179,10 +181,10 @@ export function DdrStrobe({
         layer="inner1"
         unbroken
         outline={[
-          { x: -7, y: -5 },
-          { x: 7, y: -5 },
-          { x: 7, y: 5 },
-          { x: -7, y: 5 },
+          { x: -lengthMm / 2 - 3, y: -5 },
+          { x: lengthMm / 2 + 3, y: -5 },
+          { x: lengthMm / 2 + 3, y: 5 },
+          { x: -lengthMm / 2 - 3, y: 5 },
         ]}
       />
       <simulation.pcbtransientchannelsimulation

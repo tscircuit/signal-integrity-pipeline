@@ -207,6 +207,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       panels,
     })
     const transitions = routeTransitions({
+      fastestEdgeSeconds,
       refinement,
       circuit,
       scope,

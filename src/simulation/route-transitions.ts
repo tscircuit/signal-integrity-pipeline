@@ -78,8 +78,10 @@ export function routeTransitions({
   geometry,
   endpoint,
   groundPort,
+  fastestEdgeSeconds,
   refinement = 1,
 }: {
+  fastestEdgeSeconds?: number
   refinement?: number
   circuit: CircuitJson
   scope: Scope
@@ -300,6 +302,7 @@ export function routeTransitions({
         after.length
       ) {
         loop = returnLoop({
+          subdivisions,
           signal: physical,
           candidates,
           signalSpan: [fromLayerHeight, toLayerHeight],
@@ -377,7 +380,18 @@ export function routeTransitions({
         padAreaMm2,
         padCapacitanceF,
       }
-      if (loop) record.planeSpreading = loop.planeSpreading
+      if (loop) {
+        record.planeSpreading = loop.planeSpreading
+        if (
+          fastestEdgeSeconds !== undefined &&
+          loop.stitches.some(
+            (s) => s.vacuumTransitSeconds >= fastestEdgeSeconds,
+          )
+        )
+          output.warnings.push(
+            `${physical.pcb_via_id}: even vacuum transit between via centers spans a full input edge for at least one return stitch. The static return model omits propagation delay. Inspect returnStitches before using this estimate.`,
+          )
+      }
       if (field) record.viaFieldSubdivisions = subdivisions
       if (planes.length) record.planeAntipads = planes
       output.records.push(record)
@@ -447,12 +461,12 @@ export function routeTransitions({
   output.warnings.push(
     [
       "Signal-to-signal via and via-to-trace mutual coupling is omitted;",
-      "ground loops use up to eight spanning stitches, equipotential planes and outer-wall barrel skin loss.",
+      "ground loops use all eligible spanning stitches, equipotential planes and outer-wall barrel skin loss.",
     ].join(" "),
   )
   if (output.records.some((record) => record.planeSpreading))
     output.warnings.push(
-      "Plane spreading assumes infinite uninterrupted parallel planes with uniform post currents. External leads use separate self inductances. Slots and cavity modes are omitted.",
+      "Plane spreading assumes infinite uninterrupted parallel planes with surface currents on round posts. External leads use separate self inductances. Slots and cavity modes are omitted.",
     )
   if (viaFields.size) {
     output.warnings.push(

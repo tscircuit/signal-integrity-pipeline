@@ -26,7 +26,7 @@ import { screenWirePair } from "./wire-coupling"
 import { buildCrossSection } from "./wire-cross-section"
 
 const PARALLEL_COUPLING_WARNING = [
-  "Wires are coupled when normalized mutual capacitance or inductance reaches 0.5%.",
+  "Standard screens less than 0.5% total normalized coupling per wire per section.",
   "Pair screening does not bound aggregate waveform error.",
   "The copper scope and adjacent-layer model limit which interactions are considered.",
 ].join(" ")
@@ -82,7 +82,10 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
     })
     this.materials = materials
     this.maskThicknessSource = maskThicknessSource
+    // Refined trials use one joint field solve per section. Skip all isolated pair solves.
     this.wirePairs = enumerateWirePairs(this.copper.sections)
+    if (this.input.timing.refinement > 1)
+      this.coupledSections = this.enumerateCoupledSections()
   }
 
   /** Share exact cross-sections within one routed stage, at the same mesh resolution. */
@@ -153,15 +156,13 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
       wireSectionIndex,
       inputSection,
     ] of this.copper.sections.entries()) {
-      let pairCouplings = this.pairCouplingsBySection.get(wireSectionIndex)
-      if (!pairCouplings) {
+      const pairs = this.pairCouplingsBySection.get(wireSectionIndex)
+      if (!pairs) {
         yield { wireSectionIndex, wireSection: inputSection }
         continue
       }
-      if (this.input.timing.refinement > 1) {
-        pairCouplings = aggregateCoupling(pairCouplings)
-        this.pairCouplingsBySection.set(wireSectionIndex, pairCouplings)
-      }
+      const pairCouplings = aggregateCoupling(pairs)
+      this.pairCouplingsBySection.set(wireSectionIndex, pairCouplings)
       for (const wireSection of groupCoupledWires({
         wireSection: inputSection,
         pairCouplings,
@@ -201,6 +202,23 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
     }
     const { wireSectionIndex, wireSection } = group.value
     const solution = this.solveSection(wireSection)
+    if (this.input.timing.refinement > 1) {
+      const pairs: PairCoupling[] = []
+      const { wires } = wireSection
+      for (const [i, first] of wires.entries()) {
+        for (let j = i + 1; j < wires.length; j++) {
+          pairs.push(
+            screenWirePair({
+              wireSectionIndex,
+              wireIndices: [first.wireIndex, wires[j].wireIndex],
+              rlgcMatrices: solution.rlgcMatrices,
+              jointPositions: [i, j],
+            }),
+          )
+        }
+      }
+      this.pairCouplingsBySection.set(wireSectionIndex, pairs)
+    }
     this.solutions.set(solution.crossSectionKey, solution)
     this.solvedWireSections.push({
       ...wireSection,
@@ -211,11 +229,12 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
 
   /** Publish the solved groups and the geometry entries they reference. */
   private finish(): void {
-    const warnings = [...this.copper.warnings, PARALLEL_COUPLING_WARNING]
+    const warnings = [...this.copper.warnings]
     if (this.input.timing.refinement > 1)
       warnings.push(
-        "Refined screening also keeps weak pairs until discarded normalized strengths sum to less than 0.5% per wire and parallel section.",
+        "All scoped wires in each parallel section share one field solve. Reported mutuals include other wires in the section. Copper scope and reference planes still limit interactions.",
       )
+    else warnings.push(PARALLEL_COUPLING_WARNING)
     const pairCouplings = Array.from(
       this.pairCouplingsBySection.values(),
     ).flat()

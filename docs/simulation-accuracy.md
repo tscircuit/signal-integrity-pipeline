@@ -11,7 +11,7 @@ All modes return `candidate-unqualified`.
 Pass `accuracy` on the board input to `RoutedPipelineSolver`. Standard and refined run
 one transient per declared simulation. Checked runs three. Start with standard for iteration.
 Repeat close decisions with refined and keep all physical inputs identical.
-This changes foil and coupling models as well as numerical resolution.
+This changes the foil model as well as numerical resolution.
 Use checked to isolate step and spatial sensitivity.
 
 | Numerical choice | `standard` (default) | `refined` |
@@ -20,7 +20,7 @@ Use checked to isolate step and spatial sensitivity.
 | Target ladder cells per fastest edge before long-route adjustment | 10 | 20 |
 | Maximum time step | Smallest of bit time / 100, edge time / 20 and duration / 2 | Half the standard limit |
 | Skin and dielectric loss fit | 5 poles if eligible, otherwise 9 | 9 poles |
-| Parallel coupling screen | 0.5% per pair | Less than 0.5% discarded per wire and section |
+| Parallel coupling screen | Less than 0.5% discarded per wire and section | All wires in each scoped parallel section |
 | Through via with round openings | Field, 8 subdivisions | Field, 12 subdivisions |
 | Return foil | Infinite thickness | Finite when reference diffusion times agree |
 | Relative, current (A), voltage (V) tolerances | 1e-4, 1e-9, 1e-6 | 1e-5, 1e-12, 1e-8 |
@@ -63,7 +63,7 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 
 | Assumption or shortcut | What can go wrong |
 |---|---|
-| Straight sections use quasi-TEM 2D fields. Parallel groups use a 0.5% normalized mutual capacitance or inductance screen. | Multiple weak aggressors can add up across sections. Changing the copper scope changes the physical problem. |
+| Straight sections use quasi-TEM 2D fields. Standard parallel groups use a 0.5% normalized mutual capacitance or inductance screen. | Multiple weak aggressors can add up across sections. Changing the copper scope changes the physical problem. |
 | Nearby pour edges can stand in for displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
 | Vias, stubs and pads use lumped estimates. A missing spanning ground stitch can substitute a 10 mm return distance and 0.15 mm drill. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
 | Field references are ideal. Supply feeds default to ideal. IBIS defaults to the typical corner and lumped packages. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
@@ -74,14 +74,39 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 ### When weak neighbors add up
 
 In the three-microstrip TSX example at 5 mm spacing over a 0.4 mm board,
-the adjacent pairs each measured 0.482% normalized coupling. Standard
-screens both out. Refined and checked keep both. For each wire the solver
+the adjacent pairs each measured 0.482% normalized coupling. Individually
+both fell below 0.5%. Together they reached 0.964% at the middle wire.
+All modes now keep both. For each wire the standard solver
 adds the smaller omitted pair strengths first, using the larger magnitude
 of normalized mutual capacitance and inductance. At 0.5% it keeps that
 strength and all larger pairs, including ties. Either wire can retain a
 pair. Connected wires then share a field solve. More wires can make this
 expensive. The bound applies to two-wire screening estimates inside one
-parallel section. It gives no voltage error bound across an entire board.
+parallel section. For either symmetric matrix of omitted normalized pair
+estimates, the maximum absolute row sum bounds every absolute eigenvalue.
+The 0.5% budget is an engineering choice. The estimates come from separate
+pair solves. This argument gives no error bound for the full multiwire
+field, accumulated coupling along the route or receiver voltage.
+
+Refined and checked skip the isolated pair solves
+and calculate a single field for all wires in that parallel section.
+This also keeps the three traces together at 16 mm spacing. In these modes
+`isCoupled` records inclusion in the solve. The normalized mutuals come
+from the joint matrix and can change when a third wire shields the pair.
+
+The standard cutoff is a speed heuristic with no receiver voltage bound.
+Joint solves can save work for nearby wires but cost more time and memory
+when many distant wires share a section. All modes still depend on the
+scope radius, reference slicing, oblique approximations and the separate
+small-coefficient cutoffs during circuit assembly.
+
+On ohmx-box two 8 mm traces 6 mm apart on a 0.4 mm board gave 0.041%
+normalized mutual capacitance and 0.229% normalized mutual inductance.
+In a refined 50 Mbps, 40 ns run with the SN74LVC1G04 models, pattern
+01 and a 32 mm scope, the old screen split the pair. The peak of
+`VICTIM_0` changed from 1.657 to 2.259 mV when solved together.
+This is a simulated sensitivity to inclusion, with no measured reference.
+
 
 ## A mixed result on a small board
 
@@ -117,21 +142,38 @@ short to answer the engineering question.
 ### Which vias carry return current?
 
 For a ground-to-ground reference change the solver checks layer span and
-same-net pour coverage at each stitch center. It solves up to eight nearest
-parallel posts with equal plane potentials. When the signal overlaps the
+same-net pour coverage at each stitch center. It solves all eligible
+parallel posts in the extracted geometry with equal plane potentials. When the signal overlaps the
 reference gap in the same direction, `planeSpreading: true` indicates
 an infinite parallel-plane estimate. The magnetic field of a vertical post
 falls as 1/r across the gap. Its energy gives a logarithmic kernel with
-outer radii for self terms and center spacing for mutual terms.
+8, 12 or 16 equally spaced samples per barrel circumference, following
+the existing via mesh setting. For N samples on radius r the self term
+uses an effective distance r/N. The product of the other N−1 chord lengths
+is N times r to the power N−1, so uniform current recovers the isolated
+post logarithm. The solve holds axial vector potential constant on each
+barrel and sums the resulting currents per post. One unit of potential difference
+drives all returns together. The reciprocal of total signal current
+times the magnetic prefactor gives the external inductance.
+Current can concentrate on facing walls. This high-frequency approximation
+does not adjust barrel resistance for proximity or model current diffusion.
 The distance scale cancels in each closed loop. Exterior leads contribute
 separate free-space self inductances. For partial overlap the solver
 subtracts the common interval's free-space filament contribution and
 adds the logarithmic estimate over that interval only. Unmatched return
 lengths keep their filament terms. This approximation makes the full-span
 limit continuous. It does not solve the lateral current injection at an
-internal trace. Disjoint or opposing spans use the filament integral. The inverse loop matrix
-gives minimum-energy current fractions under unit total return current.
-Read `returnStitches` for IDs and fractions. In this case `returnInductanceH`
+internal trace. Disjoint or opposing spans use the filament integral. Normalizing
+by signal current gives fractions for one unit of return current.
+Read `returnStitches` for IDs, fractions, center spacing in millimetres
+and `vacuumTransitSeconds`. This is the light travel time across that
+spacing at the SI speed of light (299,792,458 m/s). For example 30 mm
+takes about 100 ps even in vacuum. If this spans the entire fastest
+input edge, assembly warns that a static field cannot account for
+the travel time. It keeps the post in the solve. Smaller ratios do
+not imply validity. The actual plane path depends on the dielectric,
+apertures and boundaries, and phase can matter well before that warning.
+The model assigns no propagation delay to any stitch. In this case `returnInductanceH`
 includes the entire signal span and `inductanceH` is zero. Add them once. Other transitions keep the spreading estimate.
 If any adjacent reference is a power plane, a nearby ground post cannot
 close the loop. The estimate then uses the disclosed 10 mm assumption
@@ -143,12 +185,50 @@ distortion of the magnetic field, slot detours, shared currents between
 signal loops and cavity modes. More than two adjacent reference surfaces
 are represented by mean heights on each side.
 
-For a 0.2 mm gap and 0.136 mm posts spaced 0.6 mm apart, the old finite
-filaments gave 0.0735 nH. The plane estimate gives 0.1742 nH versus
-0.1731 nH from the external two-cylinder solution
-`μ₀ h acosh(distance / diameter) / π`. The difference grows for nearly
-touching posts. This checks the ideal uniform gap only. It does not
-establish accuracy for a routed transition.
+**Why include the ninth stitch?** On ohmx-box the six-layer TSX fixture
+placed eight grounds along one side at 0.45 to 2.90 mm and one opposite
+at 2.90 mm. Swapping the two tied candidates changed the old eight-post
+answer from 122.79 to 117.19 pH for a 0.2 mm plane gap. With all nine,
+either order gives 116.94 pH at eight samples per barrel. The opposite
+stitch carries 15.6% of the return. This is a synthetic field comparison.
+
+The solver stores the lower triangle and uses conjugate gradients on
+currents summing to zero. Subtracting the mean potential enforces the
+constraint. For matrix K and excitation b, the solution maximizes
+2bᵀx − xᵀKx. Evaluating this expression as bᵀx + xᵀ(b − Kx) makes
+the error quadratic in current error. A relative residual of √(machine
+epsilon) targets roundoff in this stationary value for well-conditioned
+systems. The solver stops with an error if the energy is nonpositive
+or the residual remains too large after one iteration per unknown.
+
+On ohmx-box, direct inversion with the cap removed agreed within 8 × 10⁻¹⁴
+relative inductance for 9, 16 and 32 returns with 8 and 16 samples,
+for both full and partial spans. The larger fixtures use a single row
+at 0.35 mm pitch on a 100 mm board. With 128 returns one full-span solve
+took 42 ms at 8 samples and 191 ms at 16. Each iteration and storage
+scale quadratically in the total sample count. Worst-case time is cubic. At 1,000 returns and
+16 samples the triangle alone needs about 1 GB per solve. No physical
+correlation follows from agreement between two numerical solvers.
+
+For a single return, solve the common gap analytically. In bipolar
+coordinates the two round walls are constant-coordinate curves. For
+radii a and b, centre distance d and separation u of their coordinates,
+`cosh(u) = (d² − a² − b²)/(2ab)`. The potential varies linearly with
+that coordinate. Integrating the normal derivative around a wall cancels
+the coordinate scale factor and gives `2π/u` for unit potential.
+Consequently the gap contributes `μ₀ h u/(2π)` henries. With only one
+return, conservation fixes its current. The exterior terms therefore
+add their equal-and-opposite loop energy unchanged. The implementation
+uses `u = 2 asinh(sqrt((d−a−b)(d+a+b)/(4ab)))` for small wall gaps.
+
+The original ohmx-box two-post check uses a 0.2 mm gap and 0.136 mm plated
+diameters. At 0.3 mm center spacing the external two-cylinder solution
+`μ₀ h acosh(distance / diameter) / π` gives 0.114273 nH. Uniform current
+gave 0.118742 nH (+3.91%). The previous surface solve gave 0.114299 nH (+0.023%)
+at 8 samples, 0.114281 nH (+0.0071%) at 12 and 0.114277 nH (+0.0030%)
+at 16. The error decreased at each refinement for spacings of 0.3, 0.4,
+0.6 and 3 mm. The direct solution removes that mesh error. Multiple returns still use the surface mesh, which can lose positive energy for gaps below the effective self distance. This checks round posts in an ideal uniform gap. It does
+not establish accuracy for nearly touching walls or a routed transition.
 
 Retained square supply edges also constrain time and route resolution.
 The 10–90% interval is 80% of a linear PULSE ramp. A 50 ps fall can therefore
@@ -211,9 +291,16 @@ The final view has one entry per declaration and a `resolution-check.json`.
 
 For each probe, linear interpolation on the union of timestamps gives
 `timeMaxDeltaV` and `spaceMaxDeltaV` relative to the refined waveform.
-The screen reports `sensitive` if either exceeds 10 mV anywhere or
+Each probe also reports `maxSpreadV`, the largest simultaneous voltage
+difference between any two of the three runs. For example, changes of
++6 mV and −6 mV from base at the same instant give a 12 mV spread.
+Linear interpolation makes the difference linear between consecutive
+knots in the union, so the maximum occurs at one of those knots.
+This measures agreement among sampled waveforms. It cannot detect an
+error shared by all three runs. The screen reports `sensitive` if the
+spread exceeds 10 mV anywhere or
 `decisionChanged` is true for any probe. The latter compares sampled and
-missed center counts, whether a quiet signal left its guaranteed band,
+which bit centers were missed, whether a quiet signal left its guaranteed band,
 and whether an observed opening survives all three trials. A missing
 arrival result in one trial invalidates an otherwise present opening.
 For aligned signals, `windowLossSeconds` subtracts the shared width
@@ -351,7 +438,10 @@ transmitter bit centers, beginning half a bit after the declared offset.
 The command pattern already represents output logic. Linear interpolation
 gives a signed margin of Vinl minus voltage for a zero or voltage minus Vinh
 for a one. Negative means outside the expected region. `missedCenters`
-counts negative samples. Check `sampledBits` before interpreting zero misses.
+counts negative samples. `missedCenterBits` lists their zero-based indices
+from the start of the stimulus, continuing across pattern repeats. Moving
+a miss from one bit to another changes the checked decision even with
+the same count and worst voltage. Check `sampledBits` before interpreting zero misses.
 `worstCenterV` and `worstCenterSeconds` are absent if no center was captured.
 
 For a constant generated pattern, `constantPatternMarginV` covers every
@@ -597,10 +687,19 @@ receiver and the same rate as the data, delayed by half a bit. Every matching
 lane with input guides in the simulation is assumed to use it. Separate unrelated
 clock domains. A literal `"01"` does not declare a clock.
 
-The first clock edge launches at data bit 1's center (zero-based). Each
-`completeEdges` interval starts at an edge launch and ends just before
-the next launch. Bit 0 and a partial final interval are excluded. Assume
-clock delay below one bit. Within each interval require one crossing with
+The first clock edge launches at data bit 1's center (zero-based).
+With receiver guides, require its rising crossing before the next rising
+command (two bits later). Center each subsequent search on that observed
+crossing plus an integer number of bit periods. Each window extends half
+a bit on either side, excluding its right endpoint. Keep bit labels fixed.
+This tolerates variations across a transmit boundary. A shift of half a
+bit from the initial delay may still lose alignment. A missing full clock
+cycle cannot be distinguished from a longer delay. Never realign later edges.
+
+Exclude bit 0 and incomplete launch intervals. For subsequent bits also
+require the full centered window to fit in the recording. A short first
+record can still report a crossing with truncated hold coverage.
+Within each complete interval require one crossing with
 the commanded polarity, at the midpoint of the single-ended input guides
 or zero volts on a differential clock. Pair pin with pin and die with die.
 Linear interpolation finds the data voltage there and the nearest exits
@@ -880,3 +979,51 @@ Both transmitter rails exceed the vendor envelope. Neither comparison
 establishes a preferred drive strength. On-die supply decoupling and
 power-aware switching currents are missing. Adding an arbitrary capacitor
 to make the screen pass would not validate either model.
+
+#### Longer forwarded clock routes
+
+On ohmx-box, the 800 Mbps minimum-column 9 mA strobe fixture above
+ran for 20 ns at standard accuracy with ideal die rails. Only the trace
+length, board width and return plane extent changed. Use
+`<DdrStrobe slowStrobe lengthMm={90} />` to reproduce the longer path.
+
+| Length | First die clock delay | Complete intervals | Die before / after | Minimum sampled margin |
+| --- | ---: | ---: | ---: | ---: |
+| 60 mm | 1167 ps | 14 | 685 / 491 ps | 283 mV |
+| 75 mm | 1259 ps | 13 | 667 / 482 ps | 283 mV |
+| 90 mm | 1351 ps | 13 | 652 / 484 ps | 277 mV |
+
+At 75 mm observed clock delays ranged from 1229 to 1259 ps, straddling
+the 1250 ps bit period. Shifting by a whole bit marked all 13 intervals
+ambiguous on replay. Centering on the observed first crossing recovered
+all 13 with no missed data samples.
+
+At 90 mm the old rule marked all 14 launch intervals ambiguous.
+On the same ngspice samples the shifted intervals gave zero ambiguous
+or missed edges. A fourteenth crossing was visible but its interval
+ended after the capture. These are delays from commanded transitions,
+including buffer and package response. The traces are straight, have
+no signal vias and use one data lane. This checks event association,
+not physical delay accuracy or DDR3 compliance.
+
+#### Observed clock delay variation
+
+Subtract each original clock command time from its interpolated receiver
+crossing. Alignment changes the search interval only.
+For a swing-qualified sequence with no ambiguous edges, read
+`minimumClockDelaySeconds` and `maximumClockDelaySeconds` on the strobe.
+At least two complete edges are needed for `peakToPeakClockDelaySeconds`.
+A missed data sample does not erase valid clock observations.
+
+On the same 60 mm capture the delays ranged from 1153.4 to 1166.9 ps
+(13.5 ps peak to peak). At 90 mm they ranged from 1309.5 to 1351.4 ps
+(41.9 ps peak to peak). Both extremes occurred on the first two edges
+in each run. This includes startup, polarity effects and pattern history.
+It cannot estimate random jitter or a bit error rate.
+
+A combined strobe reports the earliest and latest delays across its
+runs and the **largest within-run** peak-to-peak value. Subtracting the
+combined endpoints would also include corner drift. In checked mode,
+a change greater than 1% of a bit in any of the three delay statistics
+flags numerical sensitivity. These summaries do not compare individual
+edge times when the extrema stay fixed.
