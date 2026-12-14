@@ -31,7 +31,7 @@ import { openStub } from "./transitions/open-stub"
 import { returnLoop } from "./transitions/return-loop"
 import { spanAntipad } from "./transitions/span-antipad"
 import { spanPermittivity } from "./transitions/span-permittivity"
-import { viaField } from "./transitions/via-field"
+import { type ViaFieldKey, viaField } from "./transitions/via-field"
 import { viaPlaneAntipads } from "./via-antipads"
 
 /** Copper conductivity in siemens per metre. */
@@ -89,7 +89,7 @@ export function routeTransitions({
 }): RouteTransitions {
   const output: RouteTransitions = { lines: [], records: [], warnings: [] }
   const layers = geometry.stackup.copperLayers
-  const viaFields = new Map<string, number>()
+  const viaFields = new Map<ViaFieldKey, number>()
   // Cosine intervals per feature, checked against independent quadratic elements.
   let subdivisions = 8
   if (refinement > 1) subdivisions = 12

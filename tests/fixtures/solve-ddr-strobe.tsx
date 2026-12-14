@@ -1,0 +1,44 @@
+import { createNativeSolver } from "../../src/adapters"
+import {
+  type RoutedChannelSimulationView,
+  RoutedPipelineSolver,
+} from "../../src/pipeline"
+import { renderCoreSignals } from "../support/core-render"
+import { DdrStrobe } from "./ddr-strobe"
+import { loadVendorModel, vendorAvailable, vendorModels } from "./vendor-models"
+
+export const skipDdrStrobe =
+  process.env.SI_NATIVE_TESTS !== "1" ||
+  !Bun.which("ngspice") ||
+  !vendorAvailable(vendorModels.am335x.file) ||
+  !vendorAvailable(vendorModels.ddr3.file)
+
+/** Run one 800 Mbps strobe with the matching vendor model and corner. */
+export async function solveDdrStrobe({
+  slowStrobe,
+}: {
+  slowStrobe: boolean
+}): Promise<RoutedChannelSimulationView> {
+  const circuitJson = await renderCoreSignals(
+    <DdrStrobe slowStrobe={slowStrobe} />,
+  )
+  let ibisCorner: "typical" | "minimum" = "typical"
+  if (slowStrobe) ibisCorner = "minimum"
+  const ibisSources = {
+    "models/sprm552c.ibs": await loadVendorModel(vendorModels.am335x),
+    "models/W631GG6MB-12.ibs": await loadVendorModel(vendorModels.ddr3),
+  }
+  const solver = new RoutedPipelineSolver({
+    input: {
+      circuitJson,
+      ibisSources,
+      accuracy: "standard",
+      ibisCorner,
+      nearbyGapMm: 1,
+    },
+    context: { runSolver: createNativeSolver(), progress: () => undefined },
+  })
+  await solver.solveAsync()
+  const [channel] = solver.getOutput().channelSimulations
+  return channel
+}
