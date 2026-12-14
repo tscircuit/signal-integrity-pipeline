@@ -328,6 +328,8 @@ To run the address and command simulation, place `sprm552c.ibs` and
 flowchart LR
   fixture["Cosmos TSX / uploaded Circuit JSON"] --> debugger["GenericSolverDebugger · routed stages 1–6"]
   assets["Local vendor IBIS files"] --> debugger
+  radius["Edit nearby_copper_inclusion_distance in mm"] --> workbench
+  radius --> download["Export the same simulation declaration"]
   start["SI Workbench · Home / Default / DDR"] --> workbench
   boardFile["AM3352 DDR3 sample board"] -->|"GET /api/local-boards/ddr3"| start
   boardFile -->|"GET /api/local-assets/ddr3-board.json"| debugger
@@ -367,6 +369,13 @@ transient and inspect waveforms and eye diagrams in the Oscilloscope. The
 Workbench also supports 2D and 3D copper inspection and edits to stackup,
 embedded IBIS models, and stimulus.
 
+The inspector, planner and exported simulation share
+`nearby_copper_inclusion_distance` in millimetres. For older Workbench
+exports, move the intended distance to this field and remove
+`workbench_scope_distance_mm`. If both are present, check which distance
+you intended. Planning stops with `simulation_scope` and the simulation ID
+until the legacy field is removed.
+
 External IBIS loading and board-wide design rule checks are future work. The
 pipeline rule for receivers that act as aggressors is pending.
 
@@ -380,6 +389,7 @@ flowchart TD
   sweep["Optional sequential IBIS sweep"] -->|"One board per vendor column"| board
   board[/"Board · Circuit JSON and IBIS sources"/] --> s1["1. Admit each channel simulation and lower its declarations"]
   s1 --> manifest["Transient channel simulation plan manifest with ambiguous package pin warnings"]
+  s1 -->|"Legacy workbench_scope_distance_mm"| migrate["simulation_scope · reconcile the declared distance"]
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]

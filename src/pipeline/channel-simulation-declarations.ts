@@ -22,6 +22,21 @@ export function listChannelSimulations(
       `This board has ${channelSimulations.length} ${element} declarations; give each a name.`,
     )
   }
+  for (const simulation of channelSimulations) {
+    if ("workbench_scope_distance_mm" in simulation)
+      fail(
+        "simulation_scope",
+        "Choose the intended copper distance in mm, store it in nearby_copper_inclusion_distance and remove workbench_scope_distance_mm.",
+        {
+          subjects: [
+            {
+              kind: "record",
+              id: simulation.simulation_pcb_transient_channel_simulation_id,
+            },
+          ],
+        },
+      )
+  }
   const simulationPcbTransientChannelSimulationIds = new Set(
     channelSimulations.map(
       (channelSimulation) =>
