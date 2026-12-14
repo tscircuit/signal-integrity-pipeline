@@ -137,7 +137,15 @@ lengths keep their filament terms. This approximation makes the full-span
 limit continuous. It does not solve the lateral current injection at an
 internal trace. Disjoint or opposing spans use the filament integral. Normalizing
 by signal current gives fractions for one unit of return current.
-Read `returnStitches` for IDs and fractions. In this case `returnInductanceH`
+Read `returnStitches` for IDs, fractions, center spacing in millimetres
+and `vacuumTransitSeconds`. This is the light travel time across that
+spacing at the SI speed of light (299,792,458 m/s). For example 30 mm
+takes about 100 ps even in vacuum. If this spans the entire fastest
+input edge, assembly warns that a static field cannot account for
+the travel time. It keeps the post in the solve. Smaller ratios do
+not imply validity. The actual plane path depends on the dielectric,
+apertures and boundaries, and phase can matter well before that warning.
+The model assigns no propagation delay to any stitch. In this case `returnInductanceH`
 includes the entire signal span and `inductanceH` is zero. Add them once. Other transitions keep the spreading estimate.
 If any adjacent reference is a power plane, a nearby ground post cannot
 close the loop. The estimate then uses the disclosed 10 mm assumption
@@ -170,7 +178,7 @@ relative inductance for 9, 16 and 32 returns with 8 and 16 samples,
 for both full and partial spans. The larger fixtures use a single row
 at 0.35 mm pitch on a 100 mm board. With 128 returns one full-span solve
 took 42 ms at 8 samples and 191 ms at 16. Each iteration and storage
-scale quadratically in the total sample count. At 1,000 returns and
+scale quadratically in the total sample count. Worst-case time is cubic. At 1,000 returns and
 16 samples the triangle alone needs about 1 GB per solve. No physical
 correlation follows from agreement between two numerical solvers.
 

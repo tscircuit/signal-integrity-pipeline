@@ -1,14 +1,22 @@
 import type { PcbVia } from "circuit-json"
 import { hypotenuse } from "../../kernel"
-import { POST_INDUCTANCE_PER_MM } from "./barrel-constants"
+import { MM_PER_METRE, POST_INDUCTANCE_PER_MM } from "./barrel-constants"
 import { filamentIntegral } from "./filament-integral"
 import { postField } from "./post-field"
+
+/** SI definition of vacuum light speed in metres per second. */
+const LIGHT_SPEED = 299_792_458
 
 /** Minimum-energy return through parallel posts between two equipotential planes. */
 interface ReturnLoop {
   planeSpreading: boolean
   inductanceH: number
-  stitches: { id: PcbVia["pcb_via_id"]; currentFraction: number }[]
+  stitches: {
+    id: PcbVia["pcb_via_id"]
+    currentFraction: number
+    distanceMm: number
+    vacuumTransitSeconds: number
+  }[]
 }
 
 /** Replace the common parallel filament interval with the ideal plane-gap magnetic kernel. */
@@ -78,9 +86,15 @@ export function returnLoop({
   return {
     planeSpreading,
     inductanceH: POST_INDUCTANCE_PER_MM / total,
-    stitches: returns.map((weight, i) => ({
-      id: posts[i + 1].pcb_via_id,
-      currentFraction: -weight / total,
-    })),
+    stitches: returns.map((weight, i) => {
+      const via = posts[i + 1]
+      const distanceMm = hypotenuse(via.x - signal.x, via.y - signal.y)
+      return {
+        id: via.pcb_via_id,
+        currentFraction: -weight / total,
+        distanceMm,
+        vacuumTransitSeconds: distanceMm / (MM_PER_METRE * LIGHT_SPEED),
+      }
+    }),
   }
 }

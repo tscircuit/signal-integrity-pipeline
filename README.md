@@ -71,7 +71,9 @@ standard and 1.0% in refined. Shared slots retain a flagged approximation.
 For [ground returns](docs/simulation-accuracy.md#which-vias-carry-return-current),
 the solver includes all eligible stitches in the extracted geometry and
 allows current to concentrate on the facing walls of close vias. Large
-via fences cost more because the field matrix grows quadratically.
+via fences cost more because storage grows quadratically and worst-case
+solve time grows cubically. Inspect `returnStitches[].vacuumTransitSeconds`
+against the edge time. The field assumes instantaneous current sharing.
 The magnetic calculation assumes infinite planes and round barrels.
 
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for

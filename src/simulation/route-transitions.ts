@@ -78,8 +78,10 @@ export function routeTransitions({
   geometry,
   endpoint,
   groundPort,
+  fastestEdgeSeconds,
   refinement = 1,
 }: {
+  fastestEdgeSeconds?: number
   refinement?: number
   circuit: CircuitJson
   scope: Scope
@@ -378,7 +380,18 @@ export function routeTransitions({
         padAreaMm2,
         padCapacitanceF,
       }
-      if (loop) record.planeSpreading = loop.planeSpreading
+      if (loop) {
+        record.planeSpreading = loop.planeSpreading
+        if (
+          fastestEdgeSeconds !== undefined &&
+          loop.stitches.some(
+            (s) => s.vacuumTransitSeconds >= fastestEdgeSeconds,
+          )
+        )
+          output.warnings.push(
+            `${physical.pcb_via_id}: even vacuum transit between via centers spans a full input edge for at least one return stitch. The static return model omits propagation delay. Inspect returnStitches before using this estimate.`,
+          )
+      }
       if (field) record.viaFieldSubdivisions = subdivisions
       if (planes.length) record.planeAntipads = planes
       output.records.push(record)
