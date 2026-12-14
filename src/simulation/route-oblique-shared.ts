@@ -28,6 +28,7 @@ interface ObliqueCandidate {
   distanceMm: number
   /** The encounter's own length limit: the shorter wire, or the crossing window. */
   lengthLimitMm: number
+  crossingArmMm?: number
   section: CrossSection
   first: NearestRouteNode
   second: NearestRouteNode
