@@ -193,7 +193,9 @@ The magnetic calculation assumes infinite planes and round barrels.
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
 a denser field mesh and route ladder, half the maximum time step, tighter
 ngspice tolerances, the nine-pole loss fit and finite reference-foil loss
-when the reference layers in each coupled group share a diffusion time. Both run once.
+when the reference layers in each coupled group share a diffusion time.
+Refined and checked runs reject incompatible groups with `simulation_capability`.
+Standard uses infinite-thickness returns throughout. Both standard and refined run once.
 All modes solve each scoped parallel section together. Wide buses can
 require more memory and transient solve time. For checked mode, supply
 `accuracy: { mode: "checked", voltageV, timeSeconds }`. These are the largest
@@ -492,6 +494,7 @@ flowchart TD
   s2 -->|"Angled wires"| angle["Allocate available length before solving nonzero capacitive contributions"]
   angle -->|"Oblique coupling capacitors"| s5
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]
+  s5 -->|"Incompatible finite foils"| foilError["simulation_capability · check the reference stack"]
   s5 -->|"Invalid energy pivot"| invalidEnergy["electrical_input · check extracted matrix"]
   s4 -->|"Netlist"| s5["5. Solve shared via fields, project joint magnetic energy, group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Missing or irregular opening without a declared equivalent"| stop["Stop with via ID and required span"]

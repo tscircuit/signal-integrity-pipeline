@@ -79,6 +79,8 @@ export {
   planColors,
 } from "./plan-visual-types"
 export { recordSchema } from "./record-schema"
+/** @internal */
+export { roundLayerPosition } from "./round-layer-position"
 export {
   getPointBounds,
   type RouteFrame,

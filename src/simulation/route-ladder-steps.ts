@@ -392,7 +392,7 @@ export function* routeLadderSteps({
       cells,
       delaySecondsPerMetre: maximumDelaySecondsPerMetre,
     }),
-    cellPlaneTimes: cellTimes?.map((t) => t ?? null),
+    cellPlaneTimes: cellTimes,
     cappedSkinCells,
     lossPoleCount: poles.length,
     wireNodes,

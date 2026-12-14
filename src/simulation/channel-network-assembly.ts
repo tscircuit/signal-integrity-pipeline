@@ -414,17 +414,13 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         "not a complete board/PDN simulation.",
       ].join(" "),
     ]
-    if (ladder.cellPlaneTimes)
-      warnings.push(
-        "Reference diffusion is local to coupled skin groups. Null cell times use a half-space when return surfaces differ or are unknown.",
-      )
-    if (planeDiffusionSeconds || ladder.cellPlaneTimes?.some((t) => t !== null))
+    if (planeDiffusionSeconds || ladder.cellPlaneTimes)
       warnings.push(
         "Finite foil diffusion uses the shared skin remainder, including mutual terms. DC return spreading is approximated by the high-frequency current footprint.",
       )
     else
       warnings.push(
-        "Reference foil uses the half-space skin model. Standard mode or nonuniform reference diffusion times omit finite sheet resistance.",
+        "Reference foil uses the half-space skin model. Standard mode omits finite sheet resistance.",
       )
     // The full loss basis is fitted through 5 GHz. Use the same two-bandwidth guard as pole selection.
     const fitLimitHz = 5e9

@@ -58,12 +58,15 @@ test("independent copies of a TSX pair retain separate finite reference sheets",
     )!
     assert.ok(expected.lines.includes(line))
   }
-  const partial = routeLadder({
-    ...input,
-    sectionPlaneTimes: [
-      ...sections.map(() => thin),
-      ...copy.map(() => undefined),
-    ],
-  })
-  assert.deepEqual(new Set(partial.cellPlaneTimes), new Set([thin, null]))
+  assert.throws(
+    () =>
+      routeLadder({
+        ...input,
+        sectionPlaneTimes: [
+          ...sections.map(() => thin),
+          ...copy.map(() => undefined),
+        ],
+      }),
+    { code: "simulation_capability" },
+  )
 })

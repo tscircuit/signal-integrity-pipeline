@@ -705,11 +705,13 @@ Standard retains the infinite thickness model. In refined and checked runs
 with unequal diffusion times, inspect `cell_plane_diffusion_seconds` in
 ladder cell order. Independent groups use their own sheets. Cells connected
 by a nonzero mutual skin term, even indirectly, must share a response to
-keep the loss matrix reciprocal. A group with conflicting return times
-keeps the half-space approximation (null). One cell may span multiple
-reference surfaces. Changing the mesh can split such a cell, so inspect
-the per-trial coverage when interpreting a sensitive result. This is still
-an approximation for different foils above and below one stripline.
+keep the loss matrix reciprocal. In refined or checked mode, an unknown or conflicting
+response raises `simulation_capability`, including a stripline between
+dissimilar foils. Thickness uses the same coordinate precision as the
+stackup. Compare the diffusion times directly after this conversion.
+A cell can span multiple reference surfaces, so even one trial can
+expose an unsupported group. Standard accuracy uses infinite thickness
+throughout and cannot establish finite sheet resistance.
 
 ### Independent full-wave pair reference
 
