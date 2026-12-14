@@ -2,6 +2,7 @@ import type { PcbVia } from "circuit-json"
 import { hypotenuse } from "../../kernel"
 import { calculateMatrixInverse } from "../../rlgc"
 import { POST_INDUCTANCE_PER_MM } from "./barrel-constants"
+import { postField } from "./post-field"
 
 /** Keep the dense local return solve bounded on boards with large via fences. */
 const MAX_STITCHES = 8
@@ -20,12 +21,14 @@ export function returnLoop({
   signalSpan,
   returnSpan,
   platingMm,
+  subdivisions = 8,
 }: {
   signal: PcbVia
   candidates: PcbVia[]
   signalSpan: readonly [number, number]
   returnSpan: readonly [number, number]
   platingMm: number
+  subdivisions?: number
 }): ReturnLoop {
   const posts = [signal, ...candidates.slice(0, MAX_STITCHES)]
   const [start, end] = returnSpan
@@ -35,7 +38,9 @@ export function returnLoop({
   const planeSpreading =
     height > 0 && (signalSpan[1] - signalSpan[0]) * (end - start) > 0
   let inside = signalSpan
+  let field: ReturnType<typeof postField> | undefined
   if (planeSpreading) {
+    field = postField({ posts, platingMm, subdivisions })
     if (start < end) inside = [low, high]
     else inside = [high, low]
   }
@@ -56,10 +61,10 @@ export function returnLoop({
           integral(a0 - b0) -
           integral(a1 - b1)) /
         2
-      if (!planeSpreading) return filament
+      if (!field) return filament
       // Replace only the common span. Preserve the finite-post terms for
       // unmatched return lengths and their mutuals with the common span.
-      const gap = height * Math.log(height / d)
+      const gap = height * field[i][j]
       if (i !== 0 || j !== 0) return gap + (filament - integral(height))
       // The exterior signal leads are screened from the gap and each other.
       return (

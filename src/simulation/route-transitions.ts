@@ -300,6 +300,7 @@ export function routeTransitions({
         after.length
       ) {
         loop = returnLoop({
+          subdivisions,
           signal: physical,
           candidates,
           signalSpan: [fromLayerHeight, toLayerHeight],
@@ -452,7 +453,7 @@ export function routeTransitions({
   )
   if (output.records.some((record) => record.planeSpreading))
     output.warnings.push(
-      "Plane spreading assumes infinite uninterrupted parallel planes with uniform post currents. External leads use separate self inductances. Slots and cavity modes are omitted.",
+      "Plane spreading assumes infinite uninterrupted parallel planes with surface currents on round posts. External leads use separate self inductances. Slots and cavity modes are omitted.",
     )
   if (viaFields.size) {
     output.warnings.push(

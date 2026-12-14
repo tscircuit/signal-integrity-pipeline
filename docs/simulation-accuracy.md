@@ -119,7 +119,15 @@ parallel posts with equal plane potentials. When the signal overlaps the
 reference gap in the same direction, `planeSpreading: true` indicates
 an infinite parallel-plane estimate. The magnetic field of a vertical post
 falls as 1/r across the gap. Its energy gives a logarithmic kernel with
-outer radii for self terms and center spacing for mutual terms.
+8, 12 or 16 equally spaced samples per barrel circumference, following
+the existing via mesh setting. For N samples on radius r the self term
+uses an effective distance r/N. The product of the other N−1 chord lengths
+is N times r to the power N−1, so uniform current recovers the isolated
+post logarithm. The solve holds axial vector potential constant on each
+barrel and sums the resulting currents per post. Inverting this relation
+gives the external magnetic energy for prescribed post currents.
+Current can concentrate on facing walls. This high-frequency approximation
+does not adjust barrel resistance for proximity or model current diffusion.
 The distance scale cancels in each closed loop. Exterior leads contribute
 separate free-space self inductances. For partial overlap the solver
 subtracts the common interval's free-space filament contribution and
@@ -140,12 +148,14 @@ distortion of the magnetic field, slot detours, shared currents between
 signal loops and cavity modes. More than two adjacent reference surfaces
 are represented by mean heights on each side.
 
-For a 0.2 mm gap and 0.136 mm posts spaced 0.6 mm apart, the old finite
-filaments gave 0.0735 nH. The plane estimate gives 0.1742 nH versus
-0.1731 nH from the external two-cylinder solution
-`μ₀ h acosh(distance / diameter) / π`. The difference grows for nearly
-touching posts. This checks the ideal uniform gap only. It does not
-establish accuracy for a routed transition.
+The ohmx-box two-post check uses a 0.2 mm gap and 0.136 mm plated
+diameters. At 0.3 mm center spacing the external two-cylinder solution
+`μ₀ h acosh(distance / diameter) / π` gives 0.114273 nH. Uniform current
+gave 0.118742 nH (+3.91%). The surface solve gave 0.114299 nH (+0.023%)
+at 8 samples, 0.114281 nH (+0.0071%) at 12 and 0.114277 nH (+0.0030%)
+at 16. The error decreased at each refinement for spacings of 0.3, 0.4,
+0.6 and 3 mm. This checks round posts in an ideal uniform gap. It does
+not establish accuracy for nearly touching walls or a routed transition.
 
 Retained square supply edges also constrain time and route resolution.
 The 10–90% interval is 80% of a linear PULSE ramp. A 50 ps fall can therefore
