@@ -64,7 +64,7 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 |---|---|
 | Straight sections use quasi-TEM 2D fields. Parallel groups use a 0.5% normalized mutual capacitance or inductance screen. | Multiple weak aggressors can add up across sections. Changing the copper scope changes the physical problem. |
 | Nearby pour edges can stand in for displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
-| Vias, stubs and pads use lumped estimates. An unresolved reference transfer leaves only the signal barrel series estimate and suppresses receiver margins. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
+| Vias, stubs and pads use lumped estimates. An unresolved reference transfer stops assembly before ngspice. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
 | Field references are ideal. Supply feeds default to ideal. IBIS defaults to the typical corner and lumped packages. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
 | Rectangular foil, smooth by default, no etch taper. Default laminate loss tangent is 0.02. Mask defaults are 0.02 mm, relative permittivity 3.3 and loss tangent 0.025. | Confirm the stackup and supply measured materials when available. Stackup mask thickness overrides the thickness default. Explicit materials take precedence. |
 | Five-pole fit spans 20 MHz–2.5 GHz. Nine-pole fit spans 10 MHz–5 GHz. Neither validates the entire stimulus spectrum. | Check fast edges and long patterns against the fit bands. More poles cannot recover missing material data. |
@@ -134,15 +134,13 @@ Read `returnStitches` for IDs and fractions. In this case `returnInductanceH`
 includes the entire signal span and `inductanceH` is zero. Add them once. Other transitions keep the spreading estimate.
 If any adjacent reference is a power plane, a nearby ground post cannot
 close a ground-to-power loop. No transfer through actual decoupling
-capacitors is inferred. A missing reference, mixed supply nets or a change
-of reference height without a solved loop sets `unresolvedReturn` on the
-transition and every measurement in that coupled simulation. Return
-inductance is null. A missing stitch has null distance. The deck retains
-signal barrel inductance alone, which can understate reflections. Raw extrema
-and threshold crossings remain diagnostic. Receiver margins, aligned
-windows and strobe timing are withheld because neighboring wires couple.
-A stable resolution check only describes discretization of this incomplete
-model.
+capacitors is inferred. An absent reference, a change of reference layers
+without a solved loop, or a transfer between ground and power prevents
+deck assembly. Equal mean heights do not establish continuity between
+different pairs of planes. Diagnostic extraction still identifies the via
+with `unresolvedReturn` and null return inductance. No waveform is produced.
+Supply the missing copper geometry or a physical spanning ground stitch.
+Power-to-ground transfer through a decoupling network is unsupported.
 Signal barrel AC loss uses nine passive skin stages on the outside of smooth
 plating. The model omits return post loss, finite plane edges, aperture
 distortion of the magnetic field, slot detours, shared currents between

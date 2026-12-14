@@ -102,9 +102,9 @@ vendor pullup-minus-pulldown voltage range sets `outsideRailRange` on the resolu
 corner summaries, suppressing combined timing. Missing ranges are untested.
 A stable numerical result can still exceed the modeled voltages.
 
-If `measurements[i].unresolvedReturn` is true, the simulation lacks a
-modeled reference transfer. Use the waveform for diagnosis only. All
-receiver margins and strobe times in that coupled simulation are withheld.
+A missing return path stops deck assembly. Check the named via, both
+reference pours and the ground stitch connecting them. A ground stitch
+cannot model transfer to a power plane. Such paths are unsupported.
 
 Read `measurements` for voltage extrema, swing and optional scalar threshold
 entries. Inspect `margin.missedCenters` on driven receivers. A differential
@@ -311,9 +311,10 @@ flowchart TD
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]
   s4 -->|"Netlist"| s5["5. Group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Missing or irregular opening without a declared equivalent"| stop["Stop with via ID and required span"]
+  s5 -->|"Unresolved reference transfer"| unsupported["Stop with via ID"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
-  s6 -->|"Capture and rail checks, withhold receiver margins for unresolved returns, optional sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
+  s6 -->|"Capture and rail checks, optional sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
   out -->|"After all three sweep runs"| compare["Compare common probes and check resolution and rail ranges before combining margins"]
 ```
@@ -349,9 +350,10 @@ flowchart LR
   s1 -->|"Copper"| s2
   s2 -->|"Rlgc"| s3
   s3 -->|"Netlist"| s4
+  s4 -->|"Unresolved reference transfer"| unsupported["Stop with via ID"]
   s4 -->|"Deck"| s5
   s5 <-->|"await RunSolver"| engine["local native ngspice"]
-  s5 -->|"Capture and rail checks, withhold receiver margins for unresolved returns, optional sensitivity check"| output["Inspection and sealed artifact ledger"]
+  s5 -->|"Capture and rail checks, optional sensitivity check"| output["Inspection and sealed artifact ledger"]
 ```
 
 ```mermaid

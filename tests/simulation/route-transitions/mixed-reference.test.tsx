@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
 import { extractCopperGeometry } from "../../../src/board"
 import { routeTransitions } from "../../../src/simulation"
+import { requireReturnPath } from "../../../src/simulation/require-return-path"
 import { copperExperiment } from "../../fixtures/copper-geometry-board"
 import { renderViaAntipadCoupon } from "../../fixtures/via-antipad-coupon"
 
@@ -33,6 +34,11 @@ test("ground vias cannot bridge a ground-to-power reference change", async () =>
     assert.equal(via.unresolvedReturn, true)
     assert.equal(via.returnInductanceH, null)
     assert.ok(Number(via.inductanceH) > 0)
-    assert.ok(warnings.some((w) => w.includes("withheld")))
+    assert.throws(
+      () => requireReturnPath(records),
+      (error: Error) =>
+        error.message.includes(via.id) &&
+        error.message.includes("unresolved reference transfer"),
+    )
   }
 })
