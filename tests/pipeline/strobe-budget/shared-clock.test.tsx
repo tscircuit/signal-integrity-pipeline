@@ -19,6 +19,12 @@ test.skipIf(skipDdrStrobe)(
     assert.equal(b.status, "evaluated")
     const both = strobeBudget({ ...input, probe })
     assert.equal(both.status, "evaluated")
+    assert.equal(both.limiting.setup.probe, probe[1])
+    assert.equal(both.limiting.hold.probe, probe[0])
+    assert.equal(
+      both.minimumDataMarginV,
+      Math.min(a.minimumDataMarginV, b.minimumDataMarginV),
+    )
     assert.ok(a.setupSlackSeconds > b.setupSlackSeconds)
     assert.ok(a.holdSlackSeconds < b.holdSlackSeconds)
     assert.deepEqual(both.shiftSeconds, {

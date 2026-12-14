@@ -2,6 +2,12 @@ import { commonStrobe } from "./common-strobe"
 import { fail } from "./diagnostics"
 import type { RoutedChannelSimulationView } from "./routed-pipeline"
 
+/** First input run and lane attaining a minimum, using zero-based channel indexing. */
+interface StrobeLimit {
+  channelIndex: number
+  probe: string
+}
+
 /** Signed slack at the received phase and the interval of clock shifts preserving both requirements. */
 export type StrobeBudget =
   | {
@@ -11,6 +17,8 @@ export type StrobeBudget =
   | {
       status: "evaluated"
       resolution: "unchecked" | "stable"
+      limiting: { setup: StrobeLimit; hold: StrobeLimit; voltage: StrobeLimit }
+      minimumDataMarginV: number
       setupSlackSeconds: number
       holdSlackSeconds: number
       shiftSeconds?: { earliest: number; latest: number }
@@ -43,12 +51,13 @@ export function strobeBudget({
       })
   }
   const trials = []
+  const sources: StrobeLimit[] = []
   let names: readonly string[]
   if (typeof probe === "string") names = [probe]
   else names = probe
   if (!names.length || new Set(names).size !== names.length)
     return { status: "unavailable", reason: "coverage" }
-  for (const channel of channels) {
+  for (const [channelIndex, channel] of channels.entries()) {
     const check = channel.resolutionCheck
     if (
       check?.outsideRailRange ||
@@ -78,6 +87,7 @@ export function strobeBudget({
         channel.capture.probes[index].sourcePortId !== port
       )
         return { status: "unavailable", reason: "coverage" }
+      sources.push({ channelIndex, probe: name })
       if (check) trials.push(check.probes[index]?.commonStrobe)
       else trials.push(channel.measurements[index]?.strobe)
     }
@@ -85,6 +95,7 @@ export function strobeBudget({
   const shared = commonStrobe(trials)
   if (
     !shared ||
+    shared.minimumDataMarginV === undefined ||
     shared.minimumBeforeSeconds === undefined ||
     shared.minimumAfterSeconds === undefined
   )
@@ -96,6 +107,26 @@ export function strobeBudget({
   const result: StrobeBudget = {
     status: "evaluated",
     resolution: "unchecked",
+    minimumDataMarginV: shared.minimumDataMarginV,
+    limiting: {
+      setup:
+        sources[
+          trials.findIndex(
+            (t) => t?.minimumBeforeSeconds === shared.minimumBeforeSeconds,
+          )
+        ],
+      hold: sources[
+        trials.findIndex(
+          (t) => t?.minimumAfterSeconds === shared.minimumAfterSeconds,
+        )
+      ],
+      voltage:
+        sources[
+          trials.findIndex(
+            (t) => t?.minimumDataMarginV === shared.minimumDataMarginV,
+          )
+        ],
+    },
     setupSlackSeconds,
     holdSlackSeconds,
   }

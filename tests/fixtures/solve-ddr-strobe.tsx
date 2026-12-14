@@ -25,7 +25,7 @@ export async function solveDdrStrobe({
   lengthMm?: number
   seed?: number
   lanes?: 1 | 2 | 8
-  corner?: "minimum" | "typical"
+  corner?: "minimum" | "typical" | "maximum"
 }): Promise<RoutedChannelSimulationView> {
   const circuitJson = await renderCoreSignals(
     <DdrStrobe

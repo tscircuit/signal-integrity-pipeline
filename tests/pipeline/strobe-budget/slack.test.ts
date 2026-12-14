@@ -27,6 +27,13 @@ test("the usable clock shift must satisfy both sides of every qualified capture"
   const result = strobeBudget(input)
   assert.equal(result.status, "evaluated")
   assert.ok(result.shiftSeconds)
+  const first = { channelIndex: 0, probe: measurement.name }
+  assert.deepEqual(result.limiting, {
+    setup: first,
+    hold: { channelIndex: 1, probe: measurement.name },
+    voltage: first,
+  })
+  assert.equal(result.minimumDataMarginV, strobe.minimumDataMarginV)
   assert.equal(Math.round(result.setupSlackSeconds * 1e12), -25)
   assert.equal(Math.round(result.holdSlackSeconds * 1e12), 75)
   assert.equal(Math.round(result.shiftSeconds.earliest * 1e12), 25)
@@ -58,6 +65,7 @@ test("the usable clock shift must satisfy both sides of every qualified capture"
   assert.deepEqual(strobeBudget({ ...input, channels: [checked] }), {
     ...result,
     resolution: "stable",
+    limiting: { setup: first, hold: first, voltage: first },
   })
   assert.deepEqual(
     strobeBudget({
@@ -99,6 +107,16 @@ test("the usable clock shift must satisfy both sides of every qualified capture"
   assert.deepEqual(strobeBudget({ ...input, channels: [checked, runs[0]] }), {
     status: "unavailable",
     reason: "coverage",
+  })
+  const invalid = {
+    ...channel,
+    measurements: [
+      { ...measurement, strobe: { ...strobe, minimumDataMarginV: Number.NaN } },
+    ],
+  }
+  assert.deepEqual(strobeBudget({ ...input, channels: [invalid] }), {
+    status: "unavailable",
+    reason: "strobe",
   })
   const closed = strobeBudget({ ...input, holdSeconds: 300e-12 })
   assert.equal(closed.status, "evaluated")
