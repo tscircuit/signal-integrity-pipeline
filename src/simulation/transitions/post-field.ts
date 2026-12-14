@@ -1,25 +1,28 @@
 import type { PcbVia } from "circuit-json"
 import type { Matrix } from "../../kernel"
-import { postCurrents } from "./post-currents"
+import { postResponse } from "./post-response"
 
-/** Currents by post for a unit potential difference from signal to all returns. */
+/** One row of post currents per signal excited at unit potential with other posts grounded. */
 export function postField({
   posts,
+  signals,
   platingMm,
   subdivisions,
   height,
   partial,
 }: {
   posts: PcbVia[]
+  signals: number
   platingMm: number
   subdivisions: number
   height: number
   partial: Matrix
-}): number[] {
+}): Matrix {
   if (height === 0) {
-    return postCurrents({
+    return postResponse({
+      signals,
       rows: partial.map((row, i) => Float64Array.from(row.slice(0, i + 1))),
-      subdivisions: 1,
+      stride: 1,
     })
   }
   const radii = posts.map((p) => p.hole_diameter / 2 + platingMm)
@@ -48,29 +51,53 @@ export function postField({
     const exterior =
       partial[0][0] + partial[1][1] - partial[0][1] - partial[1][0]
     const current = 1 / (height * separation + exterior)
-    return [current, -current]
+    return [[current, -current]]
   }
-  const points = posts.flatMap((post, i) =>
-    Array.from({ length: subdivisions }, (_, k) => {
-      const angle = (2 * Math.PI * k) / subdivisions
-      return {
-        i,
-        x: post.x + radii[i] * Math.cos(angle),
-        y: post.y + radii[i] * Math.sin(angle),
-      }
-    }),
+  // One total plus complete cosine/sine pairs. Rotation mixes only the
+  // two coefficients at a given order. No privileged wall direction.
+  const order = Math.floor(subdivisions / 2)
+  const stride = 1 + 2 * order
+  const rows = Array.from(
+    { length: posts.length * stride },
+    (_, i) => new Float64Array(i + 1),
   )
-  // Net current is zero. The arbitrary log reference (one mm) cancels.
-  const rows = points.map((a, i) => {
-    const row = new Float64Array(i + 1)
+  for (const [i, a] of posts.entries()) {
+    const start = i * stride
+    rows[start][start] = partial[i][i] - height * Math.log(radii[i])
+    // Density 2 sqrt(m) cos(mθ) or sin(mθ) per unit angular measure
+    // has unit self energy for the negative log kernel.
+    for (let k = 1; k < stride; k++) rows[start + k][start + k] = height
     for (let j = 0; j < i; j++) {
-      const b = points[j]
-      row[j] =
-        partial[a.i][b.i] - height * Math.log(Math.hypot(a.x - b.x, a.y - b.y))
+      const b = posts[j]
+      const end = j * stride
+      const distance = Math.hypot(a.x - b.x, a.y - b.y)
+      const angle = Math.atan2(a.y - b.y, a.x - b.x)
+      rows[start][end] = partial[i][j] - height * Math.log(distance)
+      // Expand -Re log(D + a exp(iθ) - b exp(iφ)) by total degree.
+      // The mixed coefficient is choose(m+n,m) (-a/D)^m (b/D)^n / (m+n).
+      for (let degree = 1; degree <= 2 * order; degree++) {
+        const real = Math.cos(degree * angle)
+        const imaginary = Math.sin(degree * angle)
+        let choose = 1
+        for (let m = 0; m <= degree; m++) {
+          const n = degree - m
+          const weight = choose
+          choose *= n / (m + 1)
+          if (m > order || n > order) continue
+          const scale =
+            ((height * weight) / degree) *
+            (-radii[i] / distance) ** m *
+            (radii[j] / distance) ** n *
+            Math.sqrt(Math.max(1, m) * Math.max(1, n))
+          const row = start + Math.max(0, 2 * m - 1)
+          const column = end + Math.max(0, 2 * n - 1)
+          rows[row][column] = scale * real
+          if (m) rows[row + 1][column] = scale * imaginary
+          if (n) rows[row][column + 1] = scale * imaginary
+          if (m && n) rows[row + 1][column + 1] = -scale * real
+        }
+      }
     }
-    // Other chord lengths on the unit circle multiply to N.
-    row[i] = partial[a.i][a.i] + height * Math.log(subdivisions / radii[a.i])
-    return row
-  })
-  return postCurrents({ rows, subdivisions })
+  }
+  return postResponse({ rows, stride, signals })
 }

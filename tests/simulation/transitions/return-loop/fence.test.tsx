@@ -21,16 +21,24 @@ test("a ninth stitch opposite a fence carries current regardless of input order"
     returnSpan: [0, 0.2],
     platingMm: 0.018,
   } as const
-  const forward = returnLoop({ ...geometry, candidates })
+  const standard = returnLoop({ ...geometry, candidates })
+  const forward = returnLoop({ ...geometry, candidates, subdivisions: 12 })
   const reversed = returnLoop({
     ...geometry,
+    subdivisions: 12,
     candidates: [...candidates.slice(0, 7), candidates[8], candidates[7]],
   })
   assert.equal(forward.stitches.length, 9)
-  // Direct inversion of the uncapped post matrix and loop matrix, same mesh.
-  const directHenries = 116.937071686442e-12
-  assert.ok(Math.abs(forward.inductanceH / directHenries - 1) < 1e-10)
-  assert.ok(Math.abs(forward.stitches[8].currentFraction - 0.1560543) < 1e-6)
+  // Independent interior line sources, tools/reference/posts.py.
+  const referenceHenries = 116.92810079993e-12
+  assert.ok(Math.abs(standard.inductanceH / referenceHenries - 1) < 1e-8)
+  assert.ok(
+    Math.abs(standard.stitches[8].currentFraction - 0.156033843092) < 1e-8,
+  )
+  assert.ok(Math.abs(forward.inductanceH / referenceHenries - 1) < 1e-9)
+  assert.ok(
+    Math.abs(forward.stitches[8].currentFraction - 0.156033843092) < 1e-9,
+  )
   assert.ok(Math.abs(forward.inductanceH / reversed.inductanceH - 1) < 1e-10)
   assert.ok(
     Math.abs(forward.stitches.reduce((s, p) => s + p.currentFraction, 0) - 1) <

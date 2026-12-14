@@ -104,13 +104,23 @@ the exact via and span. No value is needed for measured round openings.
 
 See the [loss equations, regeneration and assumption audit](docs/loss-fit.md).
 
+Signals crossing the same two ground pours with one reference at each
+end share a [magnetic field solve](docs/simulation-accuracy.md#shared-via-fields).
+Inspect `mutualInductances` on the via records for signed coupling.
+The model omits mutual capacitance and propagation along the planes.
+
 For [ground returns](docs/simulation-accuracy.md#which-vias-carry-return-current),
 a single stitch uses the exact round-cylinder gap solution. With multiple returns,
 the solver includes all eligible stitches in the extracted geometry and
-allows current to concentrate on the facing walls of close vias. Large
+uses sine and cosine pairs to represent current crowding on each barrel.
+[The rotation test](docs/simulation-accuracy.md#rotation-check-for-multiple-return-vias)
+compares the result against an independent static field calculation. Large
 via fences cost more because storage grows quadratically and worst-case
 solve time grows cubically. Inspect `returnStitches[].vacuumTransitSeconds`
 against the edge time. The field assumes instantaneous current sharing.
+The stitch must land on the same copper pours referenced by the traces.
+A matching net name alone cannot establish a return path. An unresolved
+transfer raises `supply_reference` with the signal via ID.
 The magnetic calculation assumes infinite planes and round barrels.
 
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
@@ -357,7 +367,7 @@ flowchart TD
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]
-  s4 -->|"Netlist"| s5["5. Solve one return analytically or multiple stitches together, group return losses, assemble coupled ladders and emit the SPICE deck"]
+  s4 -->|"Netlist"| s5["5. Solve shared via fields, project joint magnetic energy, group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Missing or irregular opening without a declared equivalent"| stop["Stop with via ID and required span"]
   s5 -->|"Unresolved reference transfer"| unsupported["Stop with via ID"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]

@@ -1,15 +1,27 @@
+/** Angular currents and the remaining potential error for one excitation. */
+interface PostSolution {
+  current: Float64Array
+  residual: Float64Array
+  totals: number[]
+}
+
 /** Solve for one field excitation on the zero-net-current subspace by conjugate gradients. */
 export function postCurrents({
   rows,
-  subdivisions,
+  stride,
+  port,
 }: {
   rows: Float64Array[]
-  subdivisions: number
-}): number[] {
+  stride: number
+  port: number
+}): PostSolution {
   const n = rows.length
   const current = new Float64Array(n)
-  const residual = new Float64Array(n).fill(-subdivisions / n)
-  residual.fill(1 - subdivisions / n, 0, subdivisions)
+  const residual = new Float64Array(n)
+  const count = n / stride
+  // Only the constant coefficient on each post contributes to net current.
+  for (let i = 0; i < n; i += stride) residual[i] = -1 / count
+  residual[port * stride] += 1
   const direction = residual.slice()
   const field = new Float64Array(n)
   let norm = residual.reduce((s, x) => s + x * x, 0)
@@ -29,15 +41,18 @@ export function postCurrents({
       field[i] = sum
     }
     // Remove the common potential. Only differences drive closed loops.
-    const mean = field.reduce((s, x) => s + x, 0) / n
+    let total = 0
+    for (let i = 0; i < n; i += stride) total += field[i]
+    const mean = total / count
+    for (let i = 0; i < n; i += stride) field[i] -= mean
     let energy = 0
-    for (let i = 0; i < n; i++) energy += direction[i] * (field[i] - mean)
+    for (let i = 0; i < n; i++) energy += direction[i] * field[i]
     if (!(energy > 0)) throw new Error("Nonpositive via field energy")
     const step = norm / energy
     let next = 0
     for (let i = 0; i < n; i++) {
       current[i] += step * direction[i]
-      residual[i] -= step * (field[i] - mean)
+      residual[i] -= step * field[i]
       next += residual[i] ** 2
     }
     for (let i = 0; i < n; i++)
@@ -46,17 +61,6 @@ export function postCurrents({
   }
   if (!(norm <= tolerance))
     throw new Error("Via field currents did not converge")
-  // Stationary energy 2 b·x − x·Kx = b·x + x·residual. Its error is
-  // quadratic in the current error, even when CG loses orthogonality.
-  const correction = current.reduce((s, x, i) => s + x * residual[i], 0)
-  const signal = current.subarray(0, subdivisions).reduce((s, x) => s + x, 0)
-  const scale = (signal + correction) / signal
-  return Array.from(
-    { length: n / subdivisions },
-    (_, i) =>
-      scale *
-      current
-        .subarray(i * subdivisions, (i + 1) * subdivisions)
-        .reduce((s, x) => s + x, 0),
-  )
+  const totals = Array.from({ length: count }, (_, i) => current[i * stride])
+  return { current, residual, totals }
 }

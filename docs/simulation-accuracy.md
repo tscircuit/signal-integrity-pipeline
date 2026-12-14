@@ -142,17 +142,25 @@ short to answer the engineering question.
 ### Which vias carry return current?
 
 For a ground-to-ground reference change the solver checks layer span and
-same-net pour coverage at each stitch center. It solves all eligible
+coverage at the stitch center by each specific reference pour. A second
+island with the same net name does not establish connectivity. This requires
+unique Circuit JSON pour IDs. Separate pours joined by an unmodeled bridge
+may be rejected. A single connected polygon can still have a narrow neck
+or a long slot detour that the ideal-plane calculation ignores. An
+unresolved transfer raises `supply_reference` with the signal via ID. It solves all eligible
 parallel posts in the extracted geometry with equal plane potentials. When the signal overlaps the
 reference gap in the same direction, `planeSpreading: true` indicates
 an infinite parallel-plane estimate. The magnetic field of a vertical post
 falls as 1/r across the gap. Its energy gives a logarithmic kernel with
-8, 12 or 16 equally spaced samples per barrel circumference, following
-the existing via mesh setting. For N samples on radius r the self term
-uses an effective distance r/N. The product of the other N−1 chord lengths
-is N times r to the power N−1, so uniform current recovers the isolated
-post logarithm. The solve holds axial vector potential constant on each
-barrel and sums the resulting currents per post. One unit of potential difference
+one total current and 4, 6 or 8 sine/cosine pairs per barrel. Each
+pair represents an angular variation of current around the wall.
+A rotation mixes the two coefficients of each pair without discarding
+any information. The orders come from half the via mesh subdivision
+count. This keeps roughly the original number of unknowns and retains
+both directions at the highest order. Mesh choice is numerical. It
+does not imply a physical cutoff. The solve sets the nonconstant
+potential coefficients to zero through the selected order.
+One unit of potential difference
 drives all returns together. The reciprocal of total signal current
 times the magnetic prefactor gives the external inductance.
 Current can concentrate on facing walls. This high-frequency approximation
@@ -194,7 +202,7 @@ are represented by mean heights on each side.
 placed eight grounds along one side at 0.45 to 2.90 mm and one opposite
 at 2.90 mm. Swapping the two tied candidates changed the old eight-post
 answer from 122.79 to 117.19 pH for a 0.2 mm plane gap. With all nine,
-either order gives 116.94 pH at eight samples per barrel. The opposite
+either order gives 116.92810 pH at four harmonic pairs per barrel. The opposite
 stitch carries 15.6% of the return. This is a synthetic field comparison.
 
 The solver stores the lower triangle and uses conjugate gradients on
@@ -206,13 +214,13 @@ epsilon) targets roundoff in this stationary value for well-conditioned
 systems. The solver stops with an error if the energy is nonpositive
 or the residual remains too large after one iteration per unknown.
 
-On ohmx-box, direct inversion with the cap removed agreed within 8 × 10⁻¹⁴
+For the previous point sampler on ohmx-box, direct inversion with the cap removed agreed within 8 × 10⁻¹⁴
 relative inductance for 9, 16 and 32 returns with 8 and 16 samples,
 for both full and partial spans. The larger fixtures use a single row
 at 0.35 mm pitch on a 100 mm board. With 128 returns one full-span solve
 took 42 ms at 8 samples and 191 ms at 16. Each iteration and storage
 scale quadratically in the total sample count. Worst-case time is cubic. At 1,000 returns and
-16 samples the triangle alone needs about 1 GB per solve. No physical
+17 coefficients the current triangle alone needs about 1.16 GB per solve. No physical
 correlation follows from agreement between two numerical solvers.
 
 For a single return, solve the common gap analytically. In bipolar
@@ -232,7 +240,7 @@ diameters. At 0.3 mm center spacing the external two-cylinder solution
 gave 0.118742 nH (+3.91%). The previous surface solve gave 0.114299 nH (+0.023%)
 at 8 samples, 0.114281 nH (+0.0071%) at 12 and 0.114277 nH (+0.0030%)
 at 16. The error decreased at each refinement for spacings of 0.3, 0.4,
-0.6 and 3 mm. The direct solution removes that mesh error. Multiple returns still use the surface mesh, which can lose positive energy for gaps below the effective self distance. This checks round posts in an ideal uniform gap. It does
+0.6 and 3 mm. The direct solution removes that mesh error. Multiple returns use the angular expansion described below. This checks round posts in an ideal uniform gap. It does
 not establish accuracy for nearly touching walls or a routed transition.
 
 Retained square supply edges also constrain time and route resolution.
@@ -1075,3 +1083,131 @@ At 48 the largest potential residual halfway between wall points was
 3.3 × 10⁻¹⁴ per unit excitation. The nine-stitch fence gave 116.928101 pH.
 This checks the static boundary problem only. Neither calculation includes
 plane edges, propagation, or the connection to a trace.
+
+The harmonic solver on ohmx-box gave 88.395735, 88.39561444 and
+88.39561371 pH at orders 4, 6 and 8. Rotating by 15° or 22.5° changed
+the answer by less than one part in 10¹². A separate stress test at
+positions 0, 0.5 and 0.85 mm had **core clearance errors**. The old
+eight-point solve failed with nonpositive energy at 0° and succeeded
+at 22.5°. Both orientations gave 72.75811 pH at order 4, 72.75695 pH at order 6
+and 72.75689 pH at order 8. This tests the
+numerical method on disjoint walls and says nothing about manufacturability.
+
+#### Where the coefficients come from
+
+Use angular measure dθ/(2π). For a circular wall of radius r the kernel
+is −log r + Σ cos(k(θ−φ))/k for positive integers k. Orthogonality gives
+unit self energy to each density 2√k cos(kθ) or 2√k sin(kθ). Only the
+constant term carries net current. This explains why the current balance
+constraint and exterior filament contributions apply only to that term.
+
+For distinct centers separated by complex displacement D and radii a,b,
+expand −Re log(D + a exp(iθ) − b exp(iφ)). Since a+b < |D| the series
+converges. At total degree k=m+n>0 the binomial theorem gives
+choose(k,m) (−a/D)^m (b/D)^n / k. Integrating each angular factor against
+its cosine or sine density multiplies it by √m or i√m respectively
+(and likewise for n). The constant density contributes one at order zero.
+Taking the real part gives the four entries for a pair of modes.
+There are no coefficients fitted to the coupon. Truncating the series
+restricts the allowed current distributions, so unresolved narrow gaps
+can still overestimate the minimum energy for a fixed current. Compare
+resolutions before relying on a small difference. The reference residual
+above is sampled and provides no general error bound.
+
+An asymmetric check places the signal at the origin and two grounds at
+(0.6, 0) and (0, 0.8) mm. Plated radii are 0.168, 0.118 and 0.218 mm.
+At 48 and 60 sources per barrel the reference gives 74.4651734 pH with
+50.553397% of the return on the larger ground. The order-eight solve
+on ohmx-box agreed within 10⁻⁹ relative inductance and 10⁻⁸ absolute
+current fraction. These comparisons all use full spans. They do not test
+the filament approximation for a partial overlap.
+
+### Shared via fields
+
+Earlier decks assigned a separate inductor to every signal even when
+two signals shared a single return. All accuracy modes now group spanning
+barrels by the two actual ground pour IDs, independent of travel direction.
+Each end needs one reference. All members therefore have the same eligible
+ground stitches. The magnetic gap runs between facing copper surfaces
+even for a single spanning signal. The effective wire height near the edge
+of an antipad would give different plane heights to different barrels.
+Partial spans and multiple references retain individual loop estimates.
+
+For each signal set its wall potential to one and hold all other posts
+at zero, with zero net current across the whole group. Reuse the same
+angular field matrix for all excitations. Let Y contain the signal currents
+and G the stitch currents, with one column per excitation. For unit
+current on signal i and zero net current on every other signal, the
+potential vector is column i of inverse(Y). Thus the gap inductance
+matrix is inverse(Y) times μ₀/(2π) in consistent length units. The
+return fractions are columns of −G inverse(Y). These are signed shares
+for individual excitations. Actual currents superpose across active lanes.
+
+For multiple signals, estimating each column independently can give
+different transfer values when the source and victim exchange roles.
+Correcting only the diagonal energy does not remove that first-order
+error. Instead, use the current patterns from all excitations as a
+basis for the shared field. Let X contain those patterns as columns,
+K be the field operator, A contain the post totals by excitation (one
+excitation per row), and B be its signal columns. The magnetic energy
+for a combination c is proportional to cᵀ E c, with E = Xᵀ K X.
+Each solver residual rⱼ is the requested potential minus K xⱼ after
+removing the common potential. Every pattern has zero net current,
+so Eᵢⱼ = Bᵢⱼ − xᵢᵀ rⱼ. This uses the existing residuals and avoids
+another dense field multiplication.
+
+For applied signal voltages v, minimizing ½ cᵀ E c − cᵀ B v gives
+E c = B v. The post response is Aᵀ E⁻¹ B, with signal block
+Y = Bᵀ E⁻¹ B. The same weights combine the return currents. Check
+E and Y for positive energy and reciprocity at the existing relative
+tolerance √(machine epsilon). Keeping the patterns and residuals costs
+two vectors per signal. The extra dense inverse has one row per signal.
+
+The four-signal, seven-stitch TSX regression on ohmx-box previously
+gave a relative mismatch of 1.58419 × 10⁻⁸ against a 1.49012 × 10⁻⁸ limit.
+The independent line-source calculation in `tools/reference/posts.py`
+prescribes unit currents directly. At 48 and 60 sources per wall its
+first mutual is 5.16028459 pH and the second signal's self term is
+153.08582216 pH. At all three mesh settings every matrix entry was
+within 0.000001 pH of that reference and the signed ground shares summed
+to one within 10⁻¹². These are regression tolerances for this particular
+static geometry. They do not bound modeling error on a routed board.
+
+Check reciprocity and positive energy, add the exterior lead matrix
+and reverse the corresponding row and column
+for a reversed route. SPICE gets one K per pair, M / sqrt(L₁ L₂).
+Both via records list the other ID, signed henries and coefficient in
+`mutualInductances`. The solver omits magnetic coupling between different
+groups, mutual capacitance, via-to-trace interaction,
+return loss and finite-plane propagation. Distant signals on the same two
+pours still interact instantaneously. No distance cutoff is applied.
+
+On ohmx-box the six-layer test places equal barrels at the corners of a
+1 mm equilateral triangle. The gap is 0.7332 mm. Any two posts carrying
+opposite unit currents have the same magnetic energy by symmetry, so
+2L − 2M = L and M = L/2 inside the gap. Holding the second signal at
+zero potential gives L − M²/L = 3L/4. Run `python tools/reference/posts.py`
+with NumPy to check that last quantity using interior line sources.
+At 48 and 60 points per wall the implied M is 393.183573282 pH. The
+standard harmonic solve agrees to the digits shown. With exterior leads
+the diagonal is 829.048 pH.
+
+#### Exterior lead coupling
+
+Model straight parallel leads on each side of the plane pair as free-space
+filaments. The ideal planes isolate opposite sides. For two leads starting
+at the same face with lengths a and b and centre spacing d, integrate
+`1 / sqrt(d² + (z − z′)²)` over [0,a] × [0,b]. The two squares of sides
+a and b minus the unmatched square of side |a − b| contain twice this
+integral by symmetry. Each square integral is twice
+`F(x) = x asinh(x/d) − (sqrt(x²+d²) − d)`. Multiply the rectangular
+integral in mm by μ₀/(4π) × 0.001 to obtain henries. The same kernel
+with the plated radius replaces d for self terms. This approximation
+omits plane images outside the gap, pad spreading and nearby trace fields.
+
+The two 0.1321 mm leads per signal add 3.48503 pH to the mutual term
+on the six-layer coupon, giving 396.66861 pH. Direct midpoint integration
+with 256 intervals on each axis agrees within 0.000001 pH. The predicted
+open-victim voltage for 1 A at 1 MHz changes from 2.47045 to 2.49234 mV
+in quadrature and reverses sign when one route reverses. The test isolates
+the magnetic subnetwork. It cannot establish total routed crosstalk.
