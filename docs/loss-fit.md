@@ -67,13 +67,13 @@ bound. The shifted comparison inherits any errors in the nine-pole model.
 
 The initial scope at b5e6d2f2 was 33 table entries without a checked-in
 regenerator and five rules without independent physical error bounds.
-All 33 entries now regenerate. Five rules still need justification to
+All 33 entries now regenerate. The invented return geometry is removed. Four rules still need justification to
 reach zero in this scope. This is not a repository-wide count.
 
 | Rule | What it does and what remains unknown |
 |---|---|
 | 0.5% coupling screen | Bounds normalized local coupling, with no bound on cumulative victim voltage. |
 | Eight return stitches | Limits matrix size. Additional posts can still change sharing. |
-| 10 mm missing return | Assumes a return location with no board evidence. Treat the path as unresolved. |
+| 10 mm missing return | Removed along with the assumed 0.15 mm drill. An unresolved transfer blocks receiver margins. |
 | 10 mV resolution screen | Absolute waveform comparison. No receiver-specific noise budget. |
 | 1% bit-time screen | One nominal bit-grid step. No receiver-specific setup or hold budget. |

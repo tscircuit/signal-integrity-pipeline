@@ -12,6 +12,7 @@ export interface ProbeMeasurement {
   maximumV: number
   swingV: number
   railRange?: { lowV: number; highV: number; outside: boolean }
+  unresolvedReturn?: true
   strobe?: StrobeTiming
   margin?: ReceiverMargin
   guides?: {
@@ -32,6 +33,9 @@ export function probeMeasurements({
   capture: Capture
   experiment: Experiment
 }): ProbeMeasurement[] {
+  const transitions = experiment.deck?.evidence.transitions
+  const unresolved =
+    Array.isArray(transitions) && transitions.some((t) => t.unresolvedReturn)
   const times = capture.timestampsSeconds
   const stimuli = experiment.controls[experiment.id]?.stimuli ?? []
   const measurements = capture.probes.map(
@@ -125,6 +129,10 @@ export function probeMeasurements({
               minimumV < range.lowV - toleranceV ||
               maximumV > range.highV + toleranceV,
           }
+      }
+      if (unresolved) {
+        result.unresolvedReturn = true
+        return result
       }
       if (guides && drive)
         result.margin = receiverMargin({

@@ -1,4 +1,3 @@
-import log from "@stdlib/math/base/special/ln/lib/index.js"
 import { cju } from "@tscircuit/circuit-json-util"
 import type { PcbSmtPad, PcbVia } from "circuit-json"
 import {
@@ -22,7 +21,6 @@ import { referenceHeight } from "./reference-height"
 import { barrelCapacitance } from "./transitions/barrel-capacitance"
 import {
   MM_PER_METRE,
-  POST_INDUCTANCE_PER_MM,
   VACUUM_PERMITTIVITY,
 } from "./transitions/barrel-constants"
 import { barrelInductance } from "./transitions/barrel-inductance"
@@ -45,12 +43,6 @@ const LAYER_HEIGHT_TOLERANCE = 1e-6
 
 /** Default clearance diameter increase over the copper pad (mm). */
 const ANTIPAD_ALLOWANCE_MM = 0.2
-
-/** Assumed ground stitch geometry when the board does not specify one. */
-const GROUND_VIA_DISTANCE_MM = 10
-
-/** Assumed drill diameter when no ground stitch is present. */
-const GROUND_VIA_HOLE_MM = 0.15
 
 /** Diameter-to-radius and square-millimetre conversion in the plated annulus resistance. */
 const ANNULUS_AREA_DIVISOR = 4e6
@@ -288,7 +280,7 @@ export function routeTransitions({
             hypotenuse(y.x - via.x, y.y - via.y),
         )
       const nearest = candidates[0]
-      let distance = GROUND_VIA_DISTANCE_MM
+      let distance: number | null = null
       if (nearest) distance = hypotenuse(nearest.x - via.x, nearest.y - via.y)
       const heightDifference = Math.abs(fromHeight - toHeight)
       let returnInductanceH = 0
@@ -309,13 +301,13 @@ export function routeTransitions({
         // Both complete posts are already integrated into the loop.
         inductanceH = 0
         returnInductanceH = loop.inductanceH
-      } else if (heightDifference >= LAYER_HEIGHT_TOLERANCE) {
-        const hole = nearest?.hole_diameter ?? GROUND_VIA_HOLE_MM
-        returnInductanceH =
-          POST_INDUCTANCE_PER_MM *
-          heightDifference *
-          log(1 + (2 * distance) / hole)
       }
+      const unresolved =
+        !before.length ||
+        !after.length ||
+        (heightDifference >= LAYER_HEIGHT_TOLERANCE && !loop) ||
+        (!groundOnly &&
+          new Set(references.map((ref) => ref.sourceNetId)).size > 1)
       const annulus = diameter ** 2 - physical.hole_diameter ** 2
       const resistance =
         h /
@@ -380,13 +372,14 @@ export function routeTransitions({
       if (loop) record.planeSpreading = loop.planeSpreading
       if (field) record.viaFieldSubdivisions = subdivisions
       if (planes.length) record.planeAntipads = planes
-      output.records.push(record)
-      if (!nearest && returnInductanceH) {
-        const estimate = `return-loop estimate uses explicit ${GROUND_VIA_DISTANCE_MM} mm spreading distance`
+      if (unresolved) {
+        record.unresolvedReturn = true
+        record.returnInductanceH = null
         output.warnings.push(
-          `${physical.pcb_via_id}: no spanning ground stitch found; ${estimate}`,
+          `${physical.pcb_via_id}: unresolved reference transfer. Only the signal barrel is modeled for series inductance. Receiver margins and strobe timing are withheld for this simulation.`,
         )
       }
+      output.records.push(record)
       if (!groundOnly) {
         const assumption =
           "ground stitches cannot bridge a power plane. The ideal AC reference omits capacitor transfer and PDN impedance"

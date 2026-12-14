@@ -98,6 +98,10 @@ vendor pullup-minus-pulldown voltage range sets `outsideRailRange` on the resolu
 corner summaries, suppressing combined timing. Missing ranges are untested.
 A stable numerical result can still exceed the modeled voltages.
 
+If `measurements[i].unresolvedReturn` is true, the simulation lacks a
+modeled reference transfer. Use the waveform for diagnosis only. All
+receiver margins and strobe times in that coupled simulation are withheld.
+
 Read `measurements` for voltage extrema, swing and optional scalar threshold
 entries. Inspect `margin.missedCenters` on driven receivers. A differential
 pair needs an ordered IBIS `[Diff Pin]` match with a positive `vdiff`
@@ -304,7 +308,7 @@ flowchart TD
   s4 -->|"Netlist"| s5["5. Group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
-  s6 -->|"Capture, die rail range checks, receiver margins, edge alignment and optional decision sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
+  s6 -->|"Capture and rail checks, withhold receiver margins for unresolved returns, optional sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
   out -->|"After all three sweep runs"| compare["Compare common probes and check resolution and rail ranges before combining margins"]
 ```
@@ -342,7 +346,7 @@ flowchart LR
   s3 -->|"Netlist"| s4
   s4 -->|"Deck"| s5
   s5 <-->|"await RunSolver"| engine["local native ngspice"]
-  s5 -->|"Capture, die rail range checks, receiver margins, edge alignment and optional decision sensitivity check"| output["Inspection and sealed artifact ledger"]
+  s5 -->|"Capture and rail checks, withhold receiver margins for unresolved returns, optional sensitivity check"| output["Inspection and sealed artifact ledger"]
 ```
 
 ```mermaid

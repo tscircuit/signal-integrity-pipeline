@@ -7,7 +7,6 @@ import { copperExperiment } from "../../fixtures/copper-geometry-board"
 import { renderViaAntipadCoupon } from "../../fixtures/via-antipad-coupon"
 
 test("ground vias cannot bridge a ground-to-power reference change", async () => {
-  const loops = []
   for (const distance of [0.6, 2]) {
     const circuit = await renderViaAntipadCoupon({
       bottomAntipadMm: 0.4,
@@ -30,9 +29,10 @@ test("ground vias cannot bridge a ground-to-power reference change", async () =>
     const via = records.find((r) => r.kind === "via")!
     assert.ok(warnings.some((w) => w.includes("power plane")))
     assert.equal(via.nearestGroundVia, null)
-    assert.equal(via.groundViaDistanceMm, 10)
-    assert.ok(Number(via.returnInductanceH) > 0)
-    loops.push(via.returnInductanceH)
+    assert.equal(via.groundViaDistanceMm, null)
+    assert.equal(via.unresolvedReturn, true)
+    assert.equal(via.returnInductanceH, null)
+    assert.ok(Number(via.inductanceH) > 0)
+    assert.ok(warnings.some((w) => w.includes("withheld")))
   }
-  assert.equal(loops[0], loops[1])
 })
