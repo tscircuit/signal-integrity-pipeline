@@ -371,7 +371,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         "Etch trapezoids and bend excess capacitance omitted.",
       ].join(" "),
       [
-        "Oblique corrections apply selected-net to scoped-neighbour encounters within the same/adjacent layers;",
+        "Oblique corrections apply selected-net to scoped-neighbour encounters across all layers without an intervening local reference;",
         "neighbour-to-neighbour oblique coupling is omitted.",
         "Added pair C uses existing isolated self C, a weak-coupling approximation.",
         "Placement is at the nearest ladder node; spacing uses the closest centreline distance without rounding.",

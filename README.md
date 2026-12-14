@@ -353,7 +353,7 @@ contains cached subcircuits. Core checks endpoint connectivity and routing,
 supplies preset via plating, and plans omitted pseudo-random binary sequence (PRBS) seeds by channel name.
 The pipeline reads the IBIS assets and validates the selected model capabilities.
 By default, planning searches up to the diagonal of the board bounding
-rectangle. This covers all in-board XY separations on eligible layers.
+rectangle. This covers all in-board XY separations across all layers. An empty intervening layer does not shield a crossing.
 Large boards can cost more and newly included drivers can require declared
 stimulus. To limit that cost, set `nearbyGapMm` on the solver input.
 A simulation's `nearbyCopperInclusionDistance` takes priority. To reproduce

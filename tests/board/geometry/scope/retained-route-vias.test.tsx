@@ -26,14 +26,17 @@ test("vias on a retained adjacent route are retained", async () => {
   )
   const adjacent = scopeTrace({ circuit, name: "ADJACENT" })
   const vias = circuit.filter((record) => record.type === "pcb_via")
+  const deep = scopeTrace({ circuit, name: "DEEP" })
   const routedVias = vias.filter(
-    (via) => via.pcb_trace_id === adjacent.pcb_trace_id,
+    (via) =>
+      via.pcb_trace_id === adjacent.pcb_trace_id ||
+      via.pcb_trace_id === deep.pcb_trace_id,
   )
   const sourceLinkedVias = vias.filter(
     (via) =>
       via.source_trace_id !== undefined && via.pcb_trace_id === undefined,
   )
-  assert.equal(routedVias.length, 2)
+  assert.equal(routedVias.length, 4)
   assert.equal(sourceLinkedVias.length, 2)
   assert.deepEqual(
     new Set(scopeFor({ circuit }).extractedPcbViaIds),

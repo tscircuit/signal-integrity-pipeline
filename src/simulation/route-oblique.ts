@@ -25,9 +25,6 @@ const MM_PER_METRE = 1000
 /** Panel count used when the route does not specify a field resolution. */
 const DEFAULT_OBLIQUE_PANELS = 12
 
-/** The approximation estimates coupling on the same or adjacent copper layers only. */
-const MAX_OBLIQUE_LAYER_DISTANCE = 1
-
 /** SPICE lines, encounter records and solve statistics for oblique route coupling. */
 type ObliqueRouteCorrection = {
   lines: string[]
@@ -89,7 +86,6 @@ export function routeOblique({
       const { wire: b, layerIndex: lb } = secondWire
       if (a.sourceTraceId === b.sourceTraceId) continue
       if (!firstWire.isSelected && !secondWire.isSelected) continue
-      if (Math.abs(la - lb) > MAX_OBLIQUE_LAYER_DISTANCE) continue
       // Disjoint expanded copper bounds cannot meet the exact centerline gap.
       if (!firstWire.searchBounds.intersect(secondWire.bounds)) continue
       if (firstWire.directionKey === secondWire.directionKey) continue
@@ -139,13 +135,14 @@ export function routeOblique({
         },
         materials,
       })
-      const shielded = section.conductors.some((conductor) => {
-        const bottom = conductor.zMm - PLANE_TOLERANCE
-        const top = conductor.zMm + conductor.thicknessMm + PLANE_TOLERANCE
-        return section.planes.some(
-          (plane) => plane.zMm >= bottom && plane.zMm <= top,
-        )
-      })
+      const bottom =
+        Math.min(...section.conductors.map((c) => c.zMm)) - PLANE_TOLERANCE
+      const top =
+        Math.max(...section.conductors.map((c) => c.zMm + c.thicknessMm)) +
+        PLANE_TOLERANCE
+      const shielded = section.planes.some(
+        (plane) => plane.zMm >= bottom && plane.zMm <= top,
+      )
       if (shielded) {
         records.push({
           wires: [a.wireIndex, b.wireIndex],

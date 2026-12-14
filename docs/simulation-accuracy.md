@@ -1527,3 +1527,18 @@ A spanning forest of zero-volt sources enforces that constraint once per
 independent join. The old 1 µΩ series resistors are gone. No contact loss
 is modeled. This does not resolve conflicts with other ideal sources in
 the input. The change affects deck hashes and can change waveforms.
+
+## Candidate layers
+
+The search distance applies to projected XY copper bounds on every layer.
+Layer count is not an electrical separation. A thin stack with an unused
+inner layer can still couple strongly across it. This can bring more nets,
+vias and driver declarations into a run. Limiting the XY search can still
+omit coupling. Scoped nets are candidates, not evidence of nonzero coupling.
+
+For angled pairs, the local cross section treats a reference surface between
+or touching the two conductor spans as an ideal shield. A TSX crossing
+from top to inner2 admits electrostatic coupling through an empty inner1
+and suppresses it with a continuous inner1 ground pour, in either trace
+order. This local approximation omits aperture and edge fringing and
+oblique magnetic coupling.
