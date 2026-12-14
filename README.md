@@ -406,6 +406,13 @@ after about 4 minutes of extraction. Times grow on a busy machine.
 Set `IBIS_MODEL_DIR` to the examples' local vendor directory (default `models`).
 The DDR3 fixtures and offline examples use `examples/am3352-ddr3/board.circuit.json`
 by default. Set `SI_DDR3_BOARD` to an absolute path to use a different export.
+For a different export, the offline address/command scripts also require
+`SI_DDR3_PHYSICS` pointing to a local JSON object with `materials`,
+`ibisCorner` and `supplyImpedance`. Optional keys are `nearbyGapMm`,
+`viaCoaxDiameterMm`, `referenceEdgeLimitMm` and
+`ibisSwitchingCoefficientTolerance`. The Circuit JSON and DDR3 address/command
+debugger pages require the same object before loading the solver.
+The bundled TSX examples use synthetic regression inputs.
 The sample is the only full-board Circuit JSON approved for this repository.
 Keep vendor IBIS files and other board exports in local, gitignored paths.
 
@@ -482,6 +489,7 @@ flowchart TD
   local["Contained local files"] --> loader["Node adapter · loadIbisSources"]
   remote["Direct HTTPS .ibs URL"] -->|"allowRemote"| loader
   loader --> board
+  imports["Imported Circuit JSON"] --> physics["Supply a separate board physics object"] --> board
   sweep["Optional sequential IBIS sweep"] -->|"One board per vendor column"| board
   board[/"Board · Circuit JSON, IBIS sources, corner, materials and supply choice"/] --> s1["1. Admit each channel simulation and lower its declarations"]
   s1 -->|"Missing physical inputs"| inputError["Diagnostic with the missing option"]
