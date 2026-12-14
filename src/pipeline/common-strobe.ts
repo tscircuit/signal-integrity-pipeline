@@ -21,7 +21,10 @@ export function commonStrobe(
       trial.missedEdges ||
       trial.minimumDataMarginV === undefined ||
       trial.minimumBeforeSeconds === undefined ||
-      trial.minimumAfterSeconds === undefined
+      trial.minimumAfterSeconds === undefined ||
+      !Number.isFinite(trial.minimumDataMarginV) ||
+      !Number.isFinite(trial.minimumBeforeSeconds) ||
+      !Number.isFinite(trial.minimumAfterSeconds)
     )
       return undefined
     margin = Math.min(margin, trial.minimumDataMarginV)

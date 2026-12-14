@@ -831,6 +831,43 @@ one lane. It cannot isolate crosstalk from pin parasitics or bit history.
 The fixture has no data vias, package supply bounce, training or random
 jitter. This short typical run gives no bound on untested sequences.
 
+The three entries of `limiting` point to the input `channelIndex` (from
+zero) and `probe` that attained each minimum. Ties select the first run
+then the first requested probe. In checked mode this identifies the run
+containing the limiting numerical trial. `minimumDataMarginV` is the
+smallest signed distance to the relevant logic guide at the measured
+clock crossings, before any phase adjustment. It gives no guarantee
+about voltage at a shifted sampling instant. A missing or nonfinite
+minimum withholds the budget.
+
+The same synthetic byte on ohmx-box produced 14 qualified strobe
+crossings per lane per run. DQ3 limited all three quantities here.
+That agreement is specific to this short pattern.
+
+| IBIS column | Before (ps) | After (ps) | Data margin at clock (mV) |
+| --- | ---: | ---: | ---: |
+| Minimum | 408 | 595 | 241 |
+| Typical | 430 | 602 | 304 |
+| Maximum | 418 | 600 | 288 |
+
+To reproduce, run the following from the project root with Bun, ngspice
+and local vendor files. All three runs use standard resolution, so the
+combined result is unchecked. Zero deductions expose available time.
+
+```ts
+import { solveDdrStrobe } from "./tests/fixtures/solve-ddr-strobe"
+import { strobeBudget } from "./src"
+
+const channels = []
+for (const corner of ["minimum", "typical", "maximum"] as const) {
+  channels.push(await solveDdrStrobe({ lanes: 8, slowStrobe: false, corner }))
+}
+const probe = ["DATA_0_DIE", ...Array.from({length: 7}, (_, i) => `DATA${i + 1}_0_DIE`)]
+console.log(strobeBudget({
+  channels, probe, setupSeconds: 0, holdSeconds: 0, uncertaintySeconds: 0,
+}))
+```
+
 Let B and A be the minimum observed time before and after a qualified
 clock crossing across all included edges and runs. For checked captures
 the calculation takes the common strobe across all numerical trials.

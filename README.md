@@ -179,6 +179,11 @@ const timing = strobeBudget({
 })
 ```
 
+For an evaluated budget, `timing.limiting.setup`, `.hold` and `.voltage`
+identify the probe and zero-based index in `channels` for each minimum.
+`minimumDataMarginV` applies at the observed sampling edges. A proposed
+clock shift changes the sampling instants and needs a new voltage check.
+
 Read [signed slack and feasible clock shifts](docs/simulation-accuracy.md#strobe-budget)
 only when `timing.status === "evaluated"`. All three inputs are required.
 The calculation runs on existing captures and adds no simulation work.
@@ -413,7 +418,7 @@ flowchart TD
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
   s6 -->|"Capture and rail checks, optional sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
-  out -->|"Match inputs and intersect lane timing requirements"| budget["Strobe slack and clock shift interval or unavailable reason"]
+  out -->|"Match inputs and intersect lane timing requirements"| budget["Strobe slack, limiting lanes and shift interval or unavailable reason"]
   out -->|"After all three sweep runs"| compare["Compare common probes and check resolution and rail ranges before combining margins"]
 ```
 
