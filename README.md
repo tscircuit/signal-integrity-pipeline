@@ -69,6 +69,8 @@ All modes now solve the field for through vias with round, centered
 plane openings. The discrepancy on that layered example falls to 2.0% in
 standard and 1.0% in refined. Shared slots retain a flagged approximation.
 
+See the [loss equations, regeneration and assumption audit](docs/loss-fit.md).
+
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
 a denser field mesh and route ladder, half the maximum time step, tighter
 ngspice tolerances, the nine-pole loss fit and finite reference-foil loss

@@ -1,5 +1,6 @@
 import type { LossPole } from "./loss-pole"
 
+// Regenerate both tables with tools/reference/loss.py. See docs/loss-fit.md.
 /** Skin weight / sqrt(rate) and dielectric weight per pole, a nonnegative least-squares fit of Zs = (1 + j) sqrt(f)
  * and of a constant loss tangent (G = w, dC/d ln w = -(2/pi) G/w) over 10 MHz–5 GHz. The interior weights stay near the
  * log-uniform Stieltjes quadrature (0.2197, 0.7788); the end poles absorb the truncated tails.
@@ -39,11 +40,11 @@ const MINIMUM_EDGE_RISE_SECONDS = (2 * 0.35) / EDGE_LOSS_BAND_HIGH_HZ
  * resistance, reactance and their ratio stay within 5% for shifts up to 25 MHz.
  */
 const edgeLossCoefficients = [
-  [3697520.06, 0.641841901, 1.801683376],
-  [31891174.05, 0.278956422, 1.065301924],
-  [167889067.06, 0.322488346, 1.041184669],
-  [869391745.88, 0.226009038, 1.083121564],
-  [5875994265.65, 0.664899264, 1.732338943],
+  [3754580, 0.634792, 1.76784],
+  [31847400, 0.279612, 1.05953],
+  [167400000, 0.323161, 1.04119],
+  [867421000, 0.220928, 1.08517],
+  [5857270000, 0.671743, 1.73671],
 ] as const
 
 /** Use five poles only when the stimulus and every conductor shift fit the qualified ranges. */
