@@ -11,7 +11,7 @@ import type { Stackup } from "./stackup"
 
 /** Extracted board conductors, raw wire sections and stackup for one experiment. */
 export interface Copper {
-  readonly stackup: Stackup
+  readonly stackup: Stackup & { readonly barrelConductivitySm: number }
   readonly wires: readonly {
     readonly wireIndex: number
     readonly pcbTraceId: PcbTrace["pcb_trace_id"]

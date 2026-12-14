@@ -13,6 +13,7 @@ import { sweepWireSections } from "./copper-geometry-sweep"
 import type { CopperVia, TraceWire } from "./copper-geometry-types"
 import { unionWires } from "./copper-geometry-union"
 import { collectCopperVias } from "./copper-geometry-vias"
+import { fail } from "./diagnostics"
 import { stackupFromCircuitJson } from "./stackup"
 
 /** Simplify and union the wires before computing electrical contacts and references. */
@@ -21,12 +22,23 @@ export function finalizeGeometry({
   copperScope,
   wires,
   embeddedVias,
+  copperConductivitySm,
 }: CopperGeometryExtractionOptions & {
   wires: TraceWire[]
   embeddedVias: CopperVia[]
 }): Copper {
   const db = cju([...circuit])
-  const stackup = stackupFromCircuitJson(circuit)
+  const declared = stackupFromCircuitJson(circuit)
+  if (!Number.isFinite(copperConductivitySm) || copperConductivitySm <= 0)
+    fail("stackup", "Specify positive copperConductivitySm")
+  const stackup = {
+    ...declared,
+    barrelConductivitySm: copperConductivitySm,
+    copperLayers: declared.copperLayers.map((layer) => ({
+      ...layer,
+      conductivitySm: layer.conductivitySm ?? copperConductivitySm,
+    })),
+  }
   const pours = db.pcb_copper_pour.list().flatMap((pour) => {
     if (
       !copperScope.referencePcbCopperPourIds.includes(pour.pcb_copper_pour_id)

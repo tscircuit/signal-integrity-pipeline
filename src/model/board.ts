@@ -7,7 +7,7 @@ import type { Modeling } from "./modeling"
 export interface Board {
   readonly circuitJson: CircuitJson
   readonly ibisSources: Readonly<Record<string, Uint8Array | string>>
-  /** Maximum absolute IBIS switching-coefficient interpolation error. Defaults to 0.001. Use 0 to retain all knots. */
+  /** Maximum absolute IBIS switching-coefficient interpolation error. Omit or set to zero to retain all knots. */
   readonly ibisSwitchingCoefficientTolerance?: number
   /** Use refined for a denser mesh, smaller time steps and tighter ngspice tolerances. */
   readonly accuracy?:
@@ -23,8 +23,8 @@ export interface Board {
   readonly nearbyGapMm?: number
   readonly captureDrivers?: boolean
   readonly disabledAggressorPorts?: readonly SourcePort["source_port_id"][]
-  readonly ibisCorner?: Modeling["ibisCorner"]
-  readonly supplyImpedance?: Modeling["supplyImpedance"]
+  readonly ibisCorner: NonNullable<Modeling["ibisCorner"]>
+  readonly supplyImpedance: "ideal" | NonNullable<Modeling["supplyImpedance"]>
   /** Equivalent outer diameters for spans with no measured circular opening, keyed by pcb_via_id. */
   readonly viaCoaxDiameterMm?: Readonly<
     Record<
@@ -32,6 +32,8 @@ export interface Board {
       Readonly<{ barrel?: number; bottomStub?: number; topStub?: number }>
     >
   >
-  readonly materials?: Partial<Dielectric>
+  readonly materials: Omit<Dielectric, "maskThicknessMm"> & {
+    readonly maskThicknessMm?: number
+  }
   readonly experiments?: readonly Experiment[]
 }

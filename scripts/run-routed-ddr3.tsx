@@ -6,6 +6,7 @@ import type { GraphicsObject } from "graphics-debug"
 import { ddr3BoardFile } from "../examples/am3352-ddr3/board-file"
 import Board from "../examples/level4-ddr3-write/level4-ddr3-write"
 import { withDdr3Signals } from "../examples/routed/ddr3-signals"
+import { syntheticPhysics } from "../examples/synthetic-physics"
 import { createNativeSolver } from "../src/adapters"
 import type { CircuitJson } from "../src/board"
 import { boardPictureSvg } from "../src/board/picture/board-picture-svg"
@@ -101,7 +102,12 @@ const timings: Record<string, number> = {}
 const stats: Record<string, unknown> = {}
 let stageStart = started
 const root = new RoutedPipelineSolver({
-  input: { circuitJson, ibisSources, nearbyGapMm: ROUTE_SCOPE_DISTANCE_MM },
+  input: {
+    ...syntheticPhysics,
+    circuitJson,
+    ibisSources,
+    nearbyGapMm: ROUTE_SCOPE_DISTANCE_MM,
+  },
   context: {
     progress: console.log,
     runSolver: async (request) => {

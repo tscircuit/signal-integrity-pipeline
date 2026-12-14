@@ -5,7 +5,7 @@
 At 1 GHz the [skin depth of a good conductor](https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/05%3A_Extraordinary_Transmission_Line_Effects/5.02%3A_Frequency-Dependent_Characteristics)
 is δ = 1/√(π f μ σ). Use [vacuum permeability](https://physics.nist.gov/cuu/pdf/all.pdf)
 μ ≈ 4π × 10⁻⁷ H/m for nonmagnetic copper. Conductivity σ = 58 million
-S/m is the pipeline's assumed material value. Actual foil varies.
+S/m is an example input. Use the actual foil specification.
 
 * The current density falls to 1/e of its surface value in **2.09 µm**.
 * A smooth, thick copper surface has resistance 1/(σδ) = **8.250 mΩ
@@ -122,7 +122,7 @@ left three rules. Removing the standard coupling cutoff brings the
 original five down to two, both numerical resolution screens.
 Both now require explicit caller limits in checked mode. This leaves
 **zero of these five** hardcoded rules. This count excludes other
-assumptions, including default materials, copper scope, mesh and
+assumptions, including caller-supplied materials, copper scope, mesh and
 fit bandwidth. It does not establish whole-pipeline accuracy.
 This audit covers just the five rules below. A numerical fit to an
 equation cannot establish the equation's accuracy for a board.

@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import type React from "react"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
 import { Inverter, Reference, simulation } from "../../fixtures/signal-parts"
@@ -142,6 +143,7 @@ test("requires one board net per merged package rail, even when the matrix pin i
   for (const matrixPinName of ["5", "7"] as const) {
     const ibisSources = { [inverterModelPath]: mergedRailIbis(matrixPinName) }
     const sameNet = new TransientChannelSimulationPlanSolver({
+      ...syntheticPhysics,
       circuitJson: sameNetBoard,
       ibisSources,
     })
@@ -149,6 +151,7 @@ test("requires one board net per merged package rail, even when the matrix pin i
     assert.equal(sameNet.getOutput().experiments!.length, 1)
 
     const splitNet = new TransientChannelSimulationPlanSolver({
+      ...syntheticPhysics,
       circuitJson: splitNetBoard,
       ibisSources,
     })

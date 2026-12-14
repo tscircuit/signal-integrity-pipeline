@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { cloneCircuitJson } from "../../../src/board"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { circuitNodes } from "../../../src/simulation"
@@ -37,6 +38,7 @@ test("ground shunts do not create a bypass across a single-ended load trace", as
     expectedErrors: ["pcb_trace_missing_error", "pcb_port_not_connected_error"],
   })
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { "models/sn74lvc1g04.ibs": routedVisualIbis },
   })

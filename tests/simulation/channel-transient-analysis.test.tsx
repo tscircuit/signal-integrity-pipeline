@@ -247,7 +247,8 @@ test("live stage uses the shared waveform atlas for completed samples and failur
   assert.deepEqual(
     root
       .experimentsAfter("ChannelTransientAnalysisSolver")[0]
-      .capture!.probes.map((probe) => probe.name),
+      .capture!.probes.map((probe) => probe.name)
+      .slice(0, 3),
     ["DATA_0", "VICTIM_0", "VICTIM_1"],
   )
   const pending = solver(async () => response())

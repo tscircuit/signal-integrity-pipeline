@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import { routeTransitions } from "../../../src/simulation"
 import { copperExperiment } from "../../fixtures/copper-geometry-board"
@@ -16,7 +17,11 @@ test("a second symmetric ground stitch reduces loop inductance and shares the re
     })
     const db = cju([...circuit])
     const { scope } = copperExperiment({ circuit })
-    const geometry = extractCopperGeometry({ circuit, copperScope: scope })
+    const geometry = extractCopperGeometry({
+      copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+      circuit,
+      copperScope: scope,
+    })
     const { records, lines, warnings } = routeTransitions({
       circuit,
       fastestEdgeSeconds: stitches.length * 1.5e-12,

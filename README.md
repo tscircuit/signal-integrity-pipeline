@@ -24,9 +24,15 @@ import { simulation } from "@tscircuit/core"
 import { RoutedPipelineSolver } from '@tscircuit/signal-integrity-pipeline'
 import { createNativeSolver, loadIbisSources } from '@tscircuit/signal-integrity-pipeline/node'
 
+// Illustrative inputs only. Replace them with the fabrication and foil data.
+const materials = {
+  copperConductivitySm: 58e6, copperRoughnessRmsUm: 0,
+  laminateLossTangent: 0.02, maskThicknessMm: 0.02,
+  maskRelativePermittivity: 3.3, maskLossTangent: 0.025,
+}
 const solver = new RoutedPipelineSolver({
   input: {
-    circuitJson,
+    circuitJson, materials, ibisCorner: 'typical', supplyImpedance: 'ideal',
     ibisSources: await loadIbisSources({ circuitJson, baseDir: '.' }),
     accuracy: 'standard', // Use 'refined' to check numerical sensitivity.
   },
@@ -36,6 +42,25 @@ await solver.solveAsync()
 const { channelSimulations, files } = solver.getOutput()
 for (const run of channelSimulations) console.table(run.measurements)
 ```
+
+### Required physical inputs
+
+A single run needs `materials`, `ibisCorner` and `supplyImpedance`.
+The sweep supplies the corner itself. The [synthetic fixture](examples/synthetic-physics.ts)
+keeps historical tests reproducible. Its numbers do not characterize your board.
+
+| Input | Meaning |
+| --- | --- |
+| `copperConductivitySm` | Siemens per metre for plated barrels and any foil without its own stackup conductivity. Individual foil declarations win. |
+| `copperRoughnessRmsUm` | Root mean square foil roughness in micrometres. Zero explicitly selects smooth foil. Barrels remain smooth. Rough foil needs uniform foil conductivity. |
+| `laminateLossTangent` | One loss tangent across all laminate layers. Relative permittivity comes from each stackup layer. |
+| `maskThicknessMm` | Omit only when the stackup declares the thickness. Zero means bare copper. An explicit thickness overrides the stackup. |
+| `maskRelativePermittivity`, `maskLossTangent` | One mask material on both faces. These values are unused at zero thickness. |
+| `supplyImpedance` | `"ideal"` adds no board feed. Inferred supplies alone clamp die voltages. A retained physical source still drives package rails. A series R/L object always enables package rails, even at zero R and L. |
+
+Square sources require a pulse width or duty cycle and positive edge times.
+The Workbench prompts for editable settings before a run. Only its topology preview
+uses the example directly. See [what changed and how to migrate](docs/simulation-accuracy.md#required-inputs).
 
 ### Handling errors
 
@@ -103,7 +128,7 @@ To compare all three vendor columns, run this instead of a single solve.
 
 ```ts
 const { runs, extremes } = await RoutedPipelineSolver.sweepIbisCorners({
-  input: { circuitJson, ibisSources },
+  input: { circuitJson, ibisSources, materials, supplyImpedance: "ideal" },
   context: { runSolver: createNativeSolver(), progress: console.log },
 })
 console.table(extremes.map(({ name, peak, constantPattern }) => ({
@@ -246,8 +271,8 @@ across comparable corners. Times include the delay from transmission.
 These are finite-pattern checks without clock recovery.
 A negative `margin.constantPatternMarginV` flags a quiet-line excursion even
 if it fell between bit centers. Ringing can add entries. Check `compiled.evidence.warnings` before using the receiver voltages.
-With inferred supplies alone, die rails default to ideal. A retained voltage
-source or explicit feed selects package rails across the simulation.
+With `"ideal"` and inferred supplies alone, die rails are ideal. A retained voltage
+source or R/L feed selects package rails across the simulation.
 [Check rail mappings and package limits](docs/package-power.md) before
 interpreting droop. To model a board feed, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
@@ -262,14 +287,13 @@ chip port. Additional pins with the same IBIS signal name and role on the
 same board net share the selected reference when it is unique. Unmapped
 balls contribute nothing. See [package assumptions](docs/simulation-accuracy.md#mapped-package-connections).
 Each inferred rail and identified DC supply gets the same feed and a
-`SUPPLY_i` board-side probe. Square-wave sources keep their specified waveform. Set `input.ibisCorner` to `"minimum"`, `"typical"` (default)
+`SUPPLY_i` board-side probe. Square-wave sources keep their specified waveform. Set `input.ibisCorner` to `"minimum"`, `"typical"`
 or `"maximum"` for one vendor model column across the board. Ground returns use an
 infinite-plane spreading estimate over the shared vertical span. A ground-to-power reference
 change has no solved return path and blocks receiver margins. Slots, finite plane edges
 and cavity modes remain outside the model. A completed capture alone cannot establish timing compliance.
 
-Set only known material values, for example `materials: { copperRoughnessRmsUm: 2 }`
-for 2 µm RMS foil. Other properties retain stackup or default values.
+Use the complete material declaration above for every run.
 
 See [simulation accuracy and known shortcuts](docs/simulation-accuracy.md)
 for exact settings, evidence fields and an example where refinement helped
@@ -304,10 +328,8 @@ Branched routes remain unsupported. Inline IBIS coupled package matrices are
 validated before the deck is built and lowered to a passive lumped package. Unlisted
 pins follow the IBIS [Pin]/[Package] hierarchy and merged rail bus rules;
 missing or invalid matrix definitions still fail.
-With only inferred ideal supplies, die POWER/GND references default to
-ideal bias. Retaining a physical source or specifying a feed releases
-converter rail clamps and keeps package R/L/C in the path. Those runs and
-explicit `ibisCorner` selections (including typical) include `_DIE` probes
+With inferred ideal supplies, the converter holds die POWER/GND at the selected bias. Retaining a physical source or specifying a feed releases
+converter rail clamps and keeps package R/L/C in the path. All runs include `_DIE` probes
 relative to internal pulldown or the opposite differential die pad (required for pairs), plus
 `DIE_RAIL_` supply probes. Unsuffixed receivers are board-pin measurements.
 The solver rejects reversed die supplies. Positive rails alone do not
@@ -351,9 +373,10 @@ through the join. The converter preserves active sample times and rejects
 active overlap. See the [9 mA strobe experiment](docs/simulation-accuracy.md#slower-strobe-at-800-mbps)
 for the tolerances and timing impact.
 
-The compiler thins the piecewise-linear IBIS pullup and pulldown switching
-coefficients before ngspice runs. By default the interpolation error is at most
-0.001, or 0.1% of a unit coefficient. This is a dimensionless current multiplier.
+By default the compiler retains every IBIS pullup and pulldown switching knot.
+For faster experiments, explicitly set `ibisSwitchingCoefficientTolerance`.
+The examples use 0.001, or 0.1% of a unit coefficient. This bounds interpolation
+of the dimensionless current multiplier, not receiver voltage error.
 The compiler preserves endpoints, local extrema and the times where a hold starts
 or ends. Physical voltage sources and static IBIS tables are unchanged.
 Set `input.ibisSwitchingCoefficientTolerance` to a finite nonnegative value to
@@ -453,7 +476,8 @@ flowchart TD
   remote["Direct HTTPS .ibs URL"] -->|"allowRemote"| loader
   loader --> board
   sweep["Optional sequential IBIS sweep"] -->|"One board per vendor column"| board
-  board[/"Board · Circuit JSON and IBIS sources"/] --> s1["1. Admit each channel simulation and lower its declarations"]
+  board[/"Board · Circuit JSON, IBIS sources, corner, materials and supply choice"/] --> s1["1. Admit each channel simulation and lower its declarations"]
+  s1 -->|"Missing physical inputs"| inputError["Diagnostic with the missing option"]
   s1 -->|"No search distance or usable dimensions"| gapError["simulation_scope · supply nearbyGapMm"]
   s1 --> manifest["Transient channel simulation plan manifest with ambiguous package pin warnings"]
   s1 -->|"Legacy workbench_scope_distance_mm"| migrate["simulation_scope · reconcile the declared distance"]
@@ -543,7 +567,7 @@ PRBS7 uses 127 unit intervals. Quiet channels use one unit interval from time
 zero. A default clock-only or short-literal capture shows the time trace. Set
 `duration` for a longer recording or to run PRBS15 or PRBS31. Explicit durations
 are used as supplied.
-IBIS defaults to the typical corner.
+Specify one IBIS corner or use the three-column sweep.
 
 ### 2D RLGC calculation
 

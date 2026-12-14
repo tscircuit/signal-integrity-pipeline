@@ -125,7 +125,6 @@ export {
 export {
   type CopperLayer,
   type DielectricLayer,
-  defaultCopperConductivitySm,
   stackupFromCircuitJson,
 } from "./stackup"
 export { type SubcircuitTree, subcircuitTree } from "./subcircuit"

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { cloneCircuitJson, selectPort } from "../../../src/board"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { circuitNodes } from "../../../src/simulation"
@@ -46,6 +47,7 @@ test("a multipoint ideal trace can label the junction between routed traces", as
   )
   expect(circuitJson).toMatchPcbSnapshot(import.meta.path)
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { "models/sn74lvc1g04.ibs": routedVisualIbis },
   })

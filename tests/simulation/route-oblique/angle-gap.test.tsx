@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { CopperGeometryExtractionSolver } from "../../../src/board"
 import { TransmissionLineRlgcSolver } from "../../../src/rlgc"
 import { routeLadder, routeOblique } from "../../../src/simulation"
@@ -29,6 +30,7 @@ test("a four nanometre skew retains electrostatic coupling", async () => {
   expect(experiment.copper!.wires).toHaveLength(2)
 
   const materials = {
+    ...syntheticPhysics.materials,
     maskThicknessMm: 0.02,
     maskRelativePermittivity: 3.3,
     maskLossTangent: 0.025,

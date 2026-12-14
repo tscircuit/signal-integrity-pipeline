@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import { routeTransitions } from "../../../src/simulation"
 import { requireReturnPath } from "../../../src/simulation/require-return-path"
@@ -16,7 +17,11 @@ test("ground vias cannot bridge a ground-to-power reference change", async () =>
       stitches: [distance],
     })
     const { scope } = copperExperiment({ circuit, railNetName: "VCC" })
-    const geometry = extractCopperGeometry({ circuit, copperScope: scope })
+    const geometry = extractCopperGeometry({
+      copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+      circuit,
+      copperScope: scope,
+    })
     const groundPort = cju([...circuit]).source_net.getWhere({
       name: "GND",
     })!.source_net_id

@@ -314,15 +314,10 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         })
       }
     }
-    const corner = this.input.modeling.ibisCorner ?? "typical"
-    if (
-      this.input.modeling.supplyImpedance ||
-      db.simulation_voltage_source.list().length ||
-      this.input.modeling.ibisCorner !== undefined
+    const corner = this.input.modeling.ibisCorner
+    probes.push(
+      ...dieProbes({ netlist: channelNetlist, offset: probes.length }),
     )
-      probes.push(
-        ...dieProbes({ netlist: channelNetlist, offset: probes.length }),
-      )
     // Save probe nodes and behavioural-source branch dependencies.
     const probeNodes = probes.flatMap((probe) => [
       probe.signalNode,
@@ -372,7 +367,6 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
     })
     const { maskThicknessSource } = extracted
     const maskDescription = {
-      assumed: "assumed; absent from stackup",
       stackup: "stackup",
       explicit: "explicit material option",
     }[maskThicknessSource]
@@ -384,7 +378,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         stackupLabel,
         `mask thickness ${materials.maskThicknessMm} mm (${maskDescription}).`,
         `Mask er=${materials.maskRelativePermittivity}, tan(delta)=${materials.maskLossTangent}`,
-        `and laminate tan(delta)=${materials.laminateLossTangent}; explicit assumptions, not measured material data.`,
+        `and laminate tan(delta)=${materials.laminateLossTangent}; material inputs supplied by caller.`,
       ].join(" "),
       [
         "Numerical DC anchors: 1 Gohm per coarse route node;",
@@ -399,7 +393,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         "Absent copper-layer volume is filled with nearest laminate;",
         materials.copperRoughnessRmsUm
           ? `Hammerstad-Jensen loss on all foil walls at ${materials.copperRoughnessRmsUm} um RMS, smooth barrels.`
-          : "Smooth copper assumed.",
+          : "Smooth copper declared.",
         "Etch trapezoids and bend excess capacitance omitted.",
       ].join(" "),
       [

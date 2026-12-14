@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import { categorizeCopper } from "../../site/channel-inspector/copper"
 import {
   editScopeRadius,
@@ -41,6 +42,7 @@ test("Workbench edits and exports the distance used by the planner", async () =>
   assert.ok(preview.copper.some((c) => c.category === "near"))
   const saved = withStimulusRadius({ simulation: selected, defaultMm: 10 })
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson: edited,
     nearbyGapMm: 10,
     ibisSources: { "models/sn74lvc1g04.ibs": routedVisualIbis },

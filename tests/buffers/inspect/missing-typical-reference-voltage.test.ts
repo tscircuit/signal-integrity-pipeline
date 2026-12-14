@@ -15,7 +15,7 @@ test("an explicit reference without a typical voltage raises a diagnostic", asyn
 [Pullup Reference] NA 1.0 1.2`,
   })
   const buffer = parseIbis(text).getBuffer("Fast")
-  assert.throws(() => referenceVoltages({ buffer }), {
+  assert.throws(() => referenceVoltages({ corner: "typical", buffer }), {
     code: "ibis_reference_voltage_missing",
   })
   assert.throws(() => inspectedPin({ board, text }), {

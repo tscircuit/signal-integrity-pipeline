@@ -4,6 +4,7 @@ import { cloneCircuitJson, type WireSection } from "../board"
 import { type Artifact, rootScope, snapshot } from "../kernel"
 import type { Copper, CrossSection, Dielectric, Experiment } from "../model"
 import { calculateRlgc, type RlgcMatrices } from "./cross-section"
+import { fail } from "./diagnostics"
 import {
   type MaskThicknessSource,
   resolveMaterials,
@@ -172,9 +173,10 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
       this.materials.copperRoughnessRmsUm &&
       conductivities.some((value) => value !== foilConductivitySm)
     )
-      warnings.push(
-        "Roughness uses the highest foil conductivity for all surfaces. Smooth Wheeler loss uses each layer conductivity.",
-      )
+      fail({
+        code: "cross_section_geometry",
+        text: "Roughness requires uniform foil conductivity across layers.",
+      })
     const solvedSections = snapshot({
       foilConductivitySm,
       solvedWireSections: this.solvedWireSections,

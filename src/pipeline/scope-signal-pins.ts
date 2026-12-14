@@ -17,7 +17,7 @@ export function scopeSignalPins({
   signalPins,
 }: {
   circuit: CircuitJson
-  corner?: IbisCorner
+  corner: IbisCorner
   sources: IbisSources
   nearbyGapMm?: number
   signalPins: SignalPins

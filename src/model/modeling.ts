@@ -10,7 +10,7 @@ export interface Modeling {
   parallelRailPins?: Readonly<
     Record<SourcePort["source_port_id"], readonly string[]>
   >
-  ibisCorner?: IbisCorner
+  ibisCorner: IbisCorner
   /** Physical DC sources identified during planning across IBIS references. */
   dcRailSourceIds?: readonly string[]
   /** Effective series feed and optional board-side shunt per identified DC rail, in SI units. */

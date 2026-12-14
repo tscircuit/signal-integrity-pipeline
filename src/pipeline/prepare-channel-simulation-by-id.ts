@@ -13,10 +13,12 @@ import { validateNearbyGapMm } from "./validate-nearby-gap-mm"
 /** Validate one channel simulation and lower its test intent to the private routed declarations. */
 export function prepareChannelSimulationById({
   circuit,
+  ibisCorner,
   sources,
   simulationPcbTransientChannelSimulationId,
   distanceMm,
 }: {
+  ibisCorner: import("../model").Modeling["ibisCorner"]
   circuit: CircuitJson
   sources: IbisSources
   simulationPcbTransientChannelSimulationId: SimulationPcbTransientChannelSimulationId
@@ -40,6 +42,7 @@ export function prepareChannelSimulationById({
       },
     )
   return prepareChannelSimulation({
+    ibisCorner,
     boardCircuitJson: circuit,
     channelSimulation: matches[0],
     simulationPcbTransientChannelSimulationId: safeId(

@@ -36,9 +36,9 @@ export interface Rlgc {
     readonly normalizedMutualInductance: number
     readonly isCoupled: boolean
   }[]
-  readonly foilConductivitySm?: number
+  readonly foilConductivitySm: number
   readonly materials: Dielectric
-  readonly maskThicknessSource: "explicit" | "stackup" | "assumed"
+  readonly maskThicknessSource: "explicit" | "stackup"
   readonly panelsPerEdge: number
   readonly warnings: readonly string[]
 }

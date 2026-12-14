@@ -8,6 +8,7 @@ import {
 import type { GraphicsObject, Viewbox } from "graphics-debug"
 import type React from "react"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { syntheticPhysics } from "../examples/synthetic-physics"
 import { createHttpSolver } from "../src/adapters/browser"
 import type { CircuitJson } from "../src/board"
 // Imported directly: circuit-to-svg is a development dependency and never enters the library bundle.
@@ -373,6 +374,7 @@ async function loadBoardSolver({
     ibisSources[path] ??= ibisSources[`models/${path.split("/").at(-1)}`]
   }
   const problem = {
+    ...syntheticPhysics,
     circuitJson,
     ibisSources,
     nearbyGapMm: SCOPE_DISTANCE_MM,

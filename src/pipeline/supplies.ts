@@ -50,7 +50,7 @@ export function withChannelSimulationSupplies(
       if (!Number.isFinite(voltage))
         fail(
           "supply_reference",
-          `${pin.port}: invalid ${pin.corner ?? "typical"} ${role} reference voltage.`,
+          `${pin.port}: invalid ${pin.corner} ${role} reference voltage.`,
           {
             subjects: [
               { kind: "record", id: pin.port },
@@ -66,7 +66,7 @@ export function withChannelSimulationSupplies(
       ) {
         fail(
           "supply_reference",
-          `${pin.port}: shared reference has incompatible IBIS ${pin.corner ?? "typical"} voltages.`,
+          `${pin.port}: shared reference has incompatible IBIS ${pin.corner} voltages.`,
           {
             subjects: [
               { kind: "record", id: pin.port },

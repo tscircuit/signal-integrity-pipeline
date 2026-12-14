@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises"
 import { BasePipelineSolver } from "@tscircuit/solver-utils"
 import type { GraphicsObject } from "graphics-debug"
 import { TwoTraceBoard } from "../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import { boardPictureView } from "../../src/board/picture/board-picture-view"
 import { sha256 } from "../../src/kernel"
 import { formatSpiceVectors } from "../../src/observation"
@@ -37,6 +38,7 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(pinnedDeck, async () => {
   assert.equal(sha256(bytes), modelHash, "oracle uses the same vendor revision")
   const solver = new RoutedPipelineSolver({
     input: {
+      ...syntheticPhysics,
       circuitJson: circuit,
       ibisSources: { "models/sn74lvc1g04.ibs": bytes.toString("utf8") },
       nearbyGapMm: 1,
@@ -68,10 +70,10 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(pinnedDeck, async () => {
   const result = network.getOutput().deck!
   assert.equal(result.evidence.geometry_wires, 2)
   assert.equal(result.evidence.sections, 1)
-  assert.equal(Buffer.byteLength(result.deck), 20624)
+  assert.equal(Buffer.byteLength(result.deck), 20792)
   assert.equal(
     sha256(withPinnedPackageText(result.deck)),
-    "ff4df830295b444cba0a0e6f6061ffed0f75e33d7de9069edfb5b42c3f5e0709",
+    "f98bb4328a4ccf1baa18788a44ffc2bf968b8975239ae9477039b502b20f855b",
     "pins vendor compilation and coupling",
   )
 })
@@ -221,7 +223,7 @@ testWithInverter(
 
 test("root with no channel simulations seals only the plan and the tuple manifest", () => {
   const solver = new RoutedPipelineSolver({
-    input: { circuitJson: [], ibisSources: {} },
+    input: { ...syntheticPhysics, circuitJson: [], ibisSources: {} },
     context: synthetic,
   })
   solver.solve()
@@ -310,8 +312,8 @@ testWithInverter("driver lead-in fits the default capture", async () => {
   const deck = solver.experimentsAfter("ChannelNetworkAssemblySolver")[0].deck!
   assert.equal(
     sha256(withPinnedPackageText(deck.deck)),
-    "fd653928b22cc4590574e501bd00ee71a29fe970b8578f919080a74e439ad6a4",
-    "default two-trace deck pins switching thinning, skin loss, and dielectric loss",
+    "d2d62789ad0f306eff0a7b3680d5bfaea6593a36eeb5acc9bcb4a917ba2a57bb",
+    "fixture two-trace deck pins switching thinning, skin loss, and dielectric loss",
   )
   const unthinned = new RoutedPipelineSolver({
     input: { ...input, ibisSwitchingCoefficientTolerance: 0 },
@@ -325,7 +327,7 @@ testWithInverter("driver lead-in fits the default capture", async () => {
           .deck,
       ),
     ),
-    "a4bddf4eda98613423ad8addf2fcfe7486205bf1db4e0c84bb32de9954e21840",
+    "4ae0ff7247d859a861e35a26e57a298a2c6c85c381bce65e99b4a84d3bf00ee9",
     "zero tolerance pins the unthinned deck with the combined loss model",
   )
   const values = driverWeights(deck.deck)
@@ -346,7 +348,7 @@ testWithInverter("driver lead-in fits the default capture", async () => {
 
 test("all six static stage definitions exist before the first step", () => {
   const root = new RoutedPipelineSolver({
-    input: { circuitJson: [], ibisSources: {} },
+    input: { ...syntheticPhysics, circuitJson: [], ibisSources: {} },
     context: synthetic,
   })
   const definitions = [...root.pipelineDef]

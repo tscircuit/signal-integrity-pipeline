@@ -18,11 +18,13 @@ interface SuppliedSignalSettings {
 
 /** Check the stackup and prepare numerical settings with supplies and retained loads. */
 export function prepareSignalSettings({
+  ibisCorner,
   pruned,
   signalPins,
   scopedPins,
   traceContacts,
 }: {
+  ibisCorner: NumericalSettings["ibisCorner"]
   pruned: PrunedIbisModels
   signalPins: Pick<SignalPins, "connectivity" | "rails" | "reference">
   scopedPins: Pick<ScopedSignalPins, "copperScope" | "retained" | "pins">
@@ -54,6 +56,7 @@ export function prepareSignalSettings({
     )
   }
   const settings: NumericalSettings = {
+    ibisCorner,
     traceContacts,
     copperScope,
     channelReference: { sourcePortId: reference },

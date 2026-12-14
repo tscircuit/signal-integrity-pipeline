@@ -131,18 +131,29 @@ export class ChannelTransientAnalysisSolver extends BaseSolver {
     let board: Experiment | undefined
     if (experiment.circuitJson.length) board = experiment
     const routes = compiled.evidence.routes as DeckRouteEvidence[] | undefined
-    const probes = compiled.probes.map((probe) => ({
-      name: probe.name,
-      sourcePortId: probe.signalSourceId,
-      near:
-        routes?.some((route) => route.from === probe.signalSourceId) === true,
-    }))
+    // The board atlas shows physical probes. Mixing internal package rails into the envelope would hide receiver waveforms.
+    const probes = compiled.probes
+      .filter((p) => !p.simulationVoltageProbeId.startsWith("die_"))
+      .map((probe) => ({
+        name: probe.name,
+        sourcePortId: probe.signalSourceId,
+        near:
+          routes?.some((route) => route.from === probe.signalSourceId) === true,
+      }))
     let error: string | undefined
     if (this.failed) error = this.error ?? "Transient failed"
+    let capture = this.output?.capture
+    if (capture) {
+      const names = new Set(probes.map((p) => p.name))
+      capture = {
+        ...capture,
+        probes: capture.probes.filter((p) => names.has(p.name)),
+      }
+    }
     return routeWaveformDrawing({
       board,
       probes,
-      capture: this.output?.capture,
+      capture,
       durationSeconds: compiled.durationSeconds,
       threshold: this.threshold ?? undefined,
       running: this.running,

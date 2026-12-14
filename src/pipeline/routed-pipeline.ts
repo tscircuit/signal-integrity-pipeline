@@ -152,10 +152,10 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
     input,
     context,
   }: {
-    input: Board
+    input: Omit<Board, "ibisCorner">
     context: SolverContext
   }): Promise<CornerSweep> {
-    const board = captureBoard(input)
+    const board = captureBoard({ ...input, ibisCorner: "minimum" })
     const runs: CornerRun[] = []
     for (const corner of ["minimum", "typical", "maximum"] as const) {
       const solver = new RoutedPipelineSolver({

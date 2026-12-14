@@ -10,7 +10,6 @@ import type { Contact } from "./contact"
 import type { Control } from "./control"
 import type { Copper } from "./copper"
 import type { Deck } from "./deck"
-import type { Dielectric } from "./dielectric"
 import type { Modeling } from "./modeling"
 import type { Netlist } from "./netlist"
 import type { Rlgc } from "./rlgc"
@@ -42,7 +41,7 @@ export interface Experiment {
   readonly ibisSources: Board["ibisSources"]
   readonly ibisSwitchingCoefficientTolerance?: number
   readonly viaCoaxDiameterMm?: Board["viaCoaxDiameterMm"]
-  readonly materials?: Partial<Dielectric>
+  readonly materials: Board["materials"]
   readonly panelsPerEdge?: number
   readonly copper?: Copper
   readonly rlgc?: Rlgc

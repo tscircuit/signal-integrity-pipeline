@@ -19,6 +19,7 @@ test("pin inspection exposes the borrowed IBIS declaration as readonly", async (
   const [{ driver }] = db.simulation_pcb_driver_receiver_channel.list()
   assert.ok("source_port_id" in driver)
   const pins = inspectPins({
+    corner: "typical",
     circuit,
     sources: { "models/sn74lvc1g04.ibs": routedVisualIbis },
     ports: new Set([driver.source_port_id]),

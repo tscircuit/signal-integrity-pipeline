@@ -2,6 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
 import { Fragment } from "react"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import { routeTransitions } from "../../../src/simulation"
 import { requireReturnPath } from "../../../src/simulation/require-return-path"
@@ -84,7 +85,11 @@ test("a stitch on a separate ground island cannot close the reference change", a
       ),
     })
     const { scope } = copperExperiment({ circuit, distanceMm: 4 })
-    const geometry = extractCopperGeometry({ circuit, copperScope: scope })
+    const geometry = extractCopperGeometry({
+      copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+      circuit,
+      copperScope: scope,
+    })
     const { records } = routeTransitions({
       circuit,
       scope,

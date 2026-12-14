@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { Wire } from "../../fixtures/copper-scope-board"
 import { DaisyChainFixture } from "../../fixtures/daisy-chain-fixture"
@@ -28,6 +29,7 @@ test("only an explicit distance excludes the same-layer trace on a wide board", 
   const diagonal = Math.hypot(board.width, board.height)
   const included = [undefined, 32, diagonal].map((nearbyGapMm) => {
     const solver = new TransientChannelSimulationPlanSolver({
+      ...syntheticPhysics,
       circuitJson,
       nearbyGapMm,
       ibisSources: { "models/sn74lvc1g04.ibs": routedVisualIbis },

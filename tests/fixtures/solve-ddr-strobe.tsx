@@ -1,3 +1,4 @@
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import { createNativeSolver } from "../../src/adapters"
 import {
   type RoutedChannelSimulationView,
@@ -43,6 +44,7 @@ export async function solveDdrStrobe({
   }
   const solver = new RoutedPipelineSolver({
     input: {
+      ...syntheticPhysics,
       circuitJson,
       ibisSources,
       accuracy: "standard",

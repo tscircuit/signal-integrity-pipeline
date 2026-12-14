@@ -13,6 +13,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
+import { syntheticPhysics } from "../examples/synthetic-physics.ts"
 
 const exec = promisify(execFile)
 const root = fileURLToPath(new URL("../", import.meta.url))
@@ -113,7 +114,7 @@ try {
   // A board without transient channel simulations admits nothing and never reaches the native capability.
   await writeFile(
     join(consumer, "input.json"),
-    JSON.stringify({ circuitJson: [], ibisSources: {} }),
+    JSON.stringify({ ...syntheticPhysics, circuitJson: [], ibisSources: {} }),
   )
   const smoke = `
 import assert from 'node:assert/strict'
@@ -191,7 +192,7 @@ const circuitJson: CircuitJson = [{
 /** Type-check the public pipeline against a host-supplied Circuit JSON type. */
 const simulate = async (circuitJson: CircuitJson): Promise<RoutedInspection> => {
   const ibisSources = await loadIbisSources({ circuitJson, baseDir: '.' })
-  const problem: Board = { circuitJson, ibisSources }
+  const problem: Board = { ...${JSON.stringify(syntheticPhysics)}, circuitJson, ibisSources }
   const solver = new RoutedPipelineSolver({ input: problem, context: { runSolver, progress: () => {} } })
   await solver.solveAsync()
   return solver.getOutput()

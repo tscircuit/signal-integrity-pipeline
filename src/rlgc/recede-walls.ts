@@ -1,5 +1,5 @@
-import { defaultCopperConductivitySm } from "../board"
 import type { FieldRegion } from "./cross-section-types"
+import { referenceConductivitySm } from "./cross-section-types"
 import { fail } from "./diagnostics"
 
 /** Recede every conducting wall (or only the cross-section conductors' walls) away from the field, weighted by its surface
@@ -19,10 +19,10 @@ export function recedeWalls({
   if (!keepPlanesFixed) {
     lowerPlaneOffsetMm =
       displacementMm *
-      Math.sqrt(defaultCopperConductivitySm / region.lowerPlaneConductivitySm)
+      Math.sqrt(referenceConductivitySm / region.lowerPlaneConductivitySm)
     upperPlaneOffsetMm =
       displacementMm *
-      Math.sqrt(defaultCopperConductivitySm / region.upperPlaneConductivitySm)
+      Math.sqrt(referenceConductivitySm / region.upperPlaneConductivitySm)
   }
   let planeSpacingMm = 0
   if (region.planeSpacingMm)
@@ -40,11 +40,7 @@ export function recedeWalls({
   }
   const conductors = region.conductors.map((c) => {
     const wallOffsetMm =
-      displacementMm *
-      Math.sqrt(
-        defaultCopperConductivitySm /
-          (c.conductivitySm ?? defaultCopperConductivitySm),
-      )
+      displacementMm * Math.sqrt(referenceConductivitySm / c.conductivitySm)
     const widthMm = c.widthMm - 2 * wallOffsetMm
     const thicknessMm = c.thicknessMm - 2 * wallOffsetMm
     const zMm = c.zMm + wallOffsetMm + lowerPlaneOffsetMm

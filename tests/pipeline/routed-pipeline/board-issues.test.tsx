@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { RoutedPipelineSolver } from "../../../src"
 import {
   CopperTrace,
@@ -16,7 +17,7 @@ test("core trace errors retain their IDs before simulation", async () => {
     ),
   })
   const solver = new RoutedPipelineSolver({
-    input: { circuitJson, ibisSources: {} },
+    input: { ...syntheticPhysics, circuitJson, ibisSources: {} },
     context: {
       runSolver: async () => {
         throw Error("unexpected run")

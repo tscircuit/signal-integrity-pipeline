@@ -14,7 +14,7 @@ export function experimentManifest({
   const {
     ibisSources,
     accuracy = "standard",
-    ibisCorner = "typical",
+    ibisCorner,
     materials,
     supplyImpedance,
   } = input
@@ -38,6 +38,8 @@ export function experimentManifest({
       models,
       accuracy,
       ibisCorner,
+      ibisSwitchingCoefficientTolerance:
+        input.ibisSwitchingCoefficientTolerance ?? 0,
       viaCoaxDiameterMm: input.viaCoaxDiameterMm,
       materials,
       supplyImpedance,

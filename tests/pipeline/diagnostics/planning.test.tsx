@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { Diagnostic, RoutedPipelineSolver } from "../../../src"
 import { getSourcePortConnectivityMapFromCircuitJson } from "../../../src/board"
 import { listChannelSimulations } from "../../../src/pipeline/channel-simulation-declarations"
@@ -18,6 +19,7 @@ test("planning preserves structured pin, declaration, timing and supply failures
   const circuitJson = await renderSignals({ tree: <Differential reversed /> })
   const solver = new RoutedPipelineSolver({
     input: {
+      ...syntheticPhysics,
       circuitJson,
       ibisSources: { "models/sn65hvd72.ibs": differentialIbis },
     },

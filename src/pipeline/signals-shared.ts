@@ -19,7 +19,7 @@ interface ChannelSelection {
 
 /** A board and one validated simulation declaration with its model sources and radius. */
 interface ChannelSimulationOptions {
-  ibisCorner?: IbisCorner
+  ibisCorner: IbisCorner
   resolution?: Resolution
   boardCircuitJson: CircuitJson
   channelSimulation: SimulationPcbTransientChannelSimulation

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import "../../fixtures/extend-expect-circuit-snapshot"
 import { differentialIbis } from "../../fixtures/routed-visual-fixture"
@@ -28,6 +29,7 @@ test("an open differential leg cannot borrow the other leg through terminations"
   })
   expect(circuitJson).toMatchPcbSnapshot(import.meta.path)
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { "models/sn65hvd72.ibs": differentialIbis },
   })

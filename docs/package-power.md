@@ -8,7 +8,7 @@ responds to that movement requires separate device data and converter support.
 
 [Channel compilation](../src/simulation/channel-netlist.ts) requests package
 rails for every compiled component when the retained circuit has a voltage
-source or the caller supplies `supplyImpedance`. Otherwise the converter
+source or the caller supplies an R/L object for `supplyImpedance`. With only inferred supplies and `"ideal"` the converter
 biases die rails with ideal sources. The trigger alone cannot verify the
 source, return or parasitics of every rail. A zero-resistance, zero-inductance
 feed is an explicit ideal-board experiment.

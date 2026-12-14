@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import type { IbisConversionMetadata } from "@tscircuit/ibis-to-spice"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { createNativeSolver } from "../../../src/adapters"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import { DdrStrobe } from "../../fixtures/ddr-strobe"
@@ -39,6 +40,7 @@ test.skipIf(
     ]) {
       const solver = new RoutedPipelineSolver({
         input: {
+          ...syntheticPhysics,
           circuitJson,
           ibisSources,
           accuracy: "standard",
@@ -108,6 +110,7 @@ test.skipIf(
     assert.ok(swings[0] > swings[1])
     const duplicate = new RoutedPipelineSolver({
       input: {
+        ...syntheticPhysics,
         circuitJson,
         ibisSources,
         nearbyGapMm: 1,

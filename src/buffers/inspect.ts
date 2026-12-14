@@ -14,7 +14,7 @@ import { withIbisDiagnostic } from "./with-ibis-diagnostic"
 /** Circuit and assets to inspect for the requested source ports. */
 type PinInspectionOptions = {
   circuit: CircuitJson
-  corner?: InspectedPin["corner"]
+  corner: InspectedPin["corner"]
   sources: IbisSources
   ports: ReadonlySet<SourcePortId>
 }
@@ -31,7 +31,7 @@ export function inspectPins({
   circuit,
   sources,
   ports,
-  corner = "typical",
+  corner,
 }: PinInspectionOptions): InspectedPins {
   const pins: InspectedPins = new Map()
   const inspectedSources = new Map<IbisAssetPath, InspectedIbisSource>()

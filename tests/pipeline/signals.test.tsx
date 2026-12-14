@@ -364,6 +364,7 @@ async function prepareFirstChannelSimulation(
   )
   assert.ok(first)
   return prepareChannelSimulationById({
+    ibisCorner: "typical",
     circuit,
     sources: inverterSources,
     simulationPcbTransientChannelSimulationId:

@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { createNativeSolver } from "../../../src/adapters"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import {
@@ -32,6 +33,7 @@ test.skipIf(
     }
     const { runs, extremes } = await RoutedPipelineSolver.sweepIbisCorners({
       input: {
+        ...syntheticPhysics,
         circuitJson,
         ibisSources,
         accuracy: { mode: "checked", voltageV: 0.01, timeSeconds: 25e-12 },

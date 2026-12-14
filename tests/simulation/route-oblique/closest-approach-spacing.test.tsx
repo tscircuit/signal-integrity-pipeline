@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import {
   channelCopperScope,
   extractCopperGeometry,
@@ -48,8 +49,13 @@ test("projects oblique wire pairs onto their closest-approach transverse spacing
     railSourceIds: new Set(),
     distanceMm: 1,
   })
-  const geometry = extractCopperGeometry({ circuit, copperScope: scope })
+  const geometry = extractCopperGeometry({
+    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    circuit,
+    copperScope: scope,
+  })
   const materials: Dielectric = {
+    ...syntheticPhysics.materials,
     maskThicknessMm: 0.02,
     maskRelativePermittivity: 3.3,
     maskLossTangent: 0.025,

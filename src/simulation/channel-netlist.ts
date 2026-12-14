@@ -165,7 +165,9 @@ export class ChannelNetlistSolver extends BaseSolver {
     const [[compiled]] = compileBuffers({
       validated: sources.value,
       plans: [{ ...experiment, models: [model] }],
-      define: (args: Parameters<typeof modelRunDefinition>[0]) =>
+      define: (
+        args: Pick<Parameters<typeof modelRunDefinition>[0], "model" | "plan">,
+      ) =>
         modelRunDefinition({
           ...args,
           corner: this.input.modeling.ibisCorner,

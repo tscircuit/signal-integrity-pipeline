@@ -1,4 +1,23 @@
 # What a routed capture can tell you
+## Required inputs
+
+For a single solve, declare [materials, supply and corner](../README.md#required-physical-inputs).
+The plan records those choices and the interpolation tolerance. A raw
+`stackupFromCircuitJson` result preserves missing conductivity as unspecified.
+Geometry extraction requires `copperConductivitySm`. A direct cross-section
+calculation requires conductivity on every conductor and plane. The Wheeler
+gradient uses a reference conductivity for units. Its square root cancels
+between the wall displacement and the conversion back to ohms.
+
+The historical examples below use [explicit synthetic inputs](../examples/synthetic-physics.ts)
+unless a row specifies another choice. They preserve the earlier 0.001
+coefficient tolerance for comparisons. New calls retain all knots if the
+tolerance is omitted. Previously implicit typical runs now include die
+vectors. Deck lengths, hashes, manifests and capture columns change.
+The board drawing retains the physical probes so internal rails cannot
+hide receiver signals inside the multi-curve envelope.
+
+
 
 Use the voltages to compare routing choices, estimate threshold crossing times,
 or inspect ringing and crosstalk under the declared stimulus. A successful run
@@ -66,10 +85,10 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 | Straight sections use quasi-TEM 2D fields. All scoped wires in each parallel section share a field solution. | Multiple weak aggressors can add up across sections. Changing the copper scope changes the physical problem. |
 | Nearby pour edges can stand in for displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
 | Vias, stubs and pads use lumped estimates. An unresolved reference transfer stops assembly before ngspice. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
-| Field references are ideal. Supply feeds default to ideal. IBIS defaults to the typical corner and lumped packages. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
-| Rectangular foil, smooth by default, no etch taper. Default laminate loss tangent is 0.02. Mask defaults are 0.02 mm, relative permittivity 3.3 and loss tangent 0.025. | Confirm the stackup and supply measured materials when available. Stackup mask thickness overrides the thickness default. Explicit materials take precedence. |
+| Field references are ideal. The caller selects supply impedance and IBIS corner. Packages are lumped. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
+| Rectangular foil, declared roughness, no etch taper. | Confirm the stackup and supply measured materials when available. Explicit mask thickness overrides the stackup. |
 | Five-pole fit spans 20 MHz–2.5 GHz. Nine-pole fit spans 10 MHz–5 GHz. Neither validates the entire stimulus spectrum. | Check fast edges and long patterns against the fit bands. More poles cannot recover missing material data. |
-| The default IBIS switching coefficient interpolation tolerance is 0.001 in both modes. | Set `ibisSwitchingCoefficientTolerance: 0` separately to test sensitivity to breakpoint thinning. |
+| The example tolerance is 0.001. | Set `ibisSwitchingCoefficientTolerance: 0` separately to test sensitivity to breakpoint thinning. |
 
 ### When weak neighbors add up
 
@@ -348,7 +367,7 @@ For mixed conductivities the roughness factor uses the highest value with
 a warning. Smooth wall recession still weights each layer separately.
 The smooth wall alone gets the DC crossover shift. Up to nine additional
 passive stages per strip apply the texture increment without shifting it.
-Material overrides merge field by field over stackup and defaults. The numerical check samples 201 frequencies
+Material values are required as described above. The numerical check samples 201 frequencies
 from 10 MHz to 5 GHz at 0, 0.25, 0.5, 1, 2, 4 and 8 µm. Worst relative error
 in unshifted real surface impedance was 0.82% against that formula.
 This is a fit check. It gives no such bound on phase, shifted loss, total
@@ -430,8 +449,7 @@ A retained physical source releases die biases for all models. Missing vendor da
 `RoutedPipelineSolver.sweepIbisCorners({ input, context })` overrides
 `ibisCorner` and runs minimum, typical and maximum sequentially. It rejects
 on any failed solve. All three runs save internal die and rail probes.
-Explicit `ibisCorner: "typical"` also requests these probes. Omitting the
-corner keeps the lighter default capture with inferred ideal supplies.
+Single runs also save these probes.
 A differential die trace subtracts the negative receiver die pad when
 both legs are modeled. A missing opposite pad fails compilation with
 `ibis_contract` to prevent a mislabeled single-ended comparison. Single-ended
@@ -1155,7 +1173,7 @@ IBIS signal name, role and electrical net. It requires one unique matching
 reference. The converter joins their board terminals and die terminals
 and records the branches under `compiled.evidence.assembly` in each
 model's `metadata.packageRails.railPins[].physicalBranches`. No ball count
-is inferred from an unmapped vendor pin. The default ideal die path is unchanged.
+is inferred from an unmapped vendor pin. The ideal die path requires an explicit selection.
 
 The 20 ns typical 800 Mbps TSX test with `<DdrStrobe parallel />` on
 ohmx-box mapped 7 DDR power and 38 ground balls on the transmitter,

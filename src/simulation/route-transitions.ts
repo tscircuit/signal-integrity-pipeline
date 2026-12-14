@@ -33,9 +33,6 @@ import { type ViaFieldKey, viaField } from "./transitions/via-field"
 import { type ViaPort, viaLoops } from "./transitions/via-loops"
 import { viaPlaneAntipads } from "./via-antipads"
 
-/** Copper conductivity in siemens per metre. */
-const COPPER_CONDUCTIVITY = 5.8e7
-
 /** Match via centers and layer heights within their respective tolerances (mm). */
 const VIA_POSITION_TOLERANCE = 1e-5
 
@@ -331,14 +328,15 @@ export function routeTransitions({
       const resistance =
         h /
         MM_PER_METRE /
-        ((COPPER_CONDUCTIVITY * Math.PI * annulus) / ANNULUS_AREA_DIVISOR)
+        ((geometry.stackup.barrelConductivitySm * Math.PI * annulus) /
+          ANNULUS_AREA_DIVISOR)
       output.lines.push(
         `R${tag} ${a} ${tag}r ${resistance}`,
         ...barrelSkin({
           tag,
           height: h,
           diameter,
-          conductivity: COPPER_CONDUCTIVITY,
+          conductivity: geometry.stackup.barrelConductivitySm,
           resistance,
         }),
       )

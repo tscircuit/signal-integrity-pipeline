@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { formatSpiceVectors } from "../../../src/observation"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import {
@@ -18,6 +19,7 @@ test("only the actual positive-minus-negative voltage gets differential logic gu
   })
   const solver = new RoutedPipelineSolver({
     input: {
+      ...syntheticPhysics,
       circuitJson,
       ibisSources: { "models/sn65hvd72.ibs": differentialIbis },
       nearbyGapMm: 1,
@@ -52,5 +54,8 @@ test("only the actual positive-minus-negative voltage gets differential logic gu
   assert.equal(pair.guides?.high, 0.2)
   assert.ok(pair.margin?.sampledBits)
   assert.ok(legs.length >= 2)
-  for (const leg of legs) assert.equal(leg.guides, undefined)
+  for (const leg of legs) {
+    if (leg.name === pair.name + "_DIE") assert.equal(leg.guides?.high, 0.2)
+    else assert.equal(leg.guides, undefined)
+  }
 })

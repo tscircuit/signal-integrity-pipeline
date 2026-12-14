@@ -1,4 +1,5 @@
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import { createHttpSolver } from "../../src/adapters/browser"
 import {
   type CircuitJson,
@@ -7,7 +8,7 @@ import {
 } from "../../src/board"
 import type { IbisSources } from "../../src/buffers"
 import { Diagnostic } from "../../src/kernel"
-import type { Capture, Deck } from "../../src/model"
+import type { Board, Capture, Deck } from "../../src/model"
 import {
   RoutedPipelineSolver,
   routedStages,
@@ -139,6 +140,8 @@ export function plannedAggressors({
   simulation: ChannelSimulation
 }): PlannedAggressor[] {
   const planner = new TransientChannelSimulationPlanSolver({
+    // Topology preview only. Actual simulation requires user declarations.
+    ...syntheticPhysics,
     ...localProblem({ input, simulation }),
     nearbyGapMm: stimulusRadius({
       simulation,
@@ -217,6 +220,13 @@ export interface StageProgress {
 }
 
 interface RunOptions {
+  physics: Pick<
+    Board,
+    | "materials"
+    | "ibisCorner"
+    | "supplyImpedance"
+    | "ibisSwitchingCoefficientTolerance"
+  >
   input: InspectorInput
   simulation: ChannelSimulation
   signal: AbortSignal
@@ -226,6 +236,7 @@ interface RunOptions {
 
 /** Step through all real routed stages, yielding to Chrome between batches. */
 export async function runLocalSimulation({
+  physics,
   input,
   simulation,
   signal,
@@ -247,6 +258,11 @@ export async function runLocalSimulation({
     const solver = new RoutedPipelineSolver({
       input: {
         ...problem,
+        ibisSwitchingCoefficientTolerance:
+          physics.ibisSwitchingCoefficientTolerance,
+        materials: physics.materials,
+        ibisCorner: physics.ibisCorner,
+        supplyImpedance: physics.supplyImpedance,
         captureDrivers: true,
         nearbyGapMm: stimulusRadius({
           simulation,

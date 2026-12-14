@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { Wire } from "../../fixtures/copper-scope-board"
 import { DaisyChainFixture } from "../../fixtures/daisy-chain-fixture"
@@ -36,6 +37,7 @@ test("shows a search envelope while copper selection follows layers and referenc
   })
   assert.ok(pcbVia && deepTrace && pcbTrace)
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     nearbyGapMm: 1,
     ibisSources: { "models/sn74lvc1g04.ibs": routedVisualIbis },

@@ -33,7 +33,9 @@ test(description, async () => {
   const compiled = compileBuffers({
     validated: validated.value,
     plans: declarations.experiments,
-    define: modelRunDefinition,
+    define: (
+      args: Pick<Parameters<typeof modelRunDefinition>[0], "model" | "plan">,
+    ) => modelRunDefinition({ ...args, corner: "typical" }),
   })
   for (const model of compiled[0]) {
     assert.equal(model.sourceEvidence.sourceSha256, sha256(bytes))

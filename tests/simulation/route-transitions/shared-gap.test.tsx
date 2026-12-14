@@ -2,6 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import { routeTransitions } from "../../../src/simulation"
 import {
@@ -72,7 +73,11 @@ test("two signals share the magnetic field of one equidistant ground post", asyn
       ),
     })
     const { scope } = copperExperiment({ circuit, distanceMm: 4 })
-    const geometry = extractCopperGeometry({ circuit, copperScope: scope })
+    const geometry = extractCopperGeometry({
+      copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+      circuit,
+      copperScope: scope,
+    })
     const { lines, records } = routeTransitions({
       circuit,
       scope,

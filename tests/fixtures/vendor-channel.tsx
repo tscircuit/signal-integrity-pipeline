@@ -254,7 +254,7 @@ export async function verifyVendorChannel({
         Object.values(record.ibis_pin_name_to_source_port_id),
       ),
   )
-  const pins = inspectPins({ circuit, sources, ports })
+  const pins = inspectPins({ corner: "typical", circuit, sources, ports })
   assert.equal(pins.size, 2, "POWER, GND and NC pins must be skipped")
   const tx = pins.get(channel.driver.source_port_id)
   const rx = pins.get(received.source_port_id)

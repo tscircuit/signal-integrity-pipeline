@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import type { Board } from "../../src/model"
 import { renderCoreSignals } from "../support/core-render"
 import { routedVisualFixture } from "./routed-visual"
@@ -12,6 +13,7 @@ export async function drawingInput(
     return (await routedVisualFixture()).root.inputProblem
   const modelDirectory = process.env.IBIS_MODEL_DIR
   return {
+    ...syntheticPhysics,
     circuitJson: await renderCoreSignals(<VendorDifferential />),
     ibisSources: {
       "models/sn65hvd72.ibs": await readFile(

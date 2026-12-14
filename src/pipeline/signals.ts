@@ -64,6 +64,7 @@ export function prepareChannelSimulation(
   const traceContacts = prepareTraceContacts(scoped)
   const pruned = withUsedIbisModels(scoped)
   const supplied = prepareSignalSettings({
+    ibisCorner: options.ibisCorner,
     pruned,
     signalPins,
     scopedPins,

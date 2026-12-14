@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import type {
   ChannelSimulation,
   InspectorInput,
@@ -113,6 +114,11 @@ export function useSimulation(): SimulationState {
     check,
     start: async ({ input, simulation, onCapture }) => {
       if (active.current) return
+      const declarations = window.prompt(
+        "Simulation settings (JSON). These examples are synthetic. Replace them with board and vendor values before running.",
+        JSON.stringify(syntheticPhysics),
+      )
+      if (declarations === null) return
       const controller = new AbortController()
       active.current = controller
       setSolver("running")
@@ -121,6 +127,7 @@ export function useSimulation(): SimulationState {
       setSummary("")
       try {
         const result = await runLocalSimulation({
+          physics: JSON.parse(declarations),
           input,
           simulation,
           signal: controller.signal,

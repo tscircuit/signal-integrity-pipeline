@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import {
   CopperTrace,
@@ -35,6 +36,7 @@ test("uses one physical via when its source trace and nearby center match the ro
     }
   })
   const { vias } = extractCopperGeometry({
+    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
     circuit: board,
     copperScope: copperExperiment({ circuit: board }).scope,
   })

@@ -1,7 +1,7 @@
 import type { SimulationVoltageSource } from "circuit-json"
 import { fail } from "./diagnostics"
 import { finite } from "./finite"
-import { DEFAULT_DUTY_CYCLE, MILLISECONDS_PER_SECOND } from "./netlist-shared"
+import { MILLISECONDS_PER_SECOND } from "./netlist-shared"
 import { value } from "./value"
 
 /** Formats the source's DC or square-wave expression for the SPICE deck. */
@@ -63,7 +63,12 @@ export function voltageSourceExpression(
   let pulseWidthSeconds: number
   if (source.pulse_width === undefined) {
     pulseWidthSeconds =
-      periodSeconds * (source.duty_cycle ?? DEFAULT_DUTY_CYCLE)
+      periodSeconds *
+      finite({
+        input: source.duty_cycle,
+        label: "source duty cycle",
+        positive: true,
+      })
   } else {
     pulseWidthSeconds = source.pulse_width / MILLISECONDS_PER_SECOND
   }

@@ -15,6 +15,7 @@ export interface CopperGeometryExtractionProgress {
 export function* stepCopperGeometryExtraction({
   circuit,
   copperScope,
+  copperConductivitySm,
 }: CopperGeometryExtractionOptions): Generator<
   CopperGeometryExtractionProgress,
   Copper
@@ -37,5 +38,11 @@ export function* stepCopperGeometryExtraction({
     embeddedVias.push(...extracted.vias)
     yield { traces: index + 1, wires: wires.length }
   }
-  return finalizeGeometry({ circuit, copperScope, wires, embeddedVias })
+  return finalizeGeometry({
+    copperConductivitySm,
+    circuit,
+    copperScope,
+    wires,
+    embeddedVias,
+  })
 }
