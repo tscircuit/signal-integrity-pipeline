@@ -72,8 +72,8 @@ standard and 1.0% in refined. Shared slots retain a flagged approximation.
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
 a denser field mesh and route ladder, half the maximum time step, tighter
 ngspice tolerances, the nine-pole loss fit and finite reference-foil loss
-when the reference layers in each coupled group share a diffusion time. Refined runs also retain
-weak neighbors whose combined coupling reaches the screening threshold. Both run once. Set `accuracy: "checked"` for three
+when the reference layers in each coupled group share a diffusion time. Refined and checked runs solve all scoped wires in each parallel section together.
+Standard can miss weak neighbors below its 0.5% pair threshold. Both run once. Set `accuracy: "checked"` for three
 runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
 change from halving the step and refining the mesh separately. Check
 `resolutionCheck.probes[i].decisionChanged` even for sub-10 mV deviations.

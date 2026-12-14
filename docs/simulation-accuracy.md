@@ -20,7 +20,7 @@ Use checked to isolate step and spatial sensitivity.
 | Target ladder cells per fastest edge before long-route adjustment | 10 | 20 |
 | Maximum time step | Smallest of bit time / 100, edge time / 20 and duration / 2 | Half the standard limit |
 | Skin and dielectric loss fit | 5 poles if eligible, otherwise 9 | 9 poles |
-| Parallel coupling screen | 0.5% per pair | Less than 0.5% discarded per wire and section |
+| Parallel coupling screen | 0.5% per pair | All wires in each scoped parallel section |
 | Through via with round openings | Field, 8 subdivisions | Field, 12 subdivisions |
 | Return foil | Infinite thickness | Finite when reference diffusion times agree |
 | Relative, current (A), voltage (V) tolerances | 1e-4, 1e-9, 1e-6 | 1e-5, 1e-12, 1e-8 |
@@ -60,7 +60,7 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 
 | Assumption or shortcut | What can go wrong |
 |---|---|
-| Straight sections use quasi-TEM 2D fields. Parallel groups use a 0.5% normalized mutual capacitance or inductance screen. | Multiple weak aggressors can add up across sections. Changing the copper scope changes the physical problem. |
+| Straight sections use quasi-TEM 2D fields. Standard parallel groups use a 0.5% normalized mutual capacitance or inductance screen. | Multiple weak aggressors can add up across sections. Changing the copper scope changes the physical problem. |
 | Nearby pour edges can stand in for displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
 | Vias, stubs and pads use lumped estimates. A missing spanning ground stitch can substitute a 10 mm return distance and 0.15 mm drill. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
 | Field references are ideal. Supply feeds default to ideal. IBIS defaults to the typical corner and lumped packages. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
@@ -72,13 +72,24 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 
 In the three-microstrip TSX example at 5 mm spacing over a 0.4 mm board,
 the adjacent pairs each measured 0.482% normalized coupling. Standard
-screens both out. Refined and checked keep both. For each wire the solver
-adds the smaller omitted pair strengths first, using the larger magnitude
-of normalized mutual capacitance and inductance. At 0.5% it keeps that
-strength and all larger pairs, including ties. Either wire can retain a
-pair. Connected wires then share a field solve. More wires can make this
-expensive. The bound applies to two-wire screening estimates inside one
-parallel section. It gives no voltage error bound across an entire board.
+screens both out. Refined and checked skip the isolated pair solves
+and calculate a single field for all wires in that parallel section.
+This also keeps the three traces together at 16 mm spacing. In these modes
+`isCoupled` records inclusion in the solve. The normalized mutuals come
+from the joint matrix and can change when a third wire shields the pair.
+
+The standard cutoff is a speed heuristic with no receiver voltage bound.
+Joint solves can save work for nearby wires but cost more time and memory
+when many distant wires share a section. All modes still depend on the
+scope radius, reference slicing, oblique approximations and the separate
+small-coefficient cutoffs during circuit assembly.
+
+On ohmx-box two 8 mm traces 6 mm apart on a 0.4 mm board gave 0.041%
+normalized mutual capacitance and 0.229% normalized mutual inductance.
+In a refined 50 Mbps, 40 ns run with the SN74LVC1G04 models, pattern
+01 and a 32 mm scope, the old screen split the pair. The peak of
+`VICTIM_0` changed from 1.657 to 2.259 mV when solved together.
+This is a simulated sensitivity to inclusion, with no measured reference.
 
 ## A mixed result on a small board
 

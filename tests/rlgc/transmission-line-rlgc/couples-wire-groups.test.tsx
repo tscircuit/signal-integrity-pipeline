@@ -32,14 +32,14 @@ test("screens pairs by electric and magnetic coupling", async () => {
       thicknessMm: 0.4,
       refinement: 2,
       groups: [[0, 1, 2]],
-      decisions: [true, false, true],
+      decisions: [true, true, true],
     },
     {
       spacingMm: 16,
       thicknessMm: 0.4,
       refinement: 2,
-      groups: [[0], [1], [2]],
-      decisions: [false, false, false],
+      groups: [[0, 1, 2]],
+      decisions: [true, true, true],
     },
     {
       spacingMm: 0.3,
@@ -113,6 +113,17 @@ test("screens pairs by electric and magnetic coupling", async () => {
     solver.solve()
     const { solvedWireSections, pairCouplings, crossSectionSolutions } =
       solver.getOutput().rlgc!
+    if (refinement > 1) {
+      assert.equal(solver.stats.screenedPairCount, 0)
+      const c = solvedWireSections[0].rlgcMatrices.capacitanceFaradsPerMeter
+      for (const pair of pairCouplings) {
+        const [i, j] = pair.wireIndices
+        assert.equal(
+          pair.normalizedMutualCapacitance,
+          Math.abs(c[i][j]) / Math.sqrt(c[i][i] * c[j][j]),
+        )
+      }
+    }
     assert.deepEqual(
       solvedWireSections.map(({ wires }) =>
         wires.map(({ wireIndex }) => wireIndex),
