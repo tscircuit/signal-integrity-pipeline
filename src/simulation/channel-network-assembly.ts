@@ -233,7 +233,8 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       positive: true,
     })
     const convergence = `klu reltol=${reltol.toExponential()} abstol=${abstol} vntol=${vntol.toExponential()}`
-    const integration = `method=gear maxord=${GEAR_MAX_ORDER} pivrel=${PIVOT_TOLERANCE}`
+    // Begin DC initialization with conductance stepping, without permanent shunts.
+    const integration = `noopiter method=gear maxord=${GEAR_MAX_ORDER} pivrel=${PIVOT_TOLERANCE}`
     const stackupLabel = `Circuit JSON pcb_stackup (${geometry.stackup.copperLayers.length} copper layers)`
     const lines = [
       `Routed quasi-TEM coupled 2D extraction; ${stackupLabel}`,
@@ -431,6 +432,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         refinement,
         panels,
         spiceOptions: { reltol, abstol, vntol },
+        operatingPoint: "noopiter",
         currentToleranceA: abstol,
         cellsPerRise,
         stepSeconds,
