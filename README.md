@@ -107,7 +107,9 @@ See the [loss equations, regeneration and assumption audit](docs/loss-fit.md).
 For [ground returns](docs/simulation-accuracy.md#which-vias-carry-return-current),
 a single stitch uses the exact round-cylinder gap solution. With multiple returns,
 the solver includes all eligible stitches in the extracted geometry and
-allows current to concentrate on the facing walls of close vias. Large
+uses sine and cosine pairs to represent current crowding on each barrel.
+[The rotation test](docs/simulation-accuracy.md#rotation-check-for-multiple-return-vias)
+compares the result against an independent static field calculation. Large
 via fences cost more because storage grows quadratically and worst-case
 solve time grows cubically. Inspect `returnStitches[].vacuumTransitSeconds`
 against the edge time. The field assumes instantaneous current sharing.

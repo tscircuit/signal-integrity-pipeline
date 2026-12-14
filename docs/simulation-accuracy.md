@@ -147,12 +147,15 @@ parallel posts in the extracted geometry with equal plane potentials. When the s
 reference gap in the same direction, `planeSpreading: true` indicates
 an infinite parallel-plane estimate. The magnetic field of a vertical post
 falls as 1/r across the gap. Its energy gives a logarithmic kernel with
-8, 12 or 16 equally spaced samples per barrel circumference, following
-the existing via mesh setting. For N samples on radius r the self term
-uses an effective distance r/N. The product of the other N−1 chord lengths
-is N times r to the power N−1, so uniform current recovers the isolated
-post logarithm. The solve holds axial vector potential constant on each
-barrel and sums the resulting currents per post. One unit of potential difference
+one total current and 4, 6 or 8 sine/cosine pairs per barrel. Each
+pair represents an angular variation of current around the wall.
+A rotation mixes the two coefficients of each pair without discarding
+any information. The orders come from half the via mesh subdivision
+count. This keeps roughly the original number of unknowns and retains
+both directions at the highest order. Mesh choice is numerical. It
+does not imply a physical cutoff. The solve sets the nonconstant
+potential coefficients to zero through the selected order.
+One unit of potential difference
 drives all returns together. The reciprocal of total signal current
 times the magnetic prefactor gives the external inductance.
 Current can concentrate on facing walls. This high-frequency approximation
@@ -194,7 +197,7 @@ are represented by mean heights on each side.
 placed eight grounds along one side at 0.45 to 2.90 mm and one opposite
 at 2.90 mm. Swapping the two tied candidates changed the old eight-post
 answer from 122.79 to 117.19 pH for a 0.2 mm plane gap. With all nine,
-either order gives 116.94 pH at eight samples per barrel. The opposite
+either order gives 116.92810 pH at four harmonic pairs per barrel. The opposite
 stitch carries 15.6% of the return. This is a synthetic field comparison.
 
 The solver stores the lower triangle and uses conjugate gradients on
@@ -206,13 +209,13 @@ epsilon) targets roundoff in this stationary value for well-conditioned
 systems. The solver stops with an error if the energy is nonpositive
 or the residual remains too large after one iteration per unknown.
 
-On ohmx-box, direct inversion with the cap removed agreed within 8 × 10⁻¹⁴
+For the previous point sampler on ohmx-box, direct inversion with the cap removed agreed within 8 × 10⁻¹⁴
 relative inductance for 9, 16 and 32 returns with 8 and 16 samples,
 for both full and partial spans. The larger fixtures use a single row
 at 0.35 mm pitch on a 100 mm board. With 128 returns one full-span solve
 took 42 ms at 8 samples and 191 ms at 16. Each iteration and storage
 scale quadratically in the total sample count. Worst-case time is cubic. At 1,000 returns and
-16 samples the triangle alone needs about 1 GB per solve. No physical
+17 coefficients the current triangle alone needs about 1.16 GB per solve. No physical
 correlation follows from agreement between two numerical solvers.
 
 For a single return, solve the common gap analytically. In bipolar
@@ -1075,3 +1078,32 @@ At 48 the largest potential residual halfway between wall points was
 3.3 × 10⁻¹⁴ per unit excitation. The nine-stitch fence gave 116.928101 pH.
 This checks the static boundary problem only. Neither calculation includes
 plane edges, propagation, or the connection to a trace.
+
+The harmonic solver on ohmx-box gave 88.395735, 88.39561444 and
+88.39561371 pH at orders 4, 6 and 8. Rotating by 15° or 22.5° changed
+the answer by less than one part in 10¹². A separate stress test at
+positions 0, 0.5 and 0.85 mm had **core clearance errors**. The old
+eight-point solve failed with nonpositive energy at 0° and succeeded
+at 22.5°. Both orientations gave 72.75811 pH at order 4. This tests the
+numerical method on disjoint walls and says nothing about manufacturability.
+
+#### Where the coefficients come from
+
+Use angular measure dθ/(2π). For a circular wall of radius r the kernel
+is −log r + Σ cos(k(θ−φ))/k for positive integers k. Orthogonality gives
+unit self energy to each density 2√k cos(kθ) or 2√k sin(kθ). Only the
+constant term carries net current. This explains why the current balance
+constraint and exterior filament contributions apply only to that term.
+
+For distinct centers separated by complex displacement D and radii a,b,
+expand −Re log(D + a exp(iθ) − b exp(iφ)). Since a+b < |D| the series
+converges. At total degree k=m+n>0 the binomial theorem gives
+choose(k,m) (−a/D)^m (b/D)^n / k. Integrating each angular factor against
+its cosine or sine density multiplies it by √m or i√m respectively
+(and likewise for n). The constant density contributes one at order zero.
+Taking the real part gives the four entries for a pair of modes.
+There are no coefficients fitted to the coupon. Truncating the series
+restricts the allowed current distributions, so unresolved narrow gaps
+can still overestimate the minimum energy for a fixed current. Compare
+resolutions before relying on a small difference. The reference residual
+above is sampled and provides no general error bound.
