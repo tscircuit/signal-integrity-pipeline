@@ -26,10 +26,10 @@ import {
 import { barrelInductance } from "./transitions/barrel-inductance"
 import { barrelSkin } from "./transitions/barrel-skin"
 import { openStub } from "./transitions/open-stub"
-import { returnLoop } from "./transitions/return-loop"
 import { spanAntipad } from "./transitions/span-antipad"
 import { spanPermittivity } from "./transitions/span-permittivity"
 import { type ViaFieldKey, viaField } from "./transitions/via-field"
+import { type ViaPort, viaLoops } from "./transitions/via-loops"
 import { viaPlaneAntipads } from "./via-antipads"
 
 /** Copper conductivity in siemens per metre. */
@@ -81,6 +81,7 @@ export function routeTransitions({
   groundPort: SourcePortId | SourceNetId
 }): RouteTransitions {
   const output: RouteTransitions = { lines: [], records: [], warnings: [] }
+  const ports: ViaPort[] = []
   const layers = geometry.stackup.copperLayers
   const viaFields = new Map<ViaFieldKey, number>()
   // Cosine intervals per feature, checked against independent quadratic elements.
@@ -290,25 +291,28 @@ export function routeTransitions({
       let distance: number | null = null
       if (nearest) distance = hypotenuse(nearest.x - via.x, nearest.y - via.y)
       const heightDifference = Math.abs(fromHeight - toHeight)
-      let returnInductanceH = 0
-      let loop: ReturnType<typeof returnLoop> | undefined
+      let loop: Omit<ViaPort, "line"> | undefined
       if (
         heightDifference >= LAYER_HEIGHT_TOLERANCE &&
         nearest &&
         before.length &&
         after.length
       ) {
-        loop = returnLoop({
+        loop = {
+          index: output.records.length,
+          tag,
+          end: b,
+          before,
+          after,
           subdivisions,
           signal: physical,
           candidates,
           signalSpan: [fromLayerHeight, toLayerHeight],
           returnSpan: [fromHeight, toHeight],
           platingMm: geometry.stackup.viaPlatingMm!,
-        })
+        }
         // Both complete posts are already integrated into the loop.
         inductanceH = 0
-        returnInductanceH = loop.inductanceH
       }
       // Distinct plane pairs can have the same mean height.
       const sameReferences =
@@ -336,7 +340,10 @@ export function routeTransitions({
           conductivity: COPPER_CONDUCTIVITY,
           resistance,
         }),
-        `L${tag} ${tag}end ${b} ${inductanceH + returnInductanceH}`,
+      )
+      if (loop) ports.push({ ...loop, line: output.lines.length })
+      output.lines.push(
+        `L${tag} ${tag}end ${b} ${inductanceH}`,
         `C${tag}a ${a} 0 ${capacitanceF / 2 + padCapacitanceF[0]}`,
         `C${tag}b ${b} 0 ${capacitanceF / 2 + padCapacitanceF[1]}`,
       )
@@ -383,8 +390,7 @@ export function routeTransitions({
         inductanceH,
         capacitanceF,
         barrelRelativePermittivity: er,
-        returnInductanceH,
-        returnStitches: loop?.stitches,
+        returnInductanceH: 0,
         nearestGroundVia: nearest?.pcb_via_id ?? null,
         groundViaDistanceMm: distance,
         stubsMm: stubs,
@@ -393,18 +399,6 @@ export function routeTransitions({
         resistanceOhm: resistance,
         padAreaMm2,
         padCapacitanceF,
-      }
-      if (loop) {
-        record.planeSpreading = loop.planeSpreading
-        if (
-          fastestEdgeSeconds !== undefined &&
-          loop.stitches.some(
-            (s) => s.vacuumTransitSeconds >= fastestEdgeSeconds,
-          )
-        )
-          output.warnings.push(
-            `${physical.pcb_via_id}: even vacuum transit between via centers spans a full input edge for at least one return stitch. The static return model omits propagation delay. Inspect returnStitches before using this estimate.`,
-          )
       }
       if (field) record.viaFieldSubdivisions = subdivisions
       if (planes.length) record.planeAntipads = planes
@@ -430,6 +424,34 @@ export function routeTransitions({
         )
       }
     }
+  }
+  for (const loop of viaLoops({
+    ports,
+    layers,
+    subdivisions,
+    platingMm: geometry.stackup.viaPlatingMm!,
+  })) {
+    const { port, mutual } = loop
+    const record = output.records[port.index]
+    record.returnInductanceH = loop.inductanceH
+    record.returnStitches = loop.stitches
+    record.planeSpreading = loop.planeSpreading
+    output.lines[port.line] =
+      `L${port.tag} ${port.tag}end ${port.end} ${loop.inductanceH}`
+    if (mutual.length) record.mutualInductances = mutual
+    for (const other of mutual) {
+      if (other.index >= port.index) continue
+      output.lines.push(
+        `K${port.tag}_${other.index} L${port.tag} LVT${other.index} ${other.coefficient}`,
+      )
+    }
+    if (
+      fastestEdgeSeconds !== undefined &&
+      loop.stitches.some((s) => s.vacuumTransitSeconds >= fastestEdgeSeconds)
+    )
+      output.warnings.push(
+        `${record.id}: even vacuum transit between via centers spans a full input edge for at least one return stitch. The static return model omits propagation delay. Inspect returnStitches before using this estimate.`,
+      )
   }
   for (const port of db.pcb_port.list()) {
     const pad = db.pcb_smtpad.getWhere({ pcb_port_id: port.pcb_port_id })
@@ -481,7 +503,7 @@ export function routeTransitions({
   }
   output.warnings.push(
     [
-      "Signal-to-signal via and via-to-trace mutual coupling is omitted;",
+      "Magnetic coupling covers only signals spanning the same pair of ground pours with one reference at each end. Other via pairs, mutual capacitance, lead coupling and via-to-trace coupling are omitted;",
       "ground loops use all eligible spanning stitches, equipotential planes and outer-wall barrel skin loss.",
     ].join(" "),
   )

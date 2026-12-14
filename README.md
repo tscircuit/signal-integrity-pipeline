@@ -104,6 +104,11 @@ the exact via and span. No value is needed for measured round openings.
 
 See the [loss equations, regeneration and assumption audit](docs/loss-fit.md).
 
+Signals crossing the same two ground pours with one reference at each
+end share a [magnetic field solve](docs/simulation-accuracy.md#shared-via-fields).
+Inspect `mutualInductances` on the via records for signed coupling.
+The model omits mutual capacitance and propagation along the planes.
+
 For [ground returns](docs/simulation-accuracy.md#which-vias-carry-return-current),
 a single stitch uses the exact round-cylinder gap solution. With multiple returns,
 the solver includes all eligible stitches in the extracted geometry and
@@ -362,7 +367,7 @@ flowchart TD
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]
-  s4 -->|"Netlist"| s5["5. Solve one return analytically or multiple stitches together, group return losses, assemble coupled ladders and emit the SPICE deck"]
+  s4 -->|"Netlist"| s5["5. Solve shared via fields and return currents, group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Missing or irregular opening without a declared equivalent"| stop["Stop with via ID and required span"]
   s5 -->|"Unresolved reference transfer"| unsupported["Stop with via ID"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]

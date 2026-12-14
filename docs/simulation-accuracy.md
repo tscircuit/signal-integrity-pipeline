@@ -1121,3 +1121,47 @@ At 48 and 60 sources per barrel the reference gives 74.4651734 pH with
 on ohmx-box agreed within 10⁻⁹ relative inductance and 10⁻⁸ absolute
 current fraction. These comparisons all use full spans. They do not test
 the filament approximation for a partial overlap.
+
+### Shared via fields
+
+Earlier decks assigned a separate inductor to every signal even when
+two signals shared a single return. All accuracy modes now group spanning
+barrels by the two actual ground pour IDs, independent of travel direction.
+Each end needs one reference. All members therefore have the same eligible
+ground stitches. The magnetic gap runs between facing copper surfaces
+even for a single spanning signal. The effective wire height near the edge
+of an antipad would give different plane heights to different barrels.
+Partial spans and multiple references retain individual loop estimates.
+
+For each signal set its wall potential to one and hold all other posts
+at zero, with zero net current across the whole group. Reuse the same
+angular field matrix for all excitations. Let Y contain the signal currents
+and G the stitch currents, with one column per excitation. For unit
+current on signal i and zero net current on every other signal, the
+potential vector is column i of inverse(Y). Thus the gap inductance
+matrix is inverse(Y) times μ₀/(2π) in consistent length units. The
+return fractions are columns of −G inverse(Y). These are signed shares
+for individual excitations. Actual currents superpose across active lanes.
+
+Check reciprocity and positive energy, add each exterior lead's self
+inductance to its diagonal and reverse the corresponding row and column
+for a reversed route. SPICE gets one K per pair, M / sqrt(L₁ L₂).
+Both via records list the other ID, signed henries and coefficient in
+`mutualInductances`. The solver omits magnetic coupling between different
+groups, mutual capacitance, exterior lead coupling, via-to-trace interaction,
+return loss and finite-plane propagation. Distant signals on the same two
+pours still interact instantaneously. No distance cutoff is applied.
+
+On ohmx-box the six-layer test places equal barrels at the corners of a
+1 mm equilateral triangle. The gap is 0.7332 mm. Any two posts carrying
+opposite unit currents have the same magnetic energy by symmetry, so
+2L − 2M = L and M = L/2 inside the gap. Holding the second signal at
+zero potential gives L − M²/L = 3L/4. Run `python tools/reference/posts.py`
+with NumPy to check that last quantity using interior line sources.
+At 48 and 60 points per wall the implied M is 393.183573282 pH. The
+standard harmonic solve agrees to the digits shown. With exterior leads
+the diagonal is 829.048 pH. In ngspice 42 the isolated emitted inductors
+and K stamp gave +2.47045 mV imaginary voltage on an open victim for
+1 A at 1 MHz, and −2.47045 mV after reversing its route, as predicted
+by ωM. The previous deck had zero magnetic transfer. This is a synthetic
+check of a static subnetwork. It cannot establish total routed crosstalk.

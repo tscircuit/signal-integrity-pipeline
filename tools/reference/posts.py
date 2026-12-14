@@ -33,3 +33,12 @@ for positions, radius in [
     print("points/wall, pH, last return fraction, midpoint residual")
     for count in (24, 36, 48, 60):
         print(count, *solve(np.array(positions), radius, count))
+
+# Equilateral two-signal coupon. With port two held at zero potential,
+# the effective loop is L - M²/L = 3L/4 since symmetry gives M = L/2.
+# Scale the 0.2 mm reference result to the facing copper surfaces.
+triangle = np.array([-0.5j, 0.5j, np.sqrt(3)/2])
+print("points/wall, mutual pH, midpoint residual")
+for count in (24, 36, 48, 60):
+    effective, _, error = solve(triangle, 0.068, count)
+    print(count, effective * (0.8478 - 0.1146) / 0.2 * 2 / 3, error)

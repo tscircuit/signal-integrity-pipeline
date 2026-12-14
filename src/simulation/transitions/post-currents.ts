@@ -2,9 +2,11 @@
 export function postCurrents({
   rows,
   stride,
+  port,
 }: {
   rows: Float64Array[]
   stride: number
+  port: number
 }): number[] {
   const n = rows.length
   const current = new Float64Array(n)
@@ -12,7 +14,7 @@ export function postCurrents({
   const count = n / stride
   // Only the constant coefficient on each post contributes to net current.
   for (let i = 0; i < n; i += stride) residual[i] = -1 / count
-  residual[0] += 1
+  residual[port * stride] += 1
   const direction = residual.slice()
   const field = new Float64Array(n)
   let norm = residual.reduce((s, x) => s + x * x, 0)
@@ -55,6 +57,6 @@ export function postCurrents({
   // Stationary energy 2 b·x − x·Kx = b·x + x·residual. Its error is
   // quadratic in the current error, even when CG loses orthogonality.
   const correction = current.reduce((s, x, i) => s + x * residual[i], 0)
-  const scale = (current[0] + correction) / current[0]
+  const scale = (current[port * stride] + correction) / current[port * stride]
   return Array.from({ length: count }, (_, i) => scale * current[i * stride])
 }

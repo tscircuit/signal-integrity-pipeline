@@ -2,25 +2,30 @@ import type { PcbVia } from "circuit-json"
 import type { Matrix } from "../../kernel"
 import { postCurrents } from "./post-currents"
 
-/** Currents by post for a unit potential difference from signal to all returns. */
+/** One row of post currents per signal excited at unit potential with other posts grounded. */
 export function postField({
   posts,
+  signals,
   platingMm,
   subdivisions,
   height,
   partial,
 }: {
   posts: PcbVia[]
+  signals: number
   platingMm: number
   subdivisions: number
   height: number
   partial: Matrix
-}): number[] {
+}): Matrix {
   if (height === 0) {
-    return postCurrents({
-      rows: partial.map((row, i) => Float64Array.from(row.slice(0, i + 1))),
-      stride: 1,
-    })
+    return [
+      postCurrents({
+        port: 0,
+        rows: partial.map((row, i) => Float64Array.from(row.slice(0, i + 1))),
+        stride: 1,
+      }),
+    ]
   }
   const radii = posts.map((p) => p.hole_diameter / 2 + platingMm)
   for (const [i, a] of posts.entries()) {
@@ -48,7 +53,7 @@ export function postField({
     const exterior =
       partial[0][0] + partial[1][1] - partial[0][1] - partial[1][0]
     const current = 1 / (height * separation + exterior)
-    return [current, -current]
+    return [[current, -current]]
   }
   // One total plus complete cosine/sine pairs. Rotation mixes only the
   // two coefficients at a given order. No privileged wall direction.
@@ -96,5 +101,7 @@ export function postField({
       }
     }
   }
-  return postCurrents({ rows, stride })
+  return Array.from({ length: signals }, (_, port) =>
+    postCurrents({ rows, stride, port }),
+  )
 }
