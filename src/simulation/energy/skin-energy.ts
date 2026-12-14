@@ -85,24 +85,29 @@ export function skinEnergy({
     if (rest[i] > 0 || terms[i].length) return stripStages.at(-1)![i]
     return after[i]
   })
+  const cache = new Map<number, LossPole[]>()
   const shifted = own.map((coefficient, i) => {
     const shift = skinCrossover({
       dcResistance: dc[i],
       skinResistance: coefficient,
     })
-    return crossoverPoles({ poles, shift })
+    const prior = cache.get(shift)
+    if (prior) return prior
+    const stagesForShift = crossoverPoles({ poles, shift })
+    cache.set(shift, stagesForShift)
+    return stagesForShift
   })
-  const count = shifted[0]?.length ?? 0
+  const count = shifted.reduce((size, row) => Math.max(size, row.length), 0)
   const nodes = stripStages.slice(0, -1)
   while (nodes.length < count - 1)
     nodes.push(before.map((_, i) => `${tag}rough${nodes.length}_${i}`))
   for (let p = 0; p < count; p++) {
     for (const kind of ["RQ", "LQ"] as const) {
       for (let i = 0; i < before.length; i++) {
-        if (!(own[i] > 0)) continue
+        if (!(own[i] > 0) || p >= shifted[i].length) continue
         const resistance = own[i] * shifted[i][p].skin
         let end = middle[i]
-        if (p < count - 1) end = nodes[p][i]
+        if (p < shifted[i].length - 1) end = nodes[p][i]
         let start = before[i]
         if (p > 0) start = nodes[p - 1][i]
         let coefficient = resistance

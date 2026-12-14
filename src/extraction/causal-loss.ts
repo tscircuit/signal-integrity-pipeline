@@ -23,17 +23,15 @@ const FIRST_POLE_LOG_FREQUENCY = 6.25
 /** Log10 span of the full pole range in Hz. */
 const POLE_LOG_FREQUENCY_RANGE = 4.25
 
-/** Upper frequency of the five-pole fit in Hz. */
-const EDGE_LOSS_BAND_HIGH_HZ = 2.5e9
-
-/** Lower frequency of the five-pole fit in Hz. */
-const EDGE_LOSS_BAND_LOW_HZ = 20e6
+/** Frequency intervals verified against the loss equations in tools/reference/loss.py. */
+const EDGE_BAND = { lowHz: 20e6, highHz: 2.5e9 } as const
+const WIDE_BAND = { lowHz: 10e6, highHz: 5e9 } as const
 
 /** The shifted skin fit is qualified through a 25 MHz crossover. */
 const MAXIMUM_EDGE_CROSSOVER_RATE = 2 * Math.PI * 25e6
 
 /** Cover twice the estimated edge bandwidth (0.35 / rise time). */
-const MINIMUM_EDGE_RISE_SECONDS = (2 * 0.35) / EDGE_LOSS_BAND_HIGH_HZ
+const MINIMUM_EDGE_RISE_SECONDS = (2 * 0.35) / EDGE_BAND.highHz
 
 /** Frequency in Hz, skin weight divided by sqrt(rate), and dielectric weight.
  * Positive-weight fit over 20 MHz–2.5 GHz. Against the nine-pole fit, skin
@@ -56,12 +54,12 @@ export function causalLossPoles(band?: {
   if (
     band &&
     band.riseSeconds >= MINIMUM_EDGE_RISE_SECONDS &&
-    band.lowestStimulusFrequencyHz >= EDGE_LOSS_BAND_LOW_HZ &&
+    band.lowestStimulusFrequencyHz >= EDGE_BAND.lowHz &&
     band.maximumCrossoverRate <= MAXIMUM_EDGE_CROSSOVER_RATE
   ) {
     return edgeLossCoefficients.map(([frequency, skin, dielectric]) => {
       const rate = 2 * Math.PI * frequency
-      return { rate, skin: skin * Math.sqrt(rate), dielectric }
+      return { band: EDGE_BAND, rate, skin: skin * Math.sqrt(rate), dielectric }
     })
   }
   return skinWeights.map((skin, i) => {
@@ -70,6 +68,7 @@ export function causalLossPoles(band?: {
       (POLE_LOG_FREQUENCY_RANGE * i) / (skinWeights.length - 1)
     const rate = 2 * Math.PI * 10 ** logFrequency
     return {
+      band: WIDE_BAND,
       rate,
       skin: skin * Math.sqrt(rate),
       dielectric: dielectricWeights[i],
