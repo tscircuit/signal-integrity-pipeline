@@ -4,7 +4,6 @@ import {
   validateCircuitRecords,
 } from "../../src/board"
 import { listChannelSimulations } from "../../src/pipeline/signals"
-import { validateNearbyGapMm } from "../../src/pipeline/validate-nearby-gap-mm"
 import { type InspectorBoard, inspectorBoard } from "./geometry"
 import { isInlineIbis } from "./ibis-panel"
 
@@ -101,7 +100,7 @@ export async function loadInput({
 }): Promise<InspectorInput> {
   let circuit: CircuitJson
   let name: string
-  let distanceMm = validateNearbyGapMm()
+  let distanceMm: number | undefined
   if (typeof source !== "string") {
     if (!source.name.toLowerCase().endsWith(".json"))
       throw new Error("Choose a .json Circuit JSON file.")
@@ -125,11 +124,12 @@ export async function loadInput({
   const simulations = listChannelSimulations(circuit)
   if (simulations.length === 0)
     throw new Error("Circuit JSON has no transient channel simulations.")
+  const board = inspectorBoard(circuit)
   return {
     name,
     circuit,
     simulations,
-    board: inspectorBoard(circuit),
-    distanceMm,
+    board,
+    distanceMm: distanceMm ?? Math.hypot(board.width, board.height),
   }
 }

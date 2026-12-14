@@ -7,7 +7,7 @@ import { DaisyChainFixture } from "../../fixtures/daisy-chain-fixture"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
 import { renderSignals } from "../../fixtures/signal-render"
 
-test("the search distance can exclude a same-layer trace on a wide board", async () => {
+test("only an explicit distance excludes the same-layer trace on a wide board", async () => {
   const circuitJson = await renderSignals({
     expectedErrors: ["pcb_port_not_connected_error"],
     tree: (
@@ -24,6 +24,7 @@ test("the search distance can exclude a same-layer trace on a wide board", async
   })
   assert.ok(copper)
   const board = db.pcb_board.list()[0]
+  assert.ok(board.width && board.height)
   const diagonal = Math.hypot(board.width, board.height)
   const included = [undefined, 32, diagonal].map((nearbyGapMm) => {
     const solver = new TransientChannelSimulationPlanSolver({
@@ -35,5 +36,5 @@ test("the search distance can exclude a same-layer trace on a wide board", async
     const { scope } = solver.getOutput().experiments![0]
     return scope.extractedPcbTraceIds.includes(copper.pcb_trace_id)
   })
-  assert.deepEqual(included, [false, false, true])
+  assert.deepEqual(included, [true, false, true])
 })

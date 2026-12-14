@@ -13,6 +13,7 @@ import type {
   SourceTraceId,
 } from "../ids"
 import type { CircuitJson } from "../schema"
+import { boardDiagonal } from "./board-diagonal"
 import { type CopperBox, copperBox } from "./copper-box"
 import { copperLayers } from "./copper-layers"
 import type { CopperScopeOptions } from "./copper-scope-options"
@@ -53,16 +54,17 @@ export function channelCopperScopeWithBounds({
   channelSourceIds,
   referenceSourceIds,
   railSourceIds,
-  distanceMm: nearbyGapMm,
+  distanceMm,
 }: CopperScopeOptions): CopperScopeWithBounds {
+  const db = cju([...circuit])
+  const board = db.pcb_board.getWhere({})!
+  const nearbyGapMm = distanceMm ?? boardDiagonal(board)
   if (!Number.isFinite(nearbyGapMm) || nearbyGapMm < 0) {
     fail(
       "simulation_scope",
       "Copper scope distance must be finite and non-negative",
     )
   }
-  const db = cju([...circuit])
-  const board = db.pcb_board.getWhere({})!
   const boardLayers = copperLayers(board)
   const blindViasAllowed = board.allow_blind_and_buried_vias === true
   const traces = db.pcb_trace.list()
