@@ -39,3 +39,41 @@ requires space proportional to samples times saved vectors. Serial and
 parallel modes both split the same way. An electrically connected deck
 stays one job. No board geometry, driver model or timing requirement is
 inferred from these files.
+
+## Opting into fewer line breakpoints
+
+`relaxLineBreakpoints: true` adds `REL=2` only to lossless T elements.
+The [ngspice line acceptance code](https://github.com/ngspice/ngspice/blob/master/src/spicelib/devices/tra/traacct.c)
+compares the change between consecutive slopes a and b with a relative
+term plus an absolute tolerance. Since |a − b| ≤ 2 max(|a|, |b|), a factor
+of two suppresses this trigger in exact arithmetic with positive absolute
+tolerance. The factor comes from that inequality. It is neither an error
+bound nor a fitted board parameter. The engine may take fewer steps near
+delayed edges. Global RELTOL, line delays and transient limits are unchanged.
+
+On ohmx-box we repeated both modes six times per private DDR126 deck,
+alternating order, with ten workers, 45 jobs, 10 ps maximum step and the
+same 5 ps output grid. These new paired medians include the first run
+(3.095 s for relaxed read) and exclude export. Use these paired timings for
+the comparison because load differed from the earlier single measurements.
+
+| Deck | Default | REL=2 | Speedup | Max change | Root mean square change | Max crossing shift |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Read | 1.608 s | 0.900 s | 1.79× | 0.948 mV | 0.085 mV | 0.320 ps |
+| Write | 1.586 s | 0.719 s | 2.21× | 0.959 mV | 0.088 mV | 0.320 ps |
+
+Compare every sample of the 96 voltage and difference vectors. Interpolate
+crossings linearly at the deck's 0.75 V reference for single-ended voltages
+and zero for differences. Match by vector, direction and order. Counts agreed
+for all 5,226 read and 5,228 write crossings. Sub-grid shifts describe the
+interpolated signals only. These thresholds are comparison markers.
+
+As a separate numerical check, change only the last argument of `.tran`
+to 2.5 ps with default line breakpoints. Against this finer run the largest
+read/write differences were 1.019/1.189 mV for default and 1.264/1.374 mV
+for relaxed. Worst crossing shifts were 0.321 and 0.421 ps respectively.
+Even a 5 ps maximum step with default breakpoints differed from 2.5 ps by
+up to 0.362 mV. These are observed differences on two decks. A finer run
+still has discretization error. No automatic rule can guarantee equivalent
+results on other inputs. Recheck close decisions with default breakpoints
+and a smaller maximum step.

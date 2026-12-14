@@ -10,7 +10,9 @@ export interface IndependentJob {
 }
 
 /** Only ground and literal grounded ideal DC sources have prescribed potentials. */
-export function independentJobs(input: LinearDeck): IndependentJob[] {
+export function independentJobs(
+  input: LinearDeck & { relaxLineBreakpoints?: boolean },
+): IndependentJob[] {
   const { parts, header, transient, fixed, saves } = input
   const edges = parts.map(({ name, nodes }) => [
     `device:${name}`,
@@ -58,7 +60,11 @@ export function independentJobs(input: LinearDeck): IndependentJob[] {
       saves: outputs,
       deck: [
         ...header,
-        ...devices.map((d) => d.line),
+        ...devices.map(({ name, line }) => {
+          if (!input.relaxLineBreakpoints || !name.startsWith("t")) return line
+          // |a-b| <= 2 max(|a|,|b|) for successive slopes in ngspice TRAaccept.
+          return `${line} REL=2`
+        }),
         `.save ${outputs.join(" ")}`,
         transient,
         ".end",

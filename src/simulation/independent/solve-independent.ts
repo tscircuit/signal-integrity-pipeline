@@ -10,12 +10,15 @@ import { sampleJob } from "./sample-job"
 /** Sample spacing controls output only. The input deck retains its transient settings. */
 export interface IndependentInput {
   deck: string
+  /** Set true to relax slope-triggered breakpoints on lossless lines only. */
+  relaxLineBreakpoints?: boolean
   sampleStepSeconds: number
   runSolver: RunSolver
   signal?: AbortSignal
 }
 /** One common grid with named voltage vectors and per-process provenance. */
 export interface IndependentResult {
+  relaxLineBreakpoints: boolean
   vectors: SpiceVector[]
   jobs: { devices: string[]; saves: string[]; stdout: string; stderr: string }[]
   toRaw: () => string
@@ -24,13 +27,16 @@ export interface IndependentResult {
 /** Run disjoint linear networks in a bounded pool and publish only complete results. */
 export async function solveIndependent({
   deck,
+  relaxLineBreakpoints = false,
   sampleStepSeconds,
   runSolver,
   signal,
 }: IndependentInput): Promise<IndependentResult> {
   signal?.throwIfAborted()
+  if (typeof relaxLineBreakpoints !== "boolean")
+    fail("simulation_capability", "Expected a boolean for relaxLineBreakpoints")
   const input = linearDeck(deck)
-  const jobs = independentJobs(input)
+  const jobs = independentJobs({ ...input, relaxLineBreakpoints })
   const duration = input.durationSeconds
   const intervals = Math.round(duration / sampleStepSeconds)
   if (
@@ -100,5 +106,10 @@ export async function solveIndependent({
     const b = sampled.get(negative)!.values
     vectors.push({ name, type: "notype", values: a.map((x, i) => x - b[i]) })
   }
-  return { vectors, jobs: results, toRaw: () => formatSpiceVectors(vectors) }
+  return {
+    relaxLineBreakpoints,
+    vectors,
+    jobs: results,
+    toRaw: () => formatSpiceVectors(vectors),
+  }
 }
