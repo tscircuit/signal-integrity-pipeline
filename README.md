@@ -113,6 +113,9 @@ compares the result against an independent static field calculation. Large
 via fences cost more because storage grows quadratically and worst-case
 solve time grows cubically. Inspect `returnStitches[].vacuumTransitSeconds`
 against the edge time. The field assumes instantaneous current sharing.
+The stitch must land on the same copper pours referenced by the traces.
+A matching net name alone cannot establish a return path. An unresolved
+transfer raises `supply_reference` with the signal via ID.
 The magnetic calculation assumes infinite planes and round barrels.
 
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
