@@ -112,7 +112,10 @@ across comparable corners. Times include the delay from transmission.
 These are finite-pattern checks without clock recovery.
 A negative `margin.constantPatternMarginV` flags a quiet-line excursion even
 if it fell between bit centers. Ringing can add entries. Check `compiled.evidence.warnings` before using the receiver voltages.
-Supply rails default to ideal. To model droop, set `input.supplyImpedance`
+With inferred supplies alone, die rails default to ideal. A retained voltage
+source or explicit feed selects package rails across the simulation.
+[Check rail mappings and package limits](docs/package-power.md) before
+interpreting droop. To model a board feed, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
 To isolate the package, set `{ resistanceOhms: 0, inductanceH: 0 }`.
 This holds the board supply ideal while allowing the die voltage to move.
