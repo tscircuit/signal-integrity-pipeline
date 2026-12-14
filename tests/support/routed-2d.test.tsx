@@ -426,7 +426,7 @@ describe("via-in-pad route", () => {
           endpoint: ({ wire }) => wire.layer,
           groundPort: "source_net_0",
         }),
-      /viaCoaxDiameterMm.*pcb_via_.*barrel/,
+      { code: "via_diameter_required" },
     )
   })
 

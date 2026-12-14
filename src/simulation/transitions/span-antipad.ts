@@ -1,5 +1,6 @@
 import log from "@stdlib/math/base/special/ln/lib/index.js"
 import type { PcbVia } from "circuit-json"
+import { fail } from "../diagnostics"
 import type { PlaneAntipad } from "./plane-antipad"
 
 /** Equivalent coax diameter whose capacitance equals the sum over neighboring plane regions. */
@@ -24,19 +25,29 @@ export function spanAntipad({
     ({ heightMm }) => heightMm >= lowMm && heightMm <= highMm,
   )
   const path = `viaCoaxDiameterMm["${viaId}"].${span}`
+  const subjects = [
+    { kind: "record", id: viaId },
+    { kind: "option", id: span },
+  ] as const
   if (!crossed.length || crossed.some((p) => p.irregular)) {
     if (
       explicitMm === undefined ||
       !Number.isFinite(explicitMm) ||
       explicitMm <= diameterMm
     )
-      throw new Error(
+      fail(
+        "via_diameter_required",
         `${path} is required for a span without a measured round opening. Supply a finite equivalent outer diameter in mm greater than the plated barrel diameter (${diameterMm} mm).`,
+        { subjects },
       )
     return explicitMm
   }
   if (explicitMm !== undefined)
-    throw new Error(`Remove ${path}. This span has measured circular openings.`)
+    fail(
+      "via_diameter_unexpected",
+      `Remove ${path}. This span has measured circular openings.`,
+      { subjects },
+    )
   if (crossed.length === 1) return crossed[0].antipadMm
 
   // Assign each slice of the barrel to the nearest plane with a measured clearance.

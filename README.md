@@ -59,6 +59,13 @@ try {
 }
 ```
 
+For a via diameter error, use the `record` subject as the via ID and
+the `option` subject as the span (`barrel`, `topStub` or `bottomStub`).
+`via_diameter_required` means the equivalent diameter at
+`viaCoaxDiameterMm[viaId][span]` is missing or invalid. Obtain it from
+the geometry or an independent model. `via_diameter_unexpected` means
+remove that entry because the opening was measured or the stub is absent.
+
 Before solving, inspect `solver.boardIssues` for Circuit JSON records carrying
 `error_type` or `warning_type`. Each read returns a copy. For example, narrow
 on `issue.type === "pcb_trace_error"` to read `pcb_trace_id` and `pcb_port_ids`.

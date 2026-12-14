@@ -27,7 +27,7 @@ export type DiagnosticCode =
   | 'solver_result'
   | 'source_capability' | 'source_edge' | 'stackup' | 'stimulus_coverage' | 'stimulus_duplicate' | 'stimulus_missing'
   | 'stimulus_pattern' | 'stimulus_state' | 'supply_missing' | 'supply_reference' | 'supply_short' | 'vendor_hash'
-  | 'via_geometry' | 'waveform'
+  | 'via_diameter_required' | 'via_diameter_unexpected' | 'via_geometry' | 'waveform'
 export const diagnosticDomains = [
   "adapters",
   "board",
@@ -108,6 +108,8 @@ export const diagnosticCodes = [
   "supply_reference",
   "supply_short",
   "vendor_hash",
+  "via_diameter_required",
+  "via_diameter_unexpected",
   "via_geometry",
   "waveform"
 ] as const
