@@ -80,7 +80,7 @@ Core#5286 emits JLC preset plating (0.018 mm), preserving explicit imported stac
 `nearby_copper_inclusion_distance` sets it; otherwise the caller's
 `nearbyGapMm` does, which defaults to 32 mm.
 In standard mode `rlgc/transmission-line-rlgc.ts` retains a parallel pair
-when either normalized mutual capacitance or inductance reaches 0.5%.
+when discarding it would reach 0.5% summed normalized coupling on either wire.
 Refined and checked modes solve every scoped parallel section together.
 Pair values in those modes come from the joint matrix.
 

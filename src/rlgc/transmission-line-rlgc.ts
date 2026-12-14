@@ -3,6 +3,7 @@ import type { GraphicsObject } from "graphics-debug"
 import { cloneCircuitJson, type WireSection } from "../board"
 import { type Artifact, rootScope, snapshot } from "../kernel"
 import type { Copper, CrossSection, Dielectric, Experiment } from "../model"
+import { aggregateCoupling } from "./aggregate-coupling"
 import { calculateRlgc, type RlgcMatrices } from "./cross-section"
 import {
   type MaskThicknessSource,
@@ -25,7 +26,7 @@ import { screenWirePair } from "./wire-coupling"
 import { buildCrossSection } from "./wire-cross-section"
 
 const PARALLEL_COUPLING_WARNING = [
-  "Wires are coupled when normalized mutual capacitance or inductance reaches 0.5%.",
+  "Standard screens less than 0.5% total normalized coupling per wire per section.",
   "Pair screening does not bound aggregate waveform error.",
   "The copper scope and adjacent-layer model limit which interactions are considered.",
 ].join(" ")
@@ -155,11 +156,13 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
       wireSectionIndex,
       inputSection,
     ] of this.copper.sections.entries()) {
-      const pairCouplings = this.pairCouplingsBySection.get(wireSectionIndex)
-      if (!pairCouplings) {
+      const pairs = this.pairCouplingsBySection.get(wireSectionIndex)
+      if (!pairs) {
         yield { wireSectionIndex, wireSection: inputSection }
         continue
       }
+      const pairCouplings = aggregateCoupling(pairs)
+      this.pairCouplingsBySection.set(wireSectionIndex, pairCouplings)
       for (const wireSection of groupCoupledWires({
         wireSection: inputSection,
         pairCouplings,

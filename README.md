@@ -73,7 +73,7 @@ Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
 a denser field mesh and route ladder, half the maximum time step, tighter
 ngspice tolerances, the nine-pole loss fit and finite reference-foil loss
 when the reference layers in each coupled group share a diffusion time. Refined and checked runs solve all scoped wires in each parallel section together.
-Standard can miss weak neighbors below its 0.5% pair threshold. Both run once. Set `accuracy: "checked"` for three
+Standard can miss weak neighbors within its 0.5% per-wire budget. Both run once. Set `accuracy: "checked"` for three
 runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
 change from halving the step and refining the mesh separately. Check
 `resolutionCheck.probes[i].decisionChanged` even for sub-10 mV deviations.
@@ -379,11 +379,16 @@ IBIS defaults to the typical corner.
 
 ### 2D RLGC calculation
 
+Standard runs [sum weak neighbors](docs/simulation-accuracy.md#when-weak-neighbors-add-up)
+before dropping parallel coupling. Dense buses can require larger field solves.
+
 The 2D resistance, inductance, conductance and capacitance (RLGC) calculation takes rectangular conductors, reference planes and dielectric layers.
 It returns per-unit-length capacitance, inductance, DC resistance, and coefficients for dielectric and skin loss.
 
 ```mermaid
 flowchart LR
+  refined["Refined and checked: solve the whole section"] --> crossSection
+  pairs["Standard: sum weak coupling per wire and group retained neighbors"] --> crossSection
   crossSection["Cross-section geometry"] --> panels["Plan and build boundary panels"]
   panels --> fields["Calculate electrostatic fields and loss coefficients"]
   fields --> matrices["Check reciprocity and passivity"]
