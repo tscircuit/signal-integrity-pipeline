@@ -25,7 +25,7 @@ export function strobeBudget({
   uncertaintySeconds,
 }: {
   channels: readonly RoutedChannelSimulationView[]
-  probe: string
+  probe: string | readonly string[]
   setupSeconds: number
   holdSeconds: number
   uncertaintySeconds: number
@@ -43,7 +43,11 @@ export function strobeBudget({
       })
   }
   const trials = []
-  const port = first.capture.probes.find((p) => p.name === probe)?.sourcePortId
+  let names: readonly string[]
+  if (typeof probe === "string") names = [probe]
+  else names = probe
+  if (!names.length || new Set(names).size !== names.length)
+    return { status: "unavailable", reason: "coverage" }
   for (const channel of channels) {
     const check = channel.resolutionCheck
     if (
@@ -53,12 +57,7 @@ export function strobeBudget({
       return { status: "unavailable", reason: "rail-range" }
     if (check && check.status !== "stable")
       return { status: "unavailable", reason: "resolution" }
-    const index = channel.capture.probes.findIndex((p) => p.name === probe)
     if (
-      index < 0 ||
-      channel.measurements[index]?.name !== probe ||
-      (check && check.probes[index]?.name !== probe) ||
-      channel.capture.probes[index].sourcePortId !== port ||
       channel.id !== first.id ||
       !channel.timingInputsSha256 ||
       channel.timingInputsSha256 !== first.timingInputsSha256 ||
@@ -67,8 +66,21 @@ export function strobeBudget({
       check?.status !== first.resolutionCheck?.status
     )
       return { status: "unavailable", reason: "coverage" }
-    if (check) trials.push(check.probes[index]?.commonStrobe)
-    else trials.push(channel.measurements[index]?.strobe)
+    for (const name of names) {
+      const index = channel.capture.probes.findIndex((p) => p.name === name)
+      const port = first.capture.probes.find(
+        (p) => p.name === name,
+      )?.sourcePortId
+      if (
+        index < 0 ||
+        channel.measurements[index]?.name !== name ||
+        (check && check.probes[index]?.name !== name) ||
+        channel.capture.probes[index].sourcePortId !== port
+      )
+        return { status: "unavailable", reason: "coverage" }
+      if (check) trials.push(check.probes[index]?.commonStrobe)
+      else trials.push(channel.measurements[index]?.strobe)
+    }
   }
   const shared = commonStrobe(trials)
   if (

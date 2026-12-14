@@ -781,7 +781,7 @@ An evaluated budget reports `resolution: "unchecked"` for single-resolution
 runs and `"stable"` only when every supplied capture passed its numerical
 check. Both describe simulated intervals. Neither qualifies the hardware.
 
-`strobeBudget` accepts the same probe on corresponding channels from one
+`strobeBudget` accepts one probe or a list on corresponding channels from one
 or more inspections. Use the same board, receiver, pattern and reference
 levels throughout. The channel view records `timingInputsSha256` over
 the ordered JSON encoding of the accuracy setting, driver states and
@@ -801,6 +801,35 @@ Their combination does not test the same traffic at different corners.
 Apply device slew and voltage derating before supplying setup
 and hold times. This calculation supports finite nonnegative requirements
 only. Use the reference point where the requirements were specified.
+
+For a shared clock, list all required data probes from one simultaneous
+channel simulation per corner. Each lane must use the same clock probe,
+period, edge coverage and clock qualification. Empty, repeated or missing
+names return `coverage`. Use the same setup, hold and uncertainty for every
+lane. Each side takes its own minimum over lanes, runs and checked trials.
+For different per-lane requirements, intersect the individual shift
+intervals after applying each lane's requirements.
+
+On ohmx-box, switching two lanes together on the synthetic 8 mm fixture
+at 800 Mbps gave 553/610 ps before/after on DQ0 and 550/613 ps on DQ1.
+A clock shared by both had 550 ps before and 610 ps after, rounded to
+whole picoseconds. The run used 20 ns, seeds 37 and 38, typical buffers,
+ideal die rails and standard resolution, with zero deductions. These
+times exclude device requirements and uncertainty.
+
+Repeat with `SI_NATIVE_TESTS=1 bun test tests/pipeline/strobe-budget/byte.test.tsx`
+and the local vendor files. Eight data lanes (seeds 37 through 44) shared
+one differential strobe. The TX data balls M3, M4, N1, N2, N3, N4, P3, P4
+map to RX E3, F7, F2, F8, H3, H8, G2, H7 in the vendor pin tables.
+Pad positions are synthetic. The extra data traces are spaced 0.45 mm
+centre to centre and the ground via moves to clear the new pads.
+
+On the #349 extraction baseline the byte took 64 seconds on ohmx-box.
+DQ3 limited both sides at 430/602 ps. Reading DQ0 alone in that same run
+gave 510/612 ps. This difference measures the consequence of selecting
+one lane. It cannot isolate crosstalk from pin parasitics or bit history.
+The fixture has no data vias, package supply bounce, training or random
+jitter. This short typical run gives no bound on untested sequences.
 
 Let B and A be the minimum observed time before and after a qualified
 clock crossing across all included edges and runs. For checked captures
