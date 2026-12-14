@@ -36,6 +36,7 @@ test("the usable clock shift must satisfy both sides of every qualified capture"
     resolutionCheck: {
       status: "stable" as const,
       thresholdV: 0.01,
+      thresholdSeconds: 10e-12,
       outsideRailRange: false,
       probes: [
         {
