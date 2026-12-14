@@ -18,13 +18,22 @@ export async function solveDdrStrobe({
   slowStrobe,
   lengthMm,
   seed,
+  lanes,
+  corner,
 }: {
   slowStrobe: boolean
   lengthMm?: number
   seed?: number
+  lanes?: 1 | 2 | 8
+  corner?: "minimum" | "typical" | "maximum"
 }): Promise<RoutedChannelSimulationView> {
   const circuitJson = await renderCoreSignals(
-    <DdrStrobe seed={seed} slowStrobe={slowStrobe} lengthMm={lengthMm} />,
+    <DdrStrobe
+      lanes={lanes}
+      seed={seed}
+      slowStrobe={slowStrobe}
+      lengthMm={lengthMm}
+    />,
   )
   let ibisCorner: "typical" | "minimum" = "typical"
   if (slowStrobe) ibisCorner = "minimum"
@@ -37,7 +46,7 @@ export async function solveDdrStrobe({
       circuitJson,
       ibisSources,
       accuracy: "standard",
-      ibisCorner,
+      ibisCorner: corner ?? ibisCorner,
       nearbyGapMm: 1,
     },
     context: { runSolver: createNativeSolver(), progress: () => undefined },

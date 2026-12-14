@@ -22,6 +22,7 @@ import {
   ArtifactLedger,
   type FileMap,
   rootScope,
+  sha256,
   snapshot,
 } from "../kernel"
 import type { Board, Capture, Deck, Experiment } from "../model"
@@ -104,6 +105,8 @@ export const routedStages = [
 export interface RoutedChannelSimulationView {
   readonly id: Experiment["id"]
   readonly name: string
+  /** Ordered drive controls and voltage observation definitions for timing comparisons. */
+  readonly timingInputsSha256: string
   readonly compiled: Deck
   readonly capture: Capture
   readonly measurements: readonly ProbeMeasurement[]
@@ -199,12 +202,30 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
         const { id, name, deck, capture } = experiment
         if (!deck) throw new Error(`Experiment ${id} is missing deck`)
         if (!capture) throw new Error(`Experiment ${id} is missing capture`)
+        const measurements = probeMeasurements({ experiment, capture })
+        const observations = deck.probes.map((probe, i) => {
+          const guides = measurements[i].guides
+          return [
+            probe.name,
+            probe.signalSourceId,
+            probe.referenceSourceId,
+            guides?.low,
+            guides?.high,
+          ]
+        })
         return {
           id,
           name,
+          timingInputsSha256: sha256(
+            JSON.stringify([
+              this.inputProblem.accuracy ?? "standard",
+              experiment.controls[id],
+              observations,
+            ]),
+          ),
           compiled: deck,
           capture,
-          measurements: probeMeasurements({ experiment, capture }),
+          measurements,
         }
       },
     )
