@@ -70,6 +70,7 @@ export function validatePlanningBoard({
   for (const key of [
     "copperConductivitySm",
     "copperRoughnessRmsUm",
+    "permittivityFrequencyHz",
     "laminateLossTangent",
     "maskRelativePermittivity",
     "maskLossTangent",
@@ -78,7 +79,8 @@ export function validatePlanningBoard({
     if (
       !Number.isFinite(value) ||
       value < 0 ||
-      (key === "copperConductivitySm" && value === 0) ||
+      ((key === "permittivityFrequencyHz" || key === "copperConductivitySm") &&
+        value === 0) ||
       (key === "maskRelativePermittivity" && value < 1)
     )
       fail("stackup", "Missing or invalid materials." + key, {

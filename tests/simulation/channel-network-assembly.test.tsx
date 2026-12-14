@@ -57,10 +57,10 @@ test.skipIf(!vendorAvailable("sn74lvc1g04.ibs"))(
 )
 
 test.skipIf(!vendorAvailable("sn74lvc1g04.ibs"))(
-  "anchors floating copper",
+  "does not shunt every route and model node to ground",
   async () => {
     const network = await routedNetwork()
-    assert.ok(network.getOutput()[0].deck!.deck.includes("RBIAS"))
+    assert.equal(network.getOutput()[0].deck!.deck.includes("RBIAS"), false)
   },
 )
 
