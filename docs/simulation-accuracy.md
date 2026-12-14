@@ -114,8 +114,8 @@ short to answer the engineering question.
 ### Which vias carry return current?
 
 For a ground-to-ground reference change the solver checks layer span and
-same-net pour coverage at each stitch center. It solves up to eight nearest
-parallel posts with equal plane potentials. When the signal overlaps the
+same-net pour coverage at each stitch center. It solves all eligible
+parallel posts in the extracted geometry with equal plane potentials. When the signal overlaps the
 reference gap in the same direction, `planeSpreading: true` indicates
 an infinite parallel-plane estimate. The magnetic field of a vertical post
 falls as 1/r across the gap. Its energy gives a logarithmic kernel with
@@ -124,8 +124,9 @@ the existing via mesh setting. For N samples on radius r the self term
 uses an effective distance r/N. The product of the other N−1 chord lengths
 is N times r to the power N−1, so uniform current recovers the isolated
 post logarithm. The solve holds axial vector potential constant on each
-barrel and sums the resulting currents per post. Inverting this relation
-gives the external magnetic energy for prescribed post currents.
+barrel and sums the resulting currents per post. One unit of potential difference
+drives all returns together. The reciprocal of total signal current
+times the magnetic prefactor gives the external inductance.
 Current can concentrate on facing walls. This high-frequency approximation
 does not adjust barrel resistance for proximity or model current diffusion.
 The distance scale cancels in each closed loop. Exterior leads contribute
@@ -134,9 +135,17 @@ subtracts the common interval's free-space filament contribution and
 adds the logarithmic estimate over that interval only. Unmatched return
 lengths keep their filament terms. This approximation makes the full-span
 limit continuous. It does not solve the lateral current injection at an
-internal trace. Disjoint or opposing spans use the filament integral. The inverse loop matrix
-gives minimum-energy current fractions under unit total return current.
-Read `returnStitches` for IDs and fractions. In this case `returnInductanceH`
+internal trace. Disjoint or opposing spans use the filament integral. Normalizing
+by signal current gives fractions for one unit of return current.
+Read `returnStitches` for IDs, fractions, center spacing in millimetres
+and `vacuumTransitSeconds`. This is the light travel time across that
+spacing at the SI speed of light (299,792,458 m/s). For example 30 mm
+takes about 100 ps even in vacuum. If this spans the entire fastest
+input edge, assembly warns that a static field cannot account for
+the travel time. It keeps the post in the solve. Smaller ratios do
+not imply validity. The actual plane path depends on the dielectric,
+apertures and boundaries, and phase can matter well before that warning.
+The model assigns no propagation delay to any stitch. In this case `returnInductanceH`
 includes the entire signal span and `inductanceH` is zero. Add them once. Other transitions keep the spreading estimate.
 If any adjacent reference is a power plane, a nearby ground post cannot
 close the loop. The estimate then uses the disclosed 10 mm assumption
@@ -148,13 +157,49 @@ distortion of the magnetic field, slot detours, shared currents between
 signal loops and cavity modes. More than two adjacent reference surfaces
 are represented by mean heights on each side.
 
-The ohmx-box two-post check uses a 0.2 mm gap and 0.136 mm plated
+**Why include the ninth stitch?** On ohmx-box the six-layer TSX fixture
+placed eight grounds along one side at 0.45 to 2.90 mm and one opposite
+at 2.90 mm. Swapping the two tied candidates changed the old eight-post
+answer from 122.79 to 117.19 pH for a 0.2 mm plane gap. With all nine,
+either order gives 116.94 pH at eight samples per barrel. The opposite
+stitch carries 15.6% of the return. This is a synthetic field comparison.
+
+The solver stores the lower triangle and uses conjugate gradients on
+currents summing to zero. Subtracting the mean potential enforces the
+constraint. For matrix K and excitation b, the solution maximizes
+2bᵀx − xᵀKx. Evaluating this expression as bᵀx + xᵀ(b − Kx) makes
+the error quadratic in current error. A relative residual of √(machine
+epsilon) targets roundoff in this stationary value for well-conditioned
+systems. The solver stops with an error if the energy is nonpositive
+or the residual remains too large after one iteration per unknown.
+
+On ohmx-box, direct inversion with the cap removed agreed within 8 × 10⁻¹⁴
+relative inductance for 9, 16 and 32 returns with 8 and 16 samples,
+for both full and partial spans. The larger fixtures use a single row
+at 0.35 mm pitch on a 100 mm board. With 128 returns one full-span solve
+took 42 ms at 8 samples and 191 ms at 16. Each iteration and storage
+scale quadratically in the total sample count. Worst-case time is cubic. At 1,000 returns and
+16 samples the triangle alone needs about 1 GB per solve. No physical
+correlation follows from agreement between two numerical solvers.
+
+For a single return, solve the common gap analytically. In bipolar
+coordinates the two round walls are constant-coordinate curves. For
+radii a and b, centre distance d and separation u of their coordinates,
+`cosh(u) = (d² − a² − b²)/(2ab)`. The potential varies linearly with
+that coordinate. Integrating the normal derivative around a wall cancels
+the coordinate scale factor and gives `2π/u` for unit potential.
+Consequently the gap contributes `μ₀ h u/(2π)` henries. With only one
+return, conservation fixes its current. The exterior terms therefore
+add their equal-and-opposite loop energy unchanged. The implementation
+uses `u = 2 asinh(sqrt((d−a−b)(d+a+b)/(4ab)))` for small wall gaps.
+
+The original ohmx-box two-post check uses a 0.2 mm gap and 0.136 mm plated
 diameters. At 0.3 mm center spacing the external two-cylinder solution
 `μ₀ h acosh(distance / diameter) / π` gives 0.114273 nH. Uniform current
-gave 0.118742 nH (+3.91%). The surface solve gave 0.114299 nH (+0.023%)
+gave 0.118742 nH (+3.91%). The previous surface solve gave 0.114299 nH (+0.023%)
 at 8 samples, 0.114281 nH (+0.0071%) at 12 and 0.114277 nH (+0.0030%)
 at 16. The error decreased at each refinement for spacings of 0.3, 0.4,
-0.6 and 3 mm. This checks round posts in an ideal uniform gap. It does
+0.6 and 3 mm. The direct solution removes that mesh error. Multiple returns still use the surface mesh, which can lose positive energy for gaps below the effective self distance. This checks round posts in an ideal uniform gap. It does
 not establish accuracy for nearly touching walls or a routed transition.
 
 Retained square supply edges also constrain time and route resolution.
