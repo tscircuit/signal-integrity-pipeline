@@ -2,6 +2,7 @@ import type { PcbVia } from "circuit-json"
 import { hypotenuse } from "../../kernel"
 import { calculateMatrixInverse } from "../../rlgc"
 import { POST_INDUCTANCE_PER_MM } from "./barrel-constants"
+import { filamentIntegral } from "./filament-integral"
 
 /** Keep the dense local return solve bounded on boards with large via fences. */
 const MAX_STITCHES = 8
@@ -44,28 +45,25 @@ export function returnLoop({
       let d = hypotenuse(a.x - b.x, a.y - b.y)
       if (i === j) d = a.hole_diameter / 2 + platingMm
       if (!(d > 0)) throw new Error("Overlapping return posts")
-      // Twice integrating 1/sqrt(d²+z²) gives this even primitive up to a constant.
-      /** Evaluate the primitive in mm without cancellation for small offsets. */
-      const integral = (z: number): number =>
-        z * Math.asinh(z / d) - z ** 2 / (hypotenuse(z, d) + d)
       const [a0, a1] = i === 0 ? inside : returnSpan
       const [b0, b1] = j === 0 ? inside : returnSpan
       const filament =
-        (integral(a1 - b0) +
-          integral(a0 - b1) -
-          integral(a0 - b0) -
-          integral(a1 - b1)) /
+        (filamentIntegral({ z: a1 - b0, d }) +
+          filamentIntegral({ z: a0 - b1, d }) -
+          filamentIntegral({ z: a0 - b0, d }) -
+          filamentIntegral({ z: a1 - b1, d })) /
         2
       if (!planeSpreading) return filament
       // Replace only the common span. Preserve the finite-post terms for
       // unmatched return lengths and their mutuals with the common span.
       const gap = height * Math.log(height / d)
-      if (i !== 0 || j !== 0) return gap + (filament - integral(height))
+      if (i !== 0 || j !== 0)
+        return gap + (filament - filamentIntegral({ z: height, d }))
       // The exterior signal leads are screened from the gap and each other.
       return (
         gap +
-        integral(signalSpan[0] - inside[0]) +
-        integral(signalSpan[1] - inside[1])
+        filamentIntegral({ z: signalSpan[0] - inside[0], d }) +
+        filamentIntegral({ z: signalSpan[1] - inside[1], d })
       )
     }),
   )
