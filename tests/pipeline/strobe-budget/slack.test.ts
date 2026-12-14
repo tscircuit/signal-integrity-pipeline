@@ -53,7 +53,11 @@ test("the usable clock shift must satisfy both sides of every qualified capture"
       ],
     },
   }
-  assert.deepEqual(strobeBudget({ ...input, channels: [checked] }), result)
+  assert.equal(result.resolution, "unchecked")
+  assert.deepEqual(strobeBudget({ ...input, channels: [checked] }), {
+    ...result,
+    resolution: "stable",
+  })
   assert.deepEqual(
     strobeBudget({
       ...input,
@@ -76,7 +80,20 @@ test("the usable clock shift must satisfy both sides of every qualified capture"
         },
       ],
     }),
-    { status: "unavailable", reason: "strobe" },
+    { status: "unavailable", reason: "coverage" },
+  )
+  const other = { ...checked.resolutionCheck.probes[0], name: "OTHER" }
+  assert.deepEqual(
+    strobeBudget({
+      ...input,
+      channels: [
+        {
+          ...checked,
+          resolutionCheck: { ...checked.resolutionCheck, probes: [other] },
+        },
+      ],
+    }),
+    { status: "unavailable", reason: "coverage" },
   )
   assert.deepEqual(strobeBudget({ ...input, channels: [checked, runs[0]] }), {
     status: "unavailable",

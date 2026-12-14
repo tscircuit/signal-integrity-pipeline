@@ -777,6 +777,10 @@ and combined result are withheld. Extend the capture to resolve it.
 
 ### Strobe budget
 
+An evaluated budget reports `resolution: "unchecked"` for single-resolution
+runs and `"stable"` only when every supplied capture passed its numerical
+check. Both describe simulated intervals. Neither qualifies the hardware.
+
 `strobeBudget` accepts the same probe on corresponding channels from one
 or more inspections. Use the same board, receiver, pattern and reference
 levels throughout. Matching names and IDs alone cannot prove these are

@@ -10,6 +10,7 @@ export type StrobeBudget =
     }
   | {
       status: "evaluated"
+      resolution: "unchecked" | "stable"
       setupSlackSeconds: number
       holdSlackSeconds: number
       shiftSeconds?: { earliest: number; latest: number }
@@ -55,6 +56,8 @@ export function strobeBudget({
     const index = channel.capture.probes.findIndex((p) => p.name === probe)
     if (
       index < 0 ||
+      channel.measurements[index]?.name !== probe ||
+      (check && check.probes[index]?.name !== probe) ||
       channel.capture.probes[index].sourcePortId !== port ||
       channel.id !== first.id ||
       channel.compiled.durationSeconds !== first.compiled.durationSeconds ||
@@ -77,9 +80,11 @@ export function strobeBudget({
     shared.minimumAfterSeconds - holdSeconds - uncertaintySeconds
   const result: StrobeBudget = {
     status: "evaluated",
+    resolution: "unchecked",
     setupSlackSeconds,
     holdSlackSeconds,
   }
+  if (first.resolutionCheck) result.resolution = "stable"
   // A later sampling instant adds setup time and consumes equal hold time.
   if (-setupSlackSeconds <= holdSlackSeconds)
     result.shiftSeconds = {
