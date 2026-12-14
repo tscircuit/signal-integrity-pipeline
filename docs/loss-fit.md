@@ -126,10 +126,12 @@ reach zero in this scope. This is not a repository-wide count.
 
 ## Direct conductor interpolation
 
-For a nonzero crossover the trace's own smooth copper and the via barrel
+The trace’s own smooth copper (including its zero-crossover limit) and the via barrel
 now bypass the shifted table. The table still supplies dielectric loss,
 unshifted surface loss and the basis for the separate roughness correction.
-The comparison above reproduces the previous algorithm.
+The shifted comparison above reproduces the previous algorithm.
+Omit the shift in `causalLossResponse` to evaluate the shared surface table.
+Passing zero evaluates the conductor interpolation at zero DC resistance.
 
 We know the resistance at DC and the high-frequency skin coefficient.
 We **assume** the square-root interpolation between them. It is not unique.

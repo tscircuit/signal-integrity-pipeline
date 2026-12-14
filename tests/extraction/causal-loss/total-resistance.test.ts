@@ -13,7 +13,22 @@ test("each shifted conductor follows the square root independently of the other 
     [reduced, 20e6, 2.5e9, 0.05],
     [causalLossPoles(), 10e6, 5e9, 0.01],
   ] as const) {
-    for (const h of [1, 1e3, 1e5, 250e3, 500e3, 1e6, 5e6, 25e6]) {
+    for (const shift of [-1, NaN, Infinity])
+      assert.throws(
+        () => causalLossResponse({ frequency: low, shift, poles }),
+        RangeError,
+      )
+    const zero = causalLossResponse({ frequency: low, shift: 0, poles })
+    const near = causalLossResponse({
+      frequency: low,
+      shift: Number.EPSILON * low,
+      poles,
+    })
+    // At a vanishing shift the omitted DC term scales as sqrt(shift).
+    assert.ok(
+      Math.abs(zero.skinReal - near.skinReal) < Math.sqrt(Number.EPSILON * low),
+    )
+    for (const h of [0, 1, 1e3, 1e5, 250e3, 500e3, 1e6, 5e6, 25e6]) {
       const shift = 2 * Math.PI * h
       for (let i = 0; i <= 200; i++) {
         const frequency = low * (high / low) ** (i / 200)

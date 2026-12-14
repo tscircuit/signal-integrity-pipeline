@@ -9,7 +9,8 @@ export function crossoverPoles({
   poles: LossPole[]
   shift: number
 }): LossPole[] {
-  if (shift === 0) return poles
+  if (!Number.isFinite(shift) || shift < 0)
+    throw new RangeError("Conductor crossover must be finite and nonnegative")
   const smooth = skinInterpolation({
     band: poles[0].band,
     count: poles.length,
