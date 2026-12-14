@@ -28,6 +28,7 @@ import { createRouteEndpoint } from "./create-route-endpoint"
 import { planeDiffusion } from "./energy/plane-diffusion"
 import { finite } from "./finite"
 import { lowestStimulusFrequencyHz } from "./lowest-stimulus-frequency-hz"
+import { dieBypass } from "./netlist/die-bypass"
 import { dieProbes } from "./netlist/die-probes"
 import { namespaceSpice } from "./netlist/namespace-spice"
 import { spiceWords } from "./netlist/spice-words"
@@ -118,10 +119,14 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       throw new Error(`Experiment ${id} is missing timing.durationSeconds`)
     if (stepSeconds === undefined)
       throw new Error(`Experiment ${id} is missing timing.maxStepSeconds`)
-    const { models } = channelNetlist
     const { materials } = extracted
     const probes = [...channelNetlist.probes]
     const circuit = cloneCircuitJson(this.input.circuitJson)
+    const models = dieBypass({
+      circuit,
+      models: channelNetlist.models,
+      feed: this.input.modeling.supplyImpedance,
+    })
     const db = cju(circuit)
     const ports = db.pcb_port.list()
     const aliases: string[] = []

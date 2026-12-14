@@ -59,6 +59,13 @@ try {
 }
 ```
 
+For a via diameter error, use the `record` subject as the via ID and
+the `option` subject as the span (`barrel`, `topStub` or `bottomStub`).
+`via_diameter_required` means the equivalent diameter at
+`viaCoaxDiameterMm[viaId][span]` is missing or invalid. Obtain it from
+the geometry or an independent model. `via_diameter_unexpected` means
+remove that entry because the opening was measured or the stub is absent.
+
 Before solving, inspect `solver.boardIssues` for Circuit JSON records carrying
 `error_type` or `warning_type`. Each read returns a copy. For example, narrow
 on `issue.type === "pcb_trace_error"` to read `pcb_trace_id` and `pcb_port_ids`.
@@ -137,21 +144,28 @@ allows current to concentrate on the facing walls of close vias. Large
 via fences cost more because storage grows quadratically and worst-case
 solve time grows cubically. Inspect `returnStitches[].vacuumTransitSeconds`
 against the edge time. The field assumes instantaneous current sharing.
+The stitch must land on the same copper pours referenced by the traces.
+A matching net name alone cannot establish a return path. An unresolved
+transfer raises `supply_reference` with the signal via ID.
 The magnetic calculation assumes infinite planes and round barrels.
 
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
 a denser field mesh and route ladder, half the maximum time step, tighter
 ngspice tolerances, the nine-pole loss fit and finite reference-foil loss
-when the reference layers in each coupled group share a diffusion time. Refined and checked runs solve all scoped wires in each parallel section together.
-Standard can miss weak neighbors within its 0.5% per-wire budget. Both run once. Set `accuracy: "checked"` for three
-runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
+when the reference layers in each coupled group share a diffusion time. Both run once.
+All modes solve each scoped parallel section together. Wide buses can
+require more memory and transient solve time. For checked mode, supply
+`accuracy: { mode: "checked", voltageV, timeSeconds }`. These are the largest
+numerical differences your decision can tolerate in volts and seconds.
+Both must be finite and nonnegative. The string `"checked"` alone is no
+longer accepted. This runs three simulations. Read `channelSimulations[i].resolutionCheck` for the maximum voltage
 change from halving the step and refining the mesh separately.
 `resolutionCheck.probes[i].maxSpreadV` includes differences between the two trials. Check
-`resolutionCheck.probes[i].decisionChanged` even for sub-10 mV deviations.
+`resolutionCheck.probes[i].decisionChanged` even for deviations below your voltage limit.
 Checked sweeps intersect timing openings and take the lowest center and
 quiet margins over all nine simulations. A sensitive or undersampled
 corner withholds those combined results. Individual captures remain available.
-A loss of more than 1% of one bit period between the widest individual
+A loss greater than `timeSeconds` between the widest individual
 opening and the shared opening in a resolution check also flags sensitivity.
 For a source-synchronous comparison, put one clock with `pattern="clock"`
 and `offset="0.5UI"` in the same simulation as its zero-offset data lanes.
@@ -200,6 +214,10 @@ interpreting droop. To model a board feed, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
 To isolate the package, set `{ resistanceOhms: 0, inductanceH: 0 }`.
 This holds the board supply ideal while allowing the die voltage to move.
+If you know the die supply network, use
+[`supplyImpedance.dieBypass`](docs/package-power.md#explicit-die-bypass)
+to specify its series resistance, inductance and capacitance once per
+shared die rail pair. Omitting it adds no die capacitor.
 For package-fed rails, map each physical power and ground pin to its own
 chip port. Additional pins with the same IBIS signal name and role on the
 same board net share the selected reference when it is unique. Unmapped
@@ -336,6 +354,8 @@ To run the address and command simulation, place `sprm552c.ibs` and
 flowchart LR
   fixture["Cosmos TSX / uploaded Circuit JSON"] --> debugger["GenericSolverDebugger · routed stages 1–6"]
   assets["Local vendor IBIS files"] --> debugger
+  radius["Edit nearby_copper_inclusion_distance in mm"] --> workbench
+  radius --> download["Export the same simulation declaration"]
   start["SI Workbench · Home / Default / DDR"] --> workbench
   boardFile["AM3352 DDR3 sample board"] -->|"GET /api/local-boards/ddr3"| start
   boardFile -->|"GET /api/local-assets/ddr3-board.json"| debugger
@@ -346,8 +366,9 @@ flowchart LR
   queue <-->|"isolated temp dir · OMP_NUM_THREADS=1"| native["Local ngspice on PATH"]
   disconnect["HTTP client disconnects"] --> queue
   queue --> cancelled["Withdraw queued run or terminate active ngspice"]
+  capture --> arrival["Require a unique data midpoint crossing through to the target logic band for alignment"]
   transient --> capture["Actual waveform samples"]
-  capture --> timing["Check receiver bands, center searches on the first received clock edge and measure delay and data at qualified crossings"]
+  capture --> timing["Reject flat clock midpoints, check receiver bands, center searches on the first received clock edge and measure delay and data at qualified crossings"]
 ```
 
 The backend validates JSON bodies, checks same-origin loopback
@@ -375,6 +396,13 @@ transient and inspect waveforms and eye diagrams in the Oscilloscope. The
 Workbench also supports 2D and 3D copper inspection and edits to stackup,
 embedded IBIS models, and stimulus.
 
+The inspector, planner and exported simulation share
+`nearby_copper_inclusion_distance` in millimetres. For older Workbench
+exports, move the intended distance to this field and remove
+`workbench_scope_distance_mm`. If both are present, check which distance
+you intended. Planning stops with `simulation_scope` and the simulation ID
+until the legacy field is removed.
+
 External IBIS loading and board-wide design rule checks are future work. The
 pipeline rule for receivers that act as aggressors is pending.
 
@@ -389,12 +417,14 @@ flowchart TD
   board[/"Board · Circuit JSON and IBIS sources"/] --> s1["1. Admit each channel simulation and lower its declarations"]
   s1 -->|"No search distance or usable dimensions"| gapError["simulation_scope · supply nearbyGapMm"]
   s1 --> manifest["Transient channel simulation plan manifest with ambiguous package pin warnings"]
+  s1 -->|"Legacy workbench_scope_distance_mm"| migrate["simulation_scope · reconcile the declared distance"]
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]
   s4 -->|"Netlist"| s5["5. Solve one return analytically or multiple stitches together, group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Missing or irregular opening without a declared equivalent"| stop["Stop with via ID and required span"]
   s5 -->|"Unresolved reference transfer"| unsupported["Stop with via ID"]
+  s5 -->|"Duplicate or unmapped die bypass"| bypassError["Stop with the option or port ID"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
   s6 -->|"Capture and rail checks, optional sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
@@ -483,8 +513,7 @@ It returns per-unit-length capacitance, inductance, DC resistance, and coefficie
 
 ```mermaid
 flowchart LR
-  refined["Refined and checked: solve the whole section"] --> crossSection
-  pairs["Standard: sum weak coupling per wire and group retained neighbors"] --> crossSection
+  section["All scoped wires in each parallel section"] --> crossSection
   crossSection["Cross-section geometry"] --> panels["Plan and build boundary panels"]
   panels --> fields["Calculate electrostatic fields and loss coefficients"]
   fields --> matrices["Check reciprocity and passivity"]

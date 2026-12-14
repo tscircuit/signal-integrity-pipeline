@@ -20,7 +20,7 @@ Use checked to isolate step and spatial sensitivity.
 | Target ladder cells per fastest edge before long-route adjustment | 10 | 20 |
 | Maximum time step | Smallest of bit time / 100, edge time / 20 and duration / 2 | Half the standard limit |
 | Skin and dielectric loss fit | 5 poles if eligible, otherwise 9 | 9 poles |
-| Parallel coupling screen | Less than 0.5% discarded per wire and section | All wires in each scoped parallel section |
+| Parallel coupling screen | All wires in each scoped parallel section | All wires in each scoped parallel section |
 | Through via with round openings | Field, 8 subdivisions | Field, 12 subdivisions |
 | Return foil | Infinite thickness | Finite when reference diffusion times agree |
 | Relative, current (A), voltage (V) tolerances | 1e-4, 1e-9, 1e-6 | 1e-5, 1e-12, 1e-8 |
@@ -63,7 +63,7 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 
 | Assumption or shortcut | What can go wrong |
 |---|---|
-| Straight sections use quasi-TEM 2D fields. Standard parallel groups use a 0.5% normalized mutual capacitance or inductance screen. | Multiple weak aggressors can add up across sections. Changing the copper scope changes the physical problem. |
+| Straight sections use quasi-TEM 2D fields. All scoped wires in each parallel section share a field solution. | Multiple weak aggressors can add up across sections. Changing the copper scope changes the physical problem. |
 | Nearby pour edges can stand in for displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
 | Vias, stubs and pads use lumped estimates. An unresolved reference transfer stops assembly before ngspice. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
 | Field references are ideal. Supply feeds default to ideal. IBIS defaults to the typical corner and lumped packages. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
@@ -76,25 +76,17 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 In the three-microstrip TSX example at 5 mm spacing over a 0.4 mm board,
 the adjacent pairs each measured 0.482% normalized coupling. Individually
 both fell below 0.5%. Together they reached 0.964% at the middle wire.
-All modes now keep both. For each wire the standard solver
-adds the smaller omitted pair strengths first, using the larger magnitude
-of normalized mutual capacitance and inductance. At 0.5% it keeps that
-strength and all larger pairs, including ties. Either wire can retain a
-pair. Connected wires then share a field solve. More wires can make this
-expensive. The bound applies to two-wire screening estimates inside one
-parallel section. For either symmetric matrix of omitted normalized pair
-estimates, the maximum absolute row sum bounds every absolute eigenvalue.
-The 0.5% budget is an engineering choice. The estimates come from separate
-pair solves. This argument gives no error bound for the full multiwire
-field, accumulated coupling along the route or receiver voltage.
+All modes keep all three wires together even at 16 mm spacing. The former
+standard mode separated them at 16 mm, removing the off-diagonal terms.
+A pairwise percentage cannot bound the voltage seen by a receiver.
 
-Refined and checked skip the isolated pair solves
-and calculate a single field for all wires in that parallel section.
-This also keeps the three traces together at 16 mm spacing. In these modes
-`isCoupled` records inclusion in the solve. The normalized mutuals come
-from the joint matrix and can change when a third wire shields the pair.
+On ohmx-box the three-wire TSX test required three distinct field solves
+per standard case before this change and one afterward across five
+geometries. At 16 mm spacing the field stage alone took about 49 ms
+before and 48 ms after in one run. These times exclude the transient.
+`isCoupled` records joint inclusion. The normalized mutuals come from
+the same matrix as the ladder input and can include shielding.
 
-The standard cutoff is a speed heuristic with no receiver voltage bound.
 Joint solves can save work for nearby wires but cost more time and memory
 when many distant wires share a section. All modes still depend on the
 scope radius, reference slicing, oblique approximations and the separate
@@ -142,7 +134,12 @@ short to answer the engineering question.
 ### Which vias carry return current?
 
 For a ground-to-ground reference change the solver checks layer span and
-same-net pour coverage at each stitch center. It solves all eligible
+coverage at the stitch center by each specific reference pour. A second
+island with the same net name does not establish connectivity. This requires
+unique Circuit JSON pour IDs. Separate pours joined by an unmodeled bridge
+may be rejected. A single connected polygon can still have a narrow neck
+or a long slot detour that the ideal-plane calculation ignores. An
+unresolved transfer raises `supply_reference` with the signal via ID. It solves all eligible
 parallel posts in the extracted geometry with equal plane potentials. When the signal overlaps the
 reference gap in the same direction, `planeSpreading: true` indicates
 an infinite parallel-plane estimate. The magnetic field of a vertical post
@@ -285,7 +282,22 @@ foil faces. Via plating stays smooth. Do not substitute peak-to-valley Rz.
 
 ### Automatic numerical check
 
-`accuracy: "checked"` returns the refined capture and a `resolutionCheck`.
+Use `accuracy: { mode: "checked", voltageV, timeSeconds }` in place
+of the old string `"checked"`. Choose maximum allowed numerical changes
+from the portion of your voltage and timing error budgets allocated to
+discretization. Both are required, finite and nonnegative. Zero requires
+exact agreement for the corresponding comparisons. These tolerances do
+not set receiver logic thresholds or setup and hold requirements.
+The experiment manifest records the inputs and the check records
+`thresholdV` and `thresholdSeconds`, even on an undersampled run.
+
+For example, a numerical allocation of 5 mV and 20 ps gives
+`accuracy: { mode: "checked", voltageV: 0.005, timeSeconds: 20e-12 }`.
+The historical experiments below used 10 mV and one percent of a bit
+unless otherwise stated. At 400 Mbps that was 25 ps. Neither example
+supplies a default. The board-wide time limit applies to all data rates.
+
+Checked mode returns the refined capture and a `resolutionCheck`.
 The time trial halves only its maximum step. The space trial keeps that
 original refined step and increases the field mesh from 18 to 24 panels
 and the ladder target from 20 to 40 cells per edge. All three keep the same
@@ -303,16 +315,15 @@ Linear interpolation makes the difference linear between consecutive
 knots in the union, so the maximum occurs at one of those knots.
 This measures agreement among sampled waveforms. It cannot detect an
 error shared by all three runs. The screen reports `sensitive` if the
-spread exceeds 10 mV anywhere or
+spread exceeds `voltageV` anywhere or
 `decisionChanged` is true for any probe. The latter compares sampled and
 which bit centers were missed, whether a quiet signal left its guaranteed band,
 and whether an observed opening survives all three trials. A missing
 arrival result in one trial invalidates an otherwise present opening.
 For aligned signals, `windowLossSeconds` subtracts the shared width
 from the widest individual width across the three numerical trials.
-Loss greater than 1% of one bit period flags sensitivity even if some
-opening remains. This heuristic corresponds to a standard bit-limited
-time step. It is independent of the receiver timing specification.
+Loss greater than `timeSeconds` flags sensitivity even if some
+opening remains.
 In a synthetic slow crossing a 4 mV perturbation lost 40 ps of a 1 ns bit.
 A shared zero width means no usable window across all observed complete bits.
 If all three trials lack an opening, agreement alone cannot show a pass.
@@ -325,8 +336,7 @@ rail screen suppresses combined margins and windows. Peak and trough
 still describe the three primary captures. This reuses the existing simulations.
 `stable` means neither screen flagged a change. Missing start coverage or gaps beyond the requested
 step give `undersampled` with no deltas. Roundoff allowance is 1e-8 of the
-duration. Use the actual deltas for your noise budget. The 10 mV screen
-is an engineering heuristic. A delay shift alone can change voltage at
+duration. Use the actual deltas for your noise budget. A delay shift alone can change voltage at
 a fixed time. Two discretizations can share the same error. No extrapolated
 error bound, eye compliance, or comparison with a physical board is implied.
 
@@ -491,7 +501,7 @@ can have a zero reported window. There is no wrap or latency search.
 The widest intervals alone cannot rule out a smaller shared opening.
 
 A second ohmx-box experiment used 10 Mbps repeating `01` for 320 ns with
-`accuracy: "checked"` and all three corners. Both rising and falling edges
+checked mode and all three corners. Both rising and falling edges
 were present. Three complete DATA bits shared a window ending at 100 ns.
 The board-pin opening began at 4.625, 3.261 and 2.458 ns for minimum,
 typical and maximum. At the die the starts were 4.624, 3.256 and 2.463 ns.
@@ -526,8 +536,12 @@ on the result. Neither check models setup, hold, jitter or clock recovery.
 If another transition in the same direction has already launched by
 the first crossing, a dropped pulse and long propagation delay can look
 identical. The result sets `margin.ambiguousArrival` and withholds the
-aligned and common windows. A spurious earlier crossing can still
-misalign the pattern.
+aligned and common windows. The same applies when the first crossing
+dwells at the midpoint, returns to it before reaching the target logic
+band, or never reaches that band within the capture. The algorithm does
+not skip a bad first edge to find a better fit later. Raw bit centers
+and the unshifted window remain available. A full-swing spurious pulse
+can still misalign the pattern.
 Do not infer channel flight time alone from a delay that includes the driver.
 
 On ohmx-box the checked SN74LVC1G04 two-trace sweep at 25 Mbps used
@@ -759,12 +773,22 @@ A single-ended clock must reach both logic bands around its received crossing.
 The swing may finish after the next launch but must reach the band before
 the clock crosses the midpoint again.
 A 2 mV ripple around the midpoint otherwise appears to be a valid edge.
+
+Two consecutive samples exactly at the clock midpoint leave the crossing
+time undefined under linear interpolation. An interval overlapping that
+plateau is ambiguous. For example, a differential clock at zero from 1.60
+to 1.95 ns with data leaving its band at 1.85 ns previously reported
+250 ps of hold. The same samples also permit a crossing after the data
+became invalid. Withhold timing and sampled voltage margin in this case.
+A single sample on a monotone crossing still identifies one instant.
+This checks only an exact plateau in the recorded samples. It imposes
+no minimum slew rate or additional voltage tolerance.
 `clockCheck` distinguishes this test from a differential swing check and from `zero-crossing-only`,
 which cannot reject small swings without a differential input specification.
 `ambiguousBits` and `missedBits` list the affected zero-based bit indices.
 
 Checked mode flags changes in failed bit identity or coverage and changes
-over 1% of a bit in either minimum. A stable failure is still a failure.
+over `timeSeconds` in either minimum. A stable failure is still a failure.
 `commonStrobe` takes the smallest interval on each side separately across
 the numerical trials and then the vendor columns. The sweep omits it on
 any failed edge, unequal coverage, or a sensitive or undersampled checked
@@ -794,7 +818,7 @@ the low guide minus voltage. A negative minimum quantifies a missed bit.
 Ambiguous clock edges suppress the minimum. With complete, valid timing,
 `commonStrobe` takes the smallest voltage margin across runs independently
 of the two time minima. They may come from different bits or corners.
-A change over 10 mV across numerical trials flags sensitivity even if the
+A change over `voltageV` across numerical trials flags sensitivity even if the
 individual waveforms move less at fixed times.
 These guides do not check common-mode voltage or slew.
 
@@ -1054,6 +1078,6 @@ It cannot estimate random jitter or a bit error rate.
 A combined strobe reports the earliest and latest delays across its
 runs and the **largest within-run** peak-to-peak value. Subtracting the
 combined endpoints would also include corner drift. In checked mode,
-a change greater than 1% of a bit in any of the three delay statistics
+a change greater than `timeSeconds` in any of the three delay statistics
 flags numerical sensitivity. These summaries do not compare individual
 edge times when the extrema stay fixed.

@@ -3,6 +3,8 @@ import assert from "node:assert/strict"
 import { resolutionCheck } from "../../../src/pipeline/resolution-check"
 import { routedVisualFixture } from "../../fixtures/routed-visual"
 
+const limits = { mode: "checked", voltageV: 0.01, timeSeconds: 10e-12 } as const
+
 test("opposite 6 mV changes give a 12 mV spread at an adaptive knot", async () => {
   const { root } = await routedVisualFixture()
   const [run] = root.getOutput().channelSimulations
@@ -32,8 +34,17 @@ test("opposite 6 mV changes give a 12 mV spread at an adaptive knot", async () =
       },
     }
   })
-  const check = resolutionCheck({ base, time, space })
+  const check = resolutionCheck({ limits, base, time, space })
   assert.equal(check.status, "sensitive")
+  assert.equal(
+    resolutionCheck({
+      limits: { ...limits, voltageV: 0.012 },
+      base,
+      time,
+      space,
+    }).status,
+    "stable",
+  )
   assert.equal(check.probes[0].timeMaxDeltaV, 0.006)
   assert.equal(check.probes[0].spaceMaxDeltaV, 0.006)
   assert.equal(check.probes[0].maxSpreadV, 0.012)

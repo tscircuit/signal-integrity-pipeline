@@ -167,7 +167,7 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
   /** Reuse extracted copper for independent numerical trials. */
   fieldExperiments(): readonly Experiment[] {
     const plans = this.experimentsAfter("CopperGeometryExtractionSolver")
-    if (this.inputProblem.accuracy === "checked")
+    if (typeof this.inputProblem.accuracy === "object")
       return plans.flatMap(resolutionTrials)
     return plans
   }
@@ -212,13 +212,15 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
       this.artifactsFrom(solverName),
     )
     let channelSimulations = trials
-    if (this.inputProblem.accuracy === "checked") {
+    const limits = this.inputProblem.accuracy
+    if (typeof limits === "object") {
       channelSimulations = this.experimentsAfter(
         "CopperGeometryExtractionSolver",
       ).map(({ artifactPrefix }, i) => {
         const offset = i * 3
         const base = trials[offset]
         const check = resolutionCheck({
+          limits,
           base,
           time: trials[offset + 1],
           space: trials[offset + 2],

@@ -44,3 +44,63 @@ provided individual supply pin parasitics. The two DDR examples rely on
 package defaults for supply pins. The AM335x matrix did not cover supply
 or ground pins. These findings apply only to those files. Neither an IBIS
 version string nor a package matrix establishes power-aware support.
+
+## Explicit die bypass
+
+Use an independently characterized series RLC equivalent across a buffer's
+pullup and pulldown rails. Select one signal per rail pair. All buffers on
+that pair share the branch, regardless of the number of package balls.
+Keep the board-side capacitor separate. Supply effective values in ohms,
+henries and farads. Zero resistance or inductance explicitly idealizes it.
+
+```ts
+input.supplyImpedance = {
+  resistanceOhms: boardR,
+  inductanceH: boardL,
+  dieBypass: [{
+    signal: { component: "TX", port: "DQ" },
+    resistanceOhms: dieR,
+    inductanceH: dieL,
+    capacitanceF: dieC,
+  }],
+}
+```
+
+Each selector must resolve in every scoped simulation in this run.
+For repeated names use `signal: { sourcePortId }`. Assembly looks up
+`metadata.packageRails.buffers` and checks both package branches before
+placing the branch inside the corresponding converter wrapper. A missing
+port raises `pin_mapping`, an unmodeled package path raises
+`supply_reference`, and duplicate pairs or invalid values raise
+`electrical_input`. Use the structured subjects for the affected input.
+The plan manifest and `compiled.evidence.supply_impedance` retain the
+declaration. Omission preserves the original deck.
+
+Check that the supplied impedance excludes any bypass already present.
+The model assumes one lumped branch per pair, no spatial die grid and
+fixed switching weights. Never derive die capacitance from signal-pin
+capacitance, rail excursion or the desired timing result.
+
+### Transmitter sensitivity on ohmx-box
+
+This synthetic experiment uses the parallel-ball DDR coupon at 800 Mbps,
+20 ns, standard resolution, typical column, ideal board feed and 14
+received strobe edges. Only the transmitter gets a bypass. Two decade-spaced
+ideal capacitors (zero series resistance and inductance) illustrate sensitivity.
+Neither is a vendor value or a proposed default. To reproduce, run the
+native die-bypass test and repeat with `<DdrStrobe parallel slowStrobe />`.
+
+| Strobe | Die capacitor | TX rail (V) | RX rail (V) | Minimum data margin (mV) | Before / after (ps) |
+| --- | --- | --- | --- | --- | --- |
+| 12 mA | 100 pF | 1.442–1.560 | 1.426–1.579 | 333 | 565 / 624 |
+| 12 mA | 1 nF | 1.490–1.510 | 1.426–1.581 | 340 | 568 / 626 |
+| 9 mA | 100 pF | 1.439–1.558 | 1.442–1.565 | 306 | 651 / 538 |
+| 9 mA | 1 nF | 1.491–1.509 | 1.440–1.565 | 308 | 654 / 540 |
+
+Both 12 mA receiver rails exceed the 1.575 V vendor limit. Those rows
+are diagnostic only. At 100 pF the two minima sum to about 1,189 ps
+for either drive. The weaker strobe mostly moves the sampling point.
+Minima can come from different edges. Their sum is a conservative
+interval around the clock, with no setup, hold or jitter budget deducted.
+These four runs cannot select a drive strength or establish a physical
+die impedance.

@@ -33,11 +33,21 @@ export function validatePlanningBoard({
   if (
     accuracy !== "standard" &&
     accuracy !== "refined" &&
-    accuracy !== "checked"
+    (typeof accuracy !== "object" ||
+      accuracy === null ||
+      accuracy.mode !== "checked" ||
+      !Number.isFinite(accuracy.voltageV) ||
+      accuracy.voltageV < 0 ||
+      !Number.isFinite(accuracy.timeSeconds) ||
+      accuracy.timeSeconds < 0)
   )
-    fail("simulation_scope", "accuracy must be standard, refined or checked", {
-      subjects: [{ kind: "option", id: "accuracy" }],
-    })
+    fail(
+      "simulation_scope",
+      "Use standard, refined or { mode: checked, voltageV, timeSeconds } with finite nonnegative limits",
+      {
+        subjects: [{ kind: "option", id: "accuracy" }],
+      },
+    )
   if (!["typical", "minimum", "maximum"].includes(ibisCorner))
     fail("simulation_scope", "ibisCorner must be typical, minimum or maximum", {
       subjects: [{ kind: "option", id: "ibisCorner" }],

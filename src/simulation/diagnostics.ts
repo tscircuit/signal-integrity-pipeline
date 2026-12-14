@@ -26,6 +26,8 @@ const raise = diagnostics("simulation", [
   "stimulus_missing",
   "probe_reference",
   "electrical_input",
+  "via_diameter_required",
+  "via_diameter_unexpected",
   "supply_reference",
   "supply_short",
   "supply_missing",

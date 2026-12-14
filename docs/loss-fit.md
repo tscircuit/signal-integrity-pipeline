@@ -118,18 +118,22 @@ the missing return geometry was removed, leaving four of the five rules.
 Two further changes affect that count when included. [#334](https://github.com/tscircuit/signal-integrity-pipeline/pull/334)
 removes the stitch limit in every mode. [#331](https://github.com/tscircuit/signal-integrity-pipeline/pull/331)
 removes the coupling cutoff in refined and checked runs. Together they
-leave three rules across all modes, including two in checked runs.
-The two resolution screens apply only when checking multiple trials.
+left three rules. Removing the standard coupling cutoff brings the
+original five down to two, both numerical resolution screens.
+Both now require explicit caller limits in checked mode. This leaves
+**zero of these five** hardcoded rules. This count excludes other
+assumptions, including default materials, copper scope, mesh and
+fit bandwidth. It does not establish whole-pipeline accuracy.
 This audit covers just the five rules below. A numerical fit to an
 equation cannot establish the equation's accuracy for a board.
 
 | Rule | What it does and what remains unknown |
 |---|---|
-| 0.5% coupling screen | Standard can discard individually weak pairs without bounding cumulative victim voltage. |
+| 0.5% coupling screen | Removed in all modes. The board scope still limits which neighbors participate. |
 | Eight return stitches | The cap changed the result when two equally distant stitches exchanged places. Including all posts costs quadratic memory. |
 | 10 mm missing return | Removed along with the assumed 0.15 mm drill. An unresolved transfer blocks receiver margins. |
-| 10 mV resolution screen | Absolute waveform comparison. No receiver-specific noise budget. |
-| 1% bit-time screen | One nominal bit-grid step. No receiver-specific setup or hold budget. |
+| 10 mV resolution screen | Removed. The caller supplies the maximum numerical voltage spread. |
+| 1% bit-time screen | Removed. The caller supplies the maximum timing change in seconds. |
 
 ## Direct conductor interpolation
 

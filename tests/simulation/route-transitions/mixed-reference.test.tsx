@@ -34,11 +34,9 @@ test("ground vias cannot bridge a ground-to-power reference change", async () =>
     assert.equal(via.unresolvedReturn, true)
     assert.equal(via.returnInductanceH, null)
     assert.ok(Number(via.inductanceH) > 0)
-    assert.throws(
-      () => requireReturnPath(records),
-      (error: Error) =>
-        error.message.includes(via.id) &&
-        error.message.includes("unresolved reference transfer"),
-    )
+    assert.throws(() => requireReturnPath(records), {
+      code: "supply_reference",
+      subjects: [{ kind: "record", id: via.id }],
+    })
   }
 })

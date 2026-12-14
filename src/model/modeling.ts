@@ -18,6 +18,13 @@ export interface Modeling {
     readonly resistanceOhms: number
     readonly inductanceH: number
     readonly capacitanceF?: number
+    /** One caller-specified series RLC across each selected buffer's shared die rails. */
+    readonly dieBypass?: readonly {
+      readonly signal: NonNullable<Modeling["channelReference"]>
+      readonly capacitanceF: number
+      readonly resistanceOhms: number
+      readonly inductanceH: number
+    }[]
   }
   channelReference?:
     | {

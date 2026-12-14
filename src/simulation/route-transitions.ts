@@ -15,6 +15,7 @@ import { hypotenuse } from "../kernel"
 import type { Board, Copper, Scope } from "../model"
 import { adjacentReferences } from "./adjacent-references"
 import type { RouteEndpoint } from "./channel-network-assembly"
+import { fail } from "./diagnostics"
 import { layerHeight } from "./layer-height"
 import { padArea } from "./pad-area"
 import { referenceHeight } from "./reference-height"
@@ -267,8 +268,7 @@ export function routeTransitions({
             !references.every((ref) =>
               geometry.pours.some(
                 (pour) =>
-                  pour.layer === ref.layer &&
-                  pour.sourceNetId === ref.sourceNetId &&
+                  pour.pcbCopperPourId === ref.pcbCopperPourId &&
                   polygonContains({ point: [v.x, v.y], polygon: pour.polygon }),
               ),
             )
@@ -315,9 +315,7 @@ export function routeTransitions({
       const sameReferences =
         before.length === after.length &&
         before.every((a) =>
-          after.some(
-            (b) => a.layer === b.layer && a.sourceNetId === b.sourceNetId,
-          ),
+          after.some((b) => a.pcbCopperPourId === b.pcbCopperPourId),
         )
       const unresolved =
         !before.length ||
@@ -352,8 +350,15 @@ export function routeTransitions({
       for (const [i, stub] of stubs.entries()) {
         const span = stubNames[i]
         if (!(stub > LAYER_HEIGHT_TOLERANCE) && declared?.[span] !== undefined)
-          throw new Error(
+          fail(
+            "via_diameter_unexpected",
             `Remove viaCoaxDiameterMm["${viaId}"].${span}. No such stub exists.`,
+            {
+              subjects: [
+                { kind: "record", id: viaId },
+                { kind: "option", id: span },
+              ],
+            },
           )
         if (!(stub > LAYER_HEIGHT_TOLERANCE)) continue
         const stubStart = [lo, hi][i]

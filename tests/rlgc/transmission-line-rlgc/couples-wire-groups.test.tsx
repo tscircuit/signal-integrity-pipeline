@@ -12,7 +12,7 @@ import { fixtureExperiment } from "../../fixtures/routed-copper"
 import { solveCopperExperiment } from "../../fixtures/transmission-line-rlgc"
 import { renderCoreSignals } from "../../support/core-render"
 
-test("screens pairs by electric and magnetic coupling", async () => {
+test("keeps weak neighbors and reports joint matrix entries at both mesh densities", async () => {
   const materials = {
     maskThicknessMm: 0,
     maskRelativePermittivity: 1,
@@ -24,55 +24,35 @@ test("screens pairs by electric and magnetic coupling", async () => {
       spacingMm: 5,
       thicknessMm: 0.4,
       refinement: 1,
-      groups: [[0, 1, 2]],
-      decisions: [true, false, true],
     },
     {
       spacingMm: 5,
       thicknessMm: 0.4,
       refinement: 2,
-      groups: [[0, 1, 2]],
-      decisions: [true, true, true],
     },
     {
       spacingMm: 16,
       thicknessMm: 0.4,
       refinement: 2,
-      groups: [[0, 1, 2]],
-      decisions: [true, true, true],
     },
     {
       spacingMm: 0.3,
       thicknessMm: 0.4,
-      groups: [[0, 1, 2]],
-      decisions: [true, true, true],
     },
     {
       spacingMm: 16,
       thicknessMm: 0.4,
-      groups: [[0], [1], [2]],
-      decisions: [false, false, false],
     },
     {
       spacingMm: 4,
       thicknessMm: 1.6,
-      groups: [[0, 1, 2]],
-      decisions: [true, true, true],
     },
     {
       spacingMm: 3,
       thicknessMm: 0.4,
-      groups: [[0, 1, 2]],
-      decisions: [true, false, true],
     },
   ]
-  for (const {
-    spacingMm,
-    thicknessMm,
-    groups,
-    decisions,
-    refinement = 1,
-  } of cases) {
+  for (const { spacingMm, thicknessMm, refinement = 1 } of cases) {
     const circuit = await renderCoreSignals(
       <ReturnAgreement spacingMm={spacingMm} thicknessMm={thicknessMm} />,
     )
@@ -113,8 +93,7 @@ test("screens pairs by electric and magnetic coupling", async () => {
     solver.solve()
     const { solvedWireSections, pairCouplings, crossSectionSolutions } =
       solver.getOutput().rlgc!
-    if (refinement > 1) {
-      assert.equal(solver.stats.screenedPairCount, 0)
+    {
       const c = solvedWireSections[0].rlgcMatrices.capacitanceFaradsPerMeter
       for (const pair of pairCouplings) {
         const [i, j] = pair.wireIndices
@@ -128,7 +107,7 @@ test("screens pairs by electric and magnetic coupling", async () => {
       solvedWireSections.map(({ wires }) =>
         wires.map(({ wireIndex }) => wireIndex),
       ),
-      groups,
+      [[0, 1, 2]],
     )
     assert.deepEqual(
       pairCouplings.map(({ wireIndices }) => wireIndices),
@@ -140,7 +119,7 @@ test("screens pairs by electric and magnetic coupling", async () => {
     )
     assert.deepEqual(
       pairCouplings.map(({ isCoupled }) => isCoupled),
-      decisions,
+      [true, true, true],
     )
     assert.deepEqual(
       new Set(
