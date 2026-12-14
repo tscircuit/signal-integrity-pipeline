@@ -113,13 +113,20 @@ cannot establish which waveform is physically closer.
 
 The initial scope at b5e6d2f2 was 33 table entries without a checked-in
 regenerator and five rules without independent physical error bounds.
-All 33 entries now regenerate. The invented return geometry is removed. Four rules still need justification to
-reach zero in this scope. This is not a repository-wide count.
+All 33 entries regenerate from the equations above. At commit 5aa315ea
+the missing return geometry was removed, leaving four of the five rules.
+Two further changes affect that count when included. [#334](https://github.com/tscircuit/signal-integrity-pipeline/pull/334)
+removes the stitch limit in every mode. [#331](https://github.com/tscircuit/signal-integrity-pipeline/pull/331)
+removes the coupling cutoff in refined and checked runs. Together they
+leave three rules across all modes, including two in checked runs.
+The two resolution screens apply only when checking multiple trials.
+This audit covers just the five rules below. A numerical fit to an
+equation cannot establish the equation's accuracy for a board.
 
 | Rule | What it does and what remains unknown |
 |---|---|
-| 0.5% coupling screen | Bounds normalized local coupling, with no bound on cumulative victim voltage. |
-| Eight return stitches | Limits matrix size. Additional posts can still change sharing. |
+| 0.5% coupling screen | Standard can discard individually weak pairs without bounding cumulative victim voltage. |
+| Eight return stitches | The cap changed the result when two equally distant stitches exchanged places. Including all posts costs quadratic memory. |
 | 10 mm missing return | Removed along with the assumed 0.15 mm drill. An unresolved transfer blocks receiver margins. |
 | 10 mV resolution screen | Absolute waveform comparison. No receiver-specific noise budget. |
 | 1% bit-time screen | One nominal bit-grid step. No receiver-specific setup or hold budget. |
