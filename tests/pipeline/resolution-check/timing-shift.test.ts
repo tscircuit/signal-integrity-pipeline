@@ -4,6 +4,8 @@ import { receiverMargin } from "../../../src/pipeline/receiver-margin"
 import { resolutionCheck } from "../../../src/pipeline/resolution-check"
 import { routedVisualFixture } from "../../fixtures/routed-visual"
 
+const limits = { mode: "checked", voltageV: 0.01, timeSeconds: 10e-12 } as const
+
 test("a slow threshold crossing moves the common window despite only four millivolts of change", async () => {
   const { root } = await routedVisualFixture()
   const [plan] = root.experimentsAfter("TransientChannelSimulationPlanSolver")
@@ -40,8 +42,17 @@ test("a slow threshold crossing moves the common window despite only four milliv
       measurements: [{ ...run.measurements[0], margin }],
     }
   })
-  const check = resolutionCheck({ base, time, space: base })
+  const check = resolutionCheck({ limits, base, time, space: base })
   assert.ok(check.probes[0].timeMaxDeltaV < 0.005)
   assert.ok(Math.abs(check.probes[0].windowLossSeconds! - 40e-12) < 1e-18)
   assert.equal(check.status, "sensitive")
+  assert.equal(
+    resolutionCheck({
+      limits: { ...limits, timeSeconds: 50e-12 },
+      base,
+      time,
+      space: base,
+    }).status,
+    "stable",
+  )
 })

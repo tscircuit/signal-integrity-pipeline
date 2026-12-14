@@ -1,3 +1,4 @@
+import type { Board } from "../model"
 import { commonStrobe } from "./common-strobe"
 import { commonWindow } from "./common-window"
 import type { RoutedChannelSimulationView } from "./routed-pipeline"
@@ -5,10 +6,6 @@ import type { SamplingWindow } from "./sampling-window"
 import type { StrobeTiming } from "./strobe-timing"
 import { waveformDifference } from "./waveform-difference"
 
-/** Absolute sensitivity screen in volts, independent of receiver protocol. */
-const SCREEN_VOLTS = 0.01
-/** One standard sampling step per bit when the bit duration sets the time grid. */
-const SCREEN_BIT_FRACTION = 0.01
 /** Permit timestamp roundoff from the raw file. */
 const ROUNDING = 1e-8
 
@@ -16,6 +13,7 @@ const ROUNDING = 1e-8
 interface ResolutionCheck {
   status: "stable" | "sensitive" | "undersampled"
   thresholdV: number
+  thresholdSeconds: number
   outsideRailRange: boolean
   probes: {
     name: string
@@ -34,10 +32,12 @@ interface ResolutionCheck {
 
 /** Compare on the union of adaptive timestamps. An incomplete time grid cannot pass the screen. */
 export function resolutionCheck({
+  limits: { voltageV, timeSeconds },
   base,
   time,
   space,
 }: {
+  limits: Extract<Board["accuracy"], { mode: "checked" }>
   base: RoutedChannelSimulationView
   time: RoutedChannelSimulationView
   space: RoutedChannelSimulationView
@@ -72,7 +72,8 @@ export function resolutionCheck({
   if (sparse || !base.capture.probes.length)
     return {
       status: "undersampled",
-      thresholdV: SCREEN_VOLTS,
+      thresholdV: voltageV,
+      thresholdSeconds: timeSeconds,
       outsideRailRange,
       probes: [],
     }
@@ -108,8 +109,7 @@ export function resolutionCheck({
       if (shared && windows[0]) {
         const widest = Math.max(...windows.map((w) => w!.widthSeconds))
         windowLossSeconds = Math.max(0, widest - shared.widthSeconds)
-        timingSensitive =
-          windowLossSeconds > SCREEN_BIT_FRACTION * windows[0].periodSeconds
+        timingSensitive = windowLossSeconds > timeSeconds
       }
       const strobes = [base, time, space].map(
         (run) => run.measurements[i].strobe,
@@ -126,13 +126,9 @@ export function resolutionCheck({
           const values = strobes.flatMap((s) => s?.[key] ?? [])
           if (!values.length) return false
           if (values.length !== strobes.length) return true
-          return (
-            Math.max(...values) - Math.min(...values) >
-            SCREEN_BIT_FRACTION * strobes[0]!.periodSeconds
-          )
+          return Math.max(...values) - Math.min(...values) > timeSeconds
         }) ||
-        Math.max(...marginsAtClock) - Math.min(...marginsAtClock) >
-          SCREEN_VOLTS ||
+        Math.max(...marginsAtClock) - Math.min(...marginsAtClock) > voltageV ||
         strobes.some((trial) => {
           const first = strobes[0]
           if (!first || !trial) return first !== trial
@@ -154,12 +150,9 @@ export function resolutionCheck({
           if (!strobe) {
             if (!trial.truncatedAfter) return false
             const before = strobes.flatMap((s) => s?.minimumBeforeSeconds ?? [])
-            return (
-              Math.max(...before) - Math.min(...before) >
-              SCREEN_BIT_FRACTION * trial.periodSeconds
-            )
+            return Math.max(...before) - Math.min(...before) > timeSeconds
           }
-          const tolerance = SCREEN_BIT_FRACTION * trial.periodSeconds
+          const tolerance = timeSeconds
           return (
             trial.minimumBeforeSeconds! - strobe.minimumBeforeSeconds! >
               tolerance ||
@@ -209,11 +202,12 @@ export function resolutionCheck({
     },
   )
   const sensitive = probes.some(
-    (p) => p.decisionChanged || p.maxSpreadV > SCREEN_VOLTS,
+    (p) => p.decisionChanged || p.maxSpreadV > voltageV,
   )
   return {
     status: sensitive ? "sensitive" : "stable",
-    thresholdV: SCREEN_VOLTS,
+    thresholdV: voltageV,
+    thresholdSeconds: timeSeconds,
     outsideRailRange,
     probes,
   }

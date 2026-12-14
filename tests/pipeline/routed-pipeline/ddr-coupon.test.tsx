@@ -31,7 +31,12 @@ test.skipIf(
       "models/W631GG6MB-12.ibs": await loadVendorModel(vendorModels.ddr3),
     }
     const { runs, extremes } = await RoutedPipelineSolver.sweepIbisCorners({
-      input: { circuitJson, ibisSources, accuracy: "checked", nearbyGapMm: 1 },
+      input: {
+        circuitJson,
+        ibisSources,
+        accuracy: { mode: "checked", voltageV: 0.01, timeSeconds: 25e-12 },
+        nearbyGapMm: 1,
+      },
       context: { runSolver: createNativeSolver(), progress: () => undefined },
     })
     const die = extremes.find((p) => p.name === "DATA_0_DIE")?.commonWindow
