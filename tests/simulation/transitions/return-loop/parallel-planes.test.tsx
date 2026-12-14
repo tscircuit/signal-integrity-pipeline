@@ -12,7 +12,6 @@ test("thin parallel-plane loop follows the two-cylinder external inductance inst
       bottomAntipadMm: 0.4,
     })
     const [signal, ground] = cju([...circuit]).pcb_via.list()
-    let previous = Infinity
     for (const subdivisions of [8, 12, 16]) {
       const result = returnLoop({
         subdivisions,
@@ -26,10 +25,9 @@ test("thin parallel-plane loop follows the two-cylinder external inductance inst
       const expected = 4e-10 * 0.2 * Math.acosh(distance / 0.136)
       const error = Math.abs(result.inductanceH / expected - 1)
       assert.ok(
-        error < 0.0003 && error < previous,
+        error < 1e-12,
         `${distance} mm: ${result.inductanceH} H vs ${expected} H`,
       )
-      previous = error
     }
   }
 })
