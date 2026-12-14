@@ -20,9 +20,6 @@ const MAX_PARALLEL_SEPARATION = 3
 /** The coplanar limit of the across-panel field is zero. */
 const COPLANAR_TOLERANCE = 1e-15
 
-/** Two-plane interactions at greater horizontal separation than this have negligible weight. */
-const MAX_SEPARATION_IN_PLANE_HEIGHTS = 200
-
 /** Keep the analytic singularity correction within this many combined panel lengths. */
 const NEAR_PANEL_LENGTHS = 2
 
@@ -58,7 +55,6 @@ export {
   COPLANAR_TOLERANCE,
   SELF_LOG_INTEGRAL,
   type SampledPanel,
-  MAX_SEPARATION_IN_PLANE_HEIGHTS,
   NEAR_PANEL_LENGTHS,
   type PanelQuadraturePoint,
 }

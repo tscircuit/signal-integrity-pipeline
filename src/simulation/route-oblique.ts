@@ -40,6 +40,7 @@ export function routeOblique({
   ladder,
   scope,
   materials,
+  refinement = 1,
   panels = DEFAULT_OBLIQUE_PANELS,
 }: {
   geometry: Copper
@@ -47,6 +48,7 @@ export function routeOblique({
   ladder: RouteLadder
   scope: Scope
   materials: Dielectric
+  refinement?: number
   panels?: number
 }): ObliqueRouteCorrection {
   const records: ObliqueEncounter[] = []
@@ -153,13 +155,7 @@ export function routeOblique({
         })
         continue
       }
-      const layerHeight = (layers[la].zMaxMm + layers[la].zMinMm) / 2
-      const referenceGap = Math.min(
-        ...slice.references.map((ref) =>
-          Math.abs(ref.surfaceZMm - layerHeight),
-        ),
-      )
-      let lengthLimitMm = Math.min(
+      const lengthLimitMm = Math.min(
         a.longitudinalMaxMm - a.longitudinalMinMm,
         b.longitudinalMaxMm - b.longitudinalMinMm,
       )
@@ -181,7 +177,7 @@ export function routeOblique({
             ),
           ])
         crossingArmMm = Math.min(...arms)
-      } else lengthLimitMm = Math.min(lengthLimitMm, (2 * referenceGap) / sine)
+      }
       const first = nearestRouteNode({
         wire: a,
         point: near.firstPoint,
@@ -220,6 +216,7 @@ export function routeOblique({
     for (const { offsetMm, weightMm } of crossingSamples({
       candidate,
       lengthMm,
+      refinement,
       panels,
     })) {
       const [a, b] = section.conductors
