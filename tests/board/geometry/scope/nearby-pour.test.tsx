@@ -17,7 +17,7 @@ test("a nearby non-reference pour retains its distant routed net", async () => {
     const route = scopeTrace({ circuit, name: "DISTANT" })
     assert.equal(
       scopeFor({ circuit }).extractedPcbTraceIds.includes(route.pcb_trace_id),
-      pourLayer === "top",
+      true,
     )
   }
 })

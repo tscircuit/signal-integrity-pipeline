@@ -27,7 +27,7 @@ import { createNativeSolver, loadIbisSources } from '@tscircuit/signal-integrity
 // Illustrative inputs only. Replace them with the fabrication and foil data.
 const materials = {
   copperConductivitySm: 58e6, copperRoughnessRmsUm: 0,
-  laminateLossTangent: 0.02, maskThicknessMm: 0.02,
+  permittivityFrequencyHz: 1e9, laminateLossTangent: 0.02, maskThicknessMm: 0.02,
   maskRelativePermittivity: 3.3, maskLossTangent: 0.025,
 }
 const solver = new RoutedPipelineSolver({
@@ -45,6 +45,10 @@ for (const run of channelSimulations) console.table(run.measurements)
 
 ### Required physical inputs
 
+Copper joins are ideal shorts. The pipeline adds no leakage resistors to
+ground. If a floating net needs a defined DC voltage, include its actual
+bias or termination in the circuit. See [DC connectivity](docs/simulation-accuracy.md#dc-connectivity).
+
 A single run needs `materials`, `ibisCorner` and `supplyImpedance`.
 The sweep supplies the corner itself. The [synthetic fixture](examples/synthetic-physics.ts)
 keeps historical tests reproducible. Its numbers do not characterize your board.
@@ -53,6 +57,7 @@ keeps historical tests reproducible. Its numbers do not characterize your board.
 | --- | --- |
 | `copperConductivitySm` | Siemens per metre for plated barrels and any foil without its own stackup conductivity. Individual foil declarations win. |
 | `copperRoughnessRmsUm` | Root mean square foil roughness in micrometres. Zero explicitly selects smooth foil. Barrels remain smooth. Rough foil needs uniform foil conductivity. |
+| `permittivityFrequencyHz` | Frequency at which the stackup and mask permittivities apply, from the material data. Choose a common characterization point within the supported 10 MHz to 5 GHz band. |
 | `laminateLossTangent` | One loss tangent across all laminate layers. Relative permittivity comes from each stackup layer. |
 | `maskThicknessMm` | Omit only when the stackup declares the thickness. Zero means bare copper. An explicit thickness overrides the stackup. |
 | `maskRelativePermittivity`, `maskLossTangent` | One mask material on both faces. These values are unused at zero thickness. |
@@ -143,7 +148,7 @@ console.table(extremes.map(({ name, peak, constantPattern }) => ({
 ```
 
 For [angled trace pairs](docs/simulation-accuracy.md#angled-traces), the solver
-uses closest spacing and limits the length counted against each trace.
+samples the changing separation and limits the length counted against each trace.
 It models electric coupling only for these pairs.
 
 The [400 Mbps DDR3 coupon](docs/simulation-accuracy.md#high-rate-two-trace-ddr3-experiment)
@@ -348,7 +353,7 @@ contains cached subcircuits. Core checks endpoint connectivity and routing,
 supplies preset via plating, and plans omitted pseudo-random binary sequence (PRBS) seeds by channel name.
 The pipeline reads the IBIS assets and validates the selected model capabilities.
 By default, planning searches up to the diagonal of the board bounding
-rectangle. This covers all in-board XY separations on eligible layers.
+rectangle. This covers all in-board XY separations across all layers. An empty intervening layer does not shield a crossing.
 Large boards can cost more and newly included drivers can require declared
 stimulus. To limit that cost, set `nearbyGapMm` on the solver input.
 A simulation's `nearbyCopperInclusionDistance` takes priority. To reproduce
@@ -406,6 +411,13 @@ after about 4 minutes of extraction. Times grow on a busy machine.
 Set `IBIS_MODEL_DIR` to the examples' local vendor directory (default `models`).
 The DDR3 fixtures and offline examples use `examples/am3352-ddr3/board.circuit.json`
 by default. Set `SI_DDR3_BOARD` to an absolute path to use a different export.
+For a different export, the offline address/command scripts also require
+`SI_DDR3_PHYSICS` pointing to a local JSON object with `materials`,
+`ibisCorner` and `supplyImpedance`. Optional keys are `nearbyGapMm`,
+`viaCoaxDiameterMm`, `referenceEdgeLimitMm` and
+`ibisSwitchingCoefficientTolerance`. The Circuit JSON and DDR3 address/command
+debugger pages require the same object before loading the solver.
+The bundled TSX examples use synthetic regression inputs.
 The sample is the only full-board Circuit JSON approved for this repository.
 Keep vendor IBIS files and other board exports in local, gitignored paths.
 
@@ -482,6 +494,7 @@ flowchart TD
   local["Contained local files"] --> loader["Node adapter · loadIbisSources"]
   remote["Direct HTTPS .ibs URL"] -->|"allowRemote"| loader
   loader --> board
+  imports["Imported Circuit JSON"] --> physics["Supply a separate board physics object"] --> board
   sweep["Optional sequential IBIS sweep"] -->|"One board per vendor column"| board
   board[/"Board · Circuit JSON, IBIS sources, corner, materials and supply choice"/] --> s1["1. Admit each channel simulation and lower its declarations"]
   s1 -->|"Missing physical inputs"| inputError["Diagnostic with the missing option"]
@@ -494,6 +507,7 @@ flowchart TD
   s2 -->|"Angled wires"| angle["Allocate available length before solving nonzero capacitive contributions"]
   angle -->|"Oblique coupling capacitors"| s5
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]
+  s5 -->|"Material frequency outside the loss fit"| fitError["simulation_capability · supply in-band material data"]
   s5 -->|"Incompatible finite foils"| foilError["simulation_capability · check the reference stack"]
   s5 -->|"Invalid energy pivot"| invalidEnergy["electrical_input · check extracted matrix"]
   s4 -->|"Netlist"| s5["5. Solve shared via fields, project joint magnetic energy, group return losses, assemble coupled ladders and emit the SPICE deck"]
