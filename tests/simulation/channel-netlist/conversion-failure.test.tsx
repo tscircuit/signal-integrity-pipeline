@@ -19,7 +19,11 @@ test("marks the netlist failed when conversion fails after the first model", asy
   solver.step()
   assert.equal(solver.stats.models, 1)
   assert.equal(solver.failed, false)
-  assert.throws(() => solver.step(), { code: "missing_component" })
+  assert.throws(() => solver.step(), {
+    code: "ibis_model",
+    upstream: { source: "ibis-to-spice", code: "missing_component" },
+    subjects: [{ kind: "model", id: secondModel.simulation_ibis_model_id }],
+  })
   assert.equal(solver.failed, true)
   assert.throws(() => solver.getOutput(), /netlist is incomplete/)
 })
