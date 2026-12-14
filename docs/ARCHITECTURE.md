@@ -17,7 +17,7 @@ Each extracted trace keeps both physical contacts. The netlist stage checks thei
 Removing an extracted trace or series passive from the receiver graph must disconnect its two ends.
 An alternate path reports the physical contacts and distinguishes an entirely routed loop from a bypass through ideal wiring.
 `CopperGeometryExtractionSolver` models scoped traces, vias, reference pours, and pad contacts. It groups wires into sections with consistent nearby copper and reference surfaces.
-`TransmissionLineRlgcSolver` screens nearby wire pairs for coupling and calculates per-unit-length RLGC matrices for each coupled group.
+`TransmissionLineRlgcSolver` calculates joint per-unit-length RLGC matrices for each scoped parallel section.
 Planning validates the package matrices for the mapped pins and records any capacitance sign conversion and the source SHA-256. The package converter accepts scalar `[Pin]` and `[Package]` values and local lumped `[Define Package Model]` matrices with pipe comments. External `.pkg` lookup and distributed package sections are unsupported.
 
 The package uses one branch for each merged rail pin group. Multiple board pins in a group must already share a board node. Rail branches with zero DC resistance use the board bias. The die clamp biases a rail behind nonzero series resistance. Scalar shunt capacitance uses the buffer’s pulldown reference, and a coupled package with separate ground banks uses circuit ground for its shared matrix reference.
@@ -30,7 +30,7 @@ flowchart LR
   source["Board · Circuit JSON and IBIS sources"] --> plan["pipeline: channel planning, package admission and declared aggressor states"]
   plan --> manifest["Transient channel simulation plan manifest"]
   plan -->|"Experiments"| sections["board: scoped copper, straight sections and reference planes"]
-  sections -->|"Copper"| fields["rlgc: quasi-TEM cross-sections and pair screening"]
+  sections -->|"Copper"| fields["rlgc: joint quasi-TEM cross-sections"]
   fields -->|"Rlgc"| netlist["simulation + buffers: ideal source groups, electrical nodes, compiled IBIS buffers and probes"]
   netlist -->|"Netlist"| network["simulation: coupled ladders, via and oblique corrections, one deck"]
   network -->|"Deck"| transient["simulation: independent ngspice transients in bounded batches"]
@@ -79,19 +79,14 @@ Core#5286 emits JLC preset plating (0.018 mm), preserving explicit imported stac
 `board` admits candidate nets within the scope radius. A simulation's
 `nearby_copper_inclusion_distance` sets it; otherwise the caller's
 `nearbyGapMm` does, which defaults to 32 mm.
-In standard mode `rlgc/transmission-line-rlgc.ts` retains a parallel pair
-when discarding it would reach 0.5% summed normalized coupling on either wire.
-Refined and checked modes solve every scoped parallel section together.
-Pair values in those modes come from the joint matrix.
+All modes calculate pair values from the joint section matrix.
+This includes shielding by other wires in the same section.
 
 ```mermaid
 flowchart LR
   board[Physical routed copper] --> cap[Board candidate-net admission and reference slicing]
-  cap -->|Standard| pair[Screen isolated parallel pairs]
-  pair --> field[Solve connected groups]
-  cap -->|Refined or checked| joint[Solve full parallel section]
-  joint --> ladder
-  field --> ladder[Simulation route-arc energy assembly]
+  cap --> joint[Solve full parallel section]
+  joint --> ladder[Simulation route-arc energy assembly]
   ladder --> native[Bounded native transient runs]
   native --> verdict[Candidate capture, unqualified]
 ```

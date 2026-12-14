@@ -142,8 +142,9 @@ The magnetic calculation assumes infinite planes and round barrels.
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
 a denser field mesh and route ladder, half the maximum time step, tighter
 ngspice tolerances, the nine-pole loss fit and finite reference-foil loss
-when the reference layers in each coupled group share a diffusion time. Refined and checked runs solve all scoped wires in each parallel section together.
-Standard can miss weak neighbors within its 0.5% per-wire budget. Both run once. Set `accuracy: "checked"` for three
+when the reference layers in each coupled group share a diffusion time. Both run once.
+All modes solve each scoped parallel section together. Wide buses can
+require more memory and transient solve time. Set `accuracy: "checked"` for three
 runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
 change from halving the step and refining the mesh separately.
 `resolutionCheck.probes[i].maxSpreadV` includes differences between the two trials. Check
@@ -474,8 +475,7 @@ It returns per-unit-length capacitance, inductance, DC resistance, and coefficie
 
 ```mermaid
 flowchart LR
-  refined["Refined and checked: solve the whole section"] --> crossSection
-  pairs["Standard: sum weak coupling per wire and group retained neighbors"] --> crossSection
+  section["All scoped wires in each parallel section"] --> crossSection
   crossSection["Cross-section geometry"] --> panels["Plan and build boundary panels"]
   panels --> fields["Calculate electrostatic fields and loss coefficients"]
   fields --> matrices["Check reciprocity and passivity"]
