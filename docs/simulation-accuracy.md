@@ -1,4 +1,24 @@
 # What a routed capture can tell you
+## Which matrices pass
+
+A 2 × 2 loss matrix with diagonal entries 1e-24 and 1 and mutual
+entry 2e-10 has negative determinant. Adding 1e-9 to both normalized
+diagonal entries during validation used to hide this. The check now
+uses the actual normalized matrix, rejects negative pivots, and allows
+an exact lossless null space only with zero remaining coupling. Floating
+point cancellation near singularity can cause rejection. After symmetric
+projection we require symmetry. The unprojected boundary solve still
+has a 1.5% raw transpose mismatch guard. That engineering screen is
+neither a physical constant nor an error bound on the waveform.
+
+For boundary elimination, compare a pivot after k multiply/subtract
+updates with the original column magnitude times
+`2 k u / (1 - 2 k u)`, where `u = Number.EPSILON / 2` is the rounding
+unit. This uses the product roundoff scale for 2 k operations.
+It removes the absolute 1e-20 threshold. It cannot bound growth during
+elimination or certify conditioning. The column scaling test spans
+1e-30 to 1e30, with singular controls at each scale.
+
 ## What reaches the SPICE deck
 
 Route integration keeps positive-length intervals between distinct cuts.
