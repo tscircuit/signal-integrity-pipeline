@@ -20,16 +20,21 @@ test("a ninth stitch opposite a fence carries current regardless of input order"
     signalSpan: [0, 0.2],
     returnSpan: [0, 0.2],
     platingMm: 0.018,
-    subdivisions: 12,
   } as const
-  const forward = returnLoop({ ...geometry, candidates })
+  const standard = returnLoop({ ...geometry, candidates })
+  const forward = returnLoop({ ...geometry, candidates, subdivisions: 12 })
   const reversed = returnLoop({
     ...geometry,
+    subdivisions: 12,
     candidates: [...candidates.slice(0, 7), candidates[8], candidates[7]],
   })
   assert.equal(forward.stitches.length, 9)
   // Independent interior line sources, tools/reference/posts.py.
   const referenceHenries = 116.92810079993e-12
+  assert.ok(Math.abs(standard.inductanceH / referenceHenries - 1) < 1e-8)
+  assert.ok(
+    Math.abs(standard.stitches[8].currentFraction - 0.156033843092) < 1e-8,
+  )
   assert.ok(Math.abs(forward.inductanceH / referenceHenries - 1) < 1e-9)
   assert.ok(
     Math.abs(forward.stitches[8].currentFraction - 0.156033843092) < 1e-9,

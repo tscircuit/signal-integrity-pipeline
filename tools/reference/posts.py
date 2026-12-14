@@ -7,7 +7,7 @@ def solve(centres, radius, count):
     # unknown common offset. Place line sources strictly inside the metal.
     # Half-radius keeps singularities away from every collocation point.
     angles = 2 * np.pi * np.arange(count) / count
-    ring = radius * np.exp(1j * angles)
+    ring = np.broadcast_to(radius, centres.shape)[:, None] * np.exp(1j * angles)
     sources = (centres[:, None] + ring / 2).ravel()
     walls = (centres[:, None] + ring).ravel()
     kernel = -np.log(abs(walls[:, None] - sources))
@@ -27,6 +27,7 @@ def solve(centres, radius, count):
 
 for positions, radius in [
     ([0, 0.6, 1.2], 0.168),
+    ([0, 0.6, 0.8j], [0.168, 0.118, 0.218]),
     ([0, 0.45, 0.8, 1.15, 1.5, 1.85, 2.2, 2.55, 2.9, -2.9], 0.068),
 ]:
     print("points/wall, pH, last return fraction, midpoint residual")

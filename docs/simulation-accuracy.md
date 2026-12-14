@@ -235,7 +235,7 @@ diameters. At 0.3 mm center spacing the external two-cylinder solution
 gave 0.118742 nH (+3.91%). The previous surface solve gave 0.114299 nH (+0.023%)
 at 8 samples, 0.114281 nH (+0.0071%) at 12 and 0.114277 nH (+0.0030%)
 at 16. The error decreased at each refinement for spacings of 0.3, 0.4,
-0.6 and 3 mm. The direct solution removes that mesh error. Multiple returns still use the surface mesh, which can lose positive energy for gaps below the effective self distance. This checks round posts in an ideal uniform gap. It does
+0.6 and 3 mm. The direct solution removes that mesh error. Multiple returns use the angular expansion described below. This checks round posts in an ideal uniform gap. It does
 not establish accuracy for nearly touching walls or a routed transition.
 
 Retained square supply edges also constrain time and route resolution.
@@ -1084,7 +1084,8 @@ The harmonic solver on ohmx-box gave 88.395735, 88.39561444 and
 the answer by less than one part in 10¹². A separate stress test at
 positions 0, 0.5 and 0.85 mm had **core clearance errors**. The old
 eight-point solve failed with nonpositive energy at 0° and succeeded
-at 22.5°. Both orientations gave 72.75811 pH at order 4. This tests the
+at 22.5°. Both orientations gave 72.75811 pH at order 4, 72.75695 pH at order 6
+and 72.75689 pH at order 8. This tests the
 numerical method on disjoint walls and says nothing about manufacturability.
 
 #### Where the coefficients come from
@@ -1107,3 +1108,11 @@ restricts the allowed current distributions, so unresolved narrow gaps
 can still overestimate the minimum energy for a fixed current. Compare
 resolutions before relying on a small difference. The reference residual
 above is sampled and provides no general error bound.
+
+An asymmetric check places the signal at the origin and two grounds at
+(0.6, 0) and (0, 0.8) mm. Plated radii are 0.168, 0.118 and 0.218 mm.
+At 48 and 60 sources per barrel the reference gives 74.4651734 pH with
+50.553397% of the return on the larger ground. The order-eight solve
+on ohmx-box agreed within 10⁻⁹ relative inductance and 10⁻⁸ absolute
+current fraction. These comparisons all use full spans. They do not test
+the filament approximation for a partial overlap.
