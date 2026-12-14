@@ -58,6 +58,7 @@ const result = await ChannelTransientAnalysisSolver.solveIndependent({
   deck: await readFile("ddr126_write.cir", "utf8"),
   runSolver: createNativeSolver({ maxConcurrentRuns: 10 }),
   sampleStepSeconds: 5e-12,
+  relaxLineBreakpoints: false, // true opts into REL=2 independently of worker count
 })
 console.log(result.jobs.length, result.vectors.length)
 await writeFile("write.raw", result.toRaw())
@@ -67,7 +68,8 @@ await writeFile("write.raw", result.toRaw())
 flowchart LR
   input["Flat deck"] --> validate["Check supported elements and output commands"]
   validate --> groups["Group terminals sharing an unknown potential"]
-  groups --> pool["Bounded ngspice processes"]
+  groups --> lines["Apply REL=2 to lossless lines only on explicit request"]
+  lines --> pool["Bounded ngspice processes"]
   pool --> decode["Decode local binary or runner ASCII samples"]
   decode --> grid["Check coverage and interpolate saved node voltages"]
   grid --> output["Subtract differential pairs and emit real vectors"]
@@ -87,8 +89,10 @@ of saved voltages. Commands are never executed. The caller chooses the file
 name and `toRaw()` writes ASCII data.
 
 The sample step must divide the run duration. It sets the output grid only.
-The original transient step limits and default transmission line REL remain
-unchanged. Linear interpolation can miss sub-grid peaks. Independent solves
+The transient step limits stay unchanged. With `relaxLineBreakpoints: true`,
+each lossless line gets `REL=2`, which can reduce runtime and shift crossings.
+Omit it or pass `false` to keep ngspice defaults. The result reports the
+chosen boolean. There is no automatic selection or retry. Linear interpolation can miss sub-grid peaks. Independent solves
 can take different adaptive steps from a monolithic run. Compare one worker
 and multiple workers using the same grid. See [verification](docs/independent-transients.md).
 
