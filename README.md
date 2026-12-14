@@ -75,7 +75,8 @@ ngspice tolerances, the nine-pole loss fit and finite reference-foil loss
 when the reference layers in each coupled group share a diffusion time. Refined runs also retain
 weak neighbors whose combined coupling reaches the screening threshold. Both run once. Set `accuracy: "checked"` for three
 runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
-change from halving the step and refining the mesh separately. Check
+change from halving the step and refining the mesh separately.
+`resolutionCheck.probes[i].maxSpreadV` includes differences between the two trials. Check
 `resolutionCheck.probes[i].decisionChanged` even for sub-10 mV deviations.
 Checked sweeps intersect timing openings and take the lowest center and
 quiet margins over all nine simulations. A sensitive or undersampled
