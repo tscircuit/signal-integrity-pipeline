@@ -18,7 +18,9 @@ import { fixtureExperiment } from "../../fixtures/routed-copper"
 import { renderCoreSignals } from "../../support/core-render"
 
 test("projects oblique wire pairs onto their closest-approach transverse spacing", async () => {
-  const circuit = await renderCoreSignals(<RoutedBoard oblique />)
+  const circuit = await renderCoreSignals(
+    <RoutedBoard oblique spacingMm={0.3501} />,
+  )
   const db = cju(circuit)
   const component = db.source_component.getWhere({ name: "A" })
   const groundNet = db.source_net.getWhere({ name: "GND" })
@@ -92,14 +94,14 @@ test("projects oblique wire pairs onto their closest-approach transverse spacing
   if (!firstWire || !secondWire || !referenceSlice) {
     throw new Error("Expected solved wire section for oblique encounter")
   }
-  const quantisedSpacingMm = Math.ceil(coupledRecord.distanceMm * 1000) / 1000
+  expect(coupledRecord.distanceMm).toBeCloseTo(0.3501, 12)
   const expectedSection = buildCrossSection({
     geometry,
     wireSection: {
       ...referenceSlice,
       wires: [
         { ...firstWire, lateralOffsetMm: 0 },
-        { ...secondWire, lateralOffsetMm: quantisedSpacingMm },
+        { ...secondWire, lateralOffsetMm: coupledRecord.distanceMm },
       ],
     },
     materials,

@@ -105,6 +105,10 @@ console.table(extremes.map(({ name, peak, constantPattern }) => ({
 })))
 ```
 
+For [angled trace pairs](docs/simulation-accuracy.md#angled-traces), the solver
+uses closest spacing and limits the length counted against each trace.
+It models electric coupling only for these pairs.
+
 The [400 Mbps DDR3 coupon](docs/simulation-accuracy.md#high-rate-two-trace-ddr3-experiment)
 shows how a single fixed sampling clock can have a narrower opening than
 any individual corner. It also documents why the 800 Mbps sweep stopped.
@@ -386,6 +390,8 @@ flowchart TD
   s4 -->|"Netlist"| s5["5. Solve one return analytically or multiple stitches together, group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Missing or irregular opening without a declared equivalent"| stop["Stop with via ID and required span"]
   s5 -->|"Unresolved reference transfer"| unsupported["Stop with via ID"]
+  angle["Allocate available length before solving nonzero capacitive contributions"]
+  angle -->|"Oblique coupling capacitors"| s5
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
   s6 -->|"Capture and rail checks, optional sensitivity check"| out[/"Inspection and sealed artifact ledger"/]

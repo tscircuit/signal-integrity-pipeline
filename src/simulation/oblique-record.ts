@@ -1,8 +1,5 @@
 import type { ObliqueCandidate, ObliqueEncounter } from "./route-oblique-shared"
 
-/** Millimetres in a metre, for converting the integration length. */
-const MM_PER_METRE = 1000
-
 /** An encounter charged with the surrogate capacitance. */
 type ChargedEncounter = ObliqueEncounter & { capacitanceF: number }
 
@@ -10,9 +7,11 @@ type ChargedEncounter = ObliqueEncounter & { capacitanceF: number }
 export function obliqueRecord({
   candidate,
   lengthMm,
+  capacitanceF,
 }: {
   candidate: ObliqueCandidate
   lengthMm: number
+  capacitanceF: number
 }): ChargedEncounter {
   const { firstWire, secondWire, angleSine, distanceMm, first, second } =
     candidate
@@ -22,7 +21,7 @@ export function obliqueRecord({
     angleSine,
     distanceMm,
     lengthMm,
-    capacitanceF: (candidate.capacitancePerM * lengthMm) / MM_PER_METRE,
+    capacitanceF,
     nodePlacementErrorMm: [first.errorMm, second.errorMm],
   }
 }

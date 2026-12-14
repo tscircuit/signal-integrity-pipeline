@@ -1,5 +1,5 @@
 import type { TraceWire } from "../board"
-import type { Rlgc } from "../model"
+import type { CrossSection, Rlgc } from "../model"
 
 /** An electrical ladder node and its distance from the requested position in millimetres. */
 type NearestRouteNode = {
@@ -28,7 +28,7 @@ interface ObliqueCandidate {
   distanceMm: number
   /** The encounter's own length limit: the shorter wire, or the crossing window. */
   lengthLimitMm: number
-  capacitancePerM: number
+  section: CrossSection
   first: NearestRouteNode
   second: NearestRouteNode
 }

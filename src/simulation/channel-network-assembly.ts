@@ -401,7 +401,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         "Oblique corrections apply selected-net to scoped-neighbour encounters within the same/adjacent layers;",
         "neighbour-to-neighbour oblique coupling is omitted.",
         "Added pair C uses existing isolated self C, a weak-coupling approximation.",
-        "Placement is at the nearest ladder node; spacing is rounded outward to 1 um.",
+        "Placement is at the nearest ladder node; spacing uses the closest centreline distance without rounding.",
       ].join(" "),
       [
         "Oblique surrogate blocked by an intervening local infinite reference plane is recorded as shielded,",
