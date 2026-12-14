@@ -4,9 +4,6 @@ import { type Matrix, validateMatrix } from "../../extraction"
 import { hypotenuse } from "../../kernel"
 import { MM_PER_METRE, POST_INDUCTANCE_PER_MM } from "./barrel-constants"
 
-/** Matrix validator tolerance for the line and terminal inductances. */
-const TERMINAL_MATRIX_TOLERANCE = 1e-10
-
 /** Filament-inductance scale in henries per millimetre. */
 const FILAMENT_INDUCTANCE_PER_MM = 0.1e-9
 
@@ -51,7 +48,6 @@ export function terminalInductance({
   validateMatrix({
     a: perLength,
     name: "Terminal line L",
-    tolerance: TERMINAL_MATRIX_TOLERANCE,
   })
   const matrix = positions.map((point, i) =>
     positions.map((other, j) => {
@@ -81,6 +77,5 @@ export function terminalInductance({
   return validateMatrix({
     a: matrix,
     name: "Vertical terminal L",
-    tolerance: TERMINAL_MATRIX_TOLERANCE,
   }).matrix
 }

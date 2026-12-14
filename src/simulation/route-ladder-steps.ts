@@ -3,6 +3,7 @@ import { hypotenuse } from "../kernel"
 import { projectAcGroundedSeries } from "./ac-grounded-series"
 import { arcPoint } from "./arc-point"
 import { delaySecondsPerMetre } from "./delay-seconds-per-metre"
+import { fail } from "./diagnostics"
 import { seriesEnergy } from "./energy/series-energy"
 import { sharedPlaneTimes } from "./energy/shared-plane-times"
 import { shuntEnergy } from "./energy/shunt-energy"
@@ -35,9 +36,6 @@ const DISPERSION_RISE_TIMES = 2
 
 /** More than two wire ends at the same position mark a branch. */
 const THROUGH_CONTACT_COUNT = 2
-
-/** The causal dielectric fit preserves the per-length C value at 1 GHz. */
-const DIELECTRIC_REFERENCE_HZ = 1e9
 
 /** Integrate every local matrix energy onto delay-bounded route-arc cells, independent of curve tessellation. */
 export function* routeLadderSteps({
@@ -330,13 +328,28 @@ export function* routeLadderSteps({
     kind: "R",
   }))
     lines.push(line)
+  const { permittivityFrequencyHz } = extracted.materials
   const rms = extracted.materials.copperRoughnessRmsUm
   const poles = rms
     ? roughCopper({ rmsUm: rms, conductivitySm: extracted.foilConductivitySm })
     : causalLossPoles({
         riseSeconds,
         lowestStimulusFrequencyHz,
+        permittivityFrequencyHz,
       })
+  const { lowHz, highHz } = poles[0].band
+  if (
+    !Number.isFinite(permittivityFrequencyHz) ||
+    permittivityFrequencyHz < lowHz ||
+    permittivityFrequencyHz > highHz
+  )
+    fail(
+      "simulation_capability",
+      `materials.permittivityFrequencyHz must be in the loss fit band ${lowHz} to ${highHz} Hz`,
+      {
+        subjects: [{ kind: "option", id: "materials.permittivityFrequencyHz" }],
+      },
+    )
   const stages = poles.map((_, p) => cells.map((_, i) => `ARCp${p}n${i}`))
   const stripStages = poles.map((_, p) => cells.map((_, i) => `ARCq${p}n${i}`))
   const cellTimes = surfaces && sharedPlaneTimes({ skin, surfaces })
@@ -361,7 +374,7 @@ export function* routeLadderSteps({
   }))
     lines.push(line)
   const dielectricAtReference = causalLossResponse({
-    frequency: DIELECTRIC_REFERENCE_HZ,
+    frequency: permittivityFrequencyHz,
     poles,
   }).dielectricCapacitance
   const capacitance = C.scaled(1)
@@ -392,7 +405,7 @@ export function* routeLadderSteps({
       cells,
       delaySecondsPerMetre: maximumDelaySecondsPerMetre,
     }),
-    cellPlaneTimes: cellTimes?.map((t) => t ?? null),
+    cellPlaneTimes: cellTimes,
     cappedSkinCells,
     lossPoleCount: poles.length,
     wireNodes,

@@ -18,7 +18,7 @@ import { RoutedBoard } from "../../fixtures/routed-2d"
 import { fixtureExperiment } from "../../fixtures/routed-copper"
 import { renderCoreSignals } from "../../support/core-render"
 
-test("projects oblique wire pairs onto their closest-approach transverse spacing", async () => {
+test("a diverging pair couples less than at constant closest spacing", async () => {
   const circuit = await renderCoreSignals(
     <RoutedBoard oblique spacingMm={0.3501} />,
   )
@@ -118,6 +118,22 @@ test("projects oblique wire pairs onto their closest-approach transverse spacing
   })[0][1]
   const expectedCapacitanceF =
     (expectedCapacitancePerM * coupledRecord.lengthMm) / 1000
-  expect(coupledRecord.capacitanceF).toBeCloseTo(expectedCapacitanceF, 18)
-  expect(coupledRecord.capacitanceF).toBeGreaterThan(2e-14)
-})
+  expect(coupledRecord.capacitanceF).toBeLessThan(expectedCapacitanceF)
+  // Fixed 12-panel field mesh, 16 integration subintervals per segment on ohmx-box.
+  const referenceF = 8.864873917828847e-15
+  const refined = routeOblique({
+    geometry,
+    extracted,
+    ladder,
+    scope,
+    materials,
+    refinement: 2,
+  })
+  const refinedF = refined.records.find(
+    (record) => record.capacitanceF !== undefined,
+  )!.capacitanceF!
+  expect(Math.abs(refinedF - referenceF)).toBeLessThan(
+    Math.abs(coupledRecord.capacitanceF! - referenceF),
+  )
+  expect(coupledRecord.capacitanceF! * 1e15).toBeCloseTo(referenceF * 1e15, 1)
+}, 30000)

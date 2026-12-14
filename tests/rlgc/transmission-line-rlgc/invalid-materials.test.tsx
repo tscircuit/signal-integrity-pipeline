@@ -16,6 +16,7 @@ test("rejects invalid soldermask and laminate properties before solving", async 
   for (const materialOverride of [
     { maskThicknessMm: -0.01 },
     { maskThicknessMm: Infinity },
+    { permittivityFrequencyHz: 0 },
     { ...syntheticPhysics.materials, maskRelativePermittivity: 0 },
     { maskLossTangent: NaN },
     { laminateLossTangent: -0.1 },
