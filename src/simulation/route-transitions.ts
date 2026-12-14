@@ -448,7 +448,7 @@ export function routeTransitions({
   output.warnings.push(
     [
       "Signal-to-signal via and via-to-trace mutual coupling is omitted;",
-      "ground loops use up to eight spanning stitches, equipotential planes and outer-wall barrel skin loss.",
+      "ground loops use all eligible spanning stitches, equipotential planes and outer-wall barrel skin loss.",
     ].join(" "),
   )
   if (output.records.some((record) => record.planeSpreading))

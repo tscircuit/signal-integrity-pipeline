@@ -27,7 +27,10 @@ test("a ninth stitch opposite a fence carries current regardless of input order"
     candidates: [...candidates.slice(0, 7), candidates[8], candidates[7]],
   })
   assert.equal(forward.stitches.length, 9)
-  assert.ok(forward.stitches[8].currentFraction > 0)
+  // Direct inversion of the uncapped post matrix and loop matrix, same mesh.
+  const directHenries = 116.937071686442e-12
+  assert.ok(Math.abs(forward.inductanceH / directHenries - 1) < 1e-10)
+  assert.ok(Math.abs(forward.stitches[8].currentFraction - 0.1560543) < 1e-6)
   assert.ok(Math.abs(forward.inductanceH / reversed.inductanceH - 1) < 1e-10)
   assert.ok(
     Math.abs(forward.stitches.reduce((s, p) => s + p.currentFraction, 0) - 1) <

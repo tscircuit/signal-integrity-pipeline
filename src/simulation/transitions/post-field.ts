@@ -1,30 +1,35 @@
 import type { PcbVia } from "circuit-json"
-import { type Matrix, symmetrize } from "../../kernel"
-import { calculateMatrixInverse } from "../../rlgc"
+import type { Matrix } from "../../kernel"
+import { postCurrents } from "./post-currents"
 
-/** Give each round post one potential while allowing surface current to redistribute. */
+/** Currents by post for a unit potential difference from signal to all returns. */
 export function postField({
   posts,
   platingMm,
   subdivisions,
+  height,
+  partial,
 }: {
   posts: PcbVia[]
   platingMm: number
   subdivisions: number
-}): Matrix {
+  height: number
+  partial: Matrix
+}): number[] {
+  if (height === 0) {
+    return postCurrents({
+      rows: partial.map((row, i) => Float64Array.from(row.slice(0, i + 1))),
+      subdivisions: 1,
+    })
+  }
   const radii = posts.map((p) => p.hole_diameter / 2 + platingMm)
-  let diameter = 0
   for (const [i, a] of posts.entries()) {
     for (let j = 0; j < i; j++) {
       const b = posts[j]
-      const distance = Math.hypot(a.x - b.x, a.y - b.y)
-      if (distance <= radii[i] + radii[j])
+      if (Math.hypot(a.x - b.x, a.y - b.y) <= radii[i] + radii[j])
         throw new Error("Overlapping return posts")
-      diameter = Math.max(diameter, distance + radii[i] + radii[j])
     }
   }
-  // Place the reference outside the group. Its constant cancels in closed loops.
-  const scale = 2 * diameter
   const points = posts.flatMap((post, i) =>
     Array.from({ length: subdivisions }, (_, k) => {
       const angle = (2 * Math.PI * k) / subdivisions
@@ -35,18 +40,17 @@ export function postField({
       }
     }),
   )
-  const kernel = points.map((a) =>
-    points.map((b) => {
-      // The product of the other chord lengths on a unit circle is N.
-      // This diagonal recovers log(scale/radius) for uniform surface current.
-      if (a === b) return Math.log((scale * subdivisions) / radii[a.i])
-      return Math.log(scale / Math.hypot(a.x - b.x, a.y - b.y))
-    }),
-  )
-  const currents = calculateMatrixInverse(kernel)
-  const totals = posts.map(() => posts.map(() => 0))
-  for (const [i, a] of points.entries()) {
-    for (const [j, b] of points.entries()) totals[a.i][b.i] += currents[i][j]
-  }
-  return symmetrize(calculateMatrixInverse(totals))
+  // Net current is zero. The arbitrary log reference (one mm) cancels.
+  const rows = points.map((a, i) => {
+    const row = new Float64Array(i + 1)
+    for (let j = 0; j < i; j++) {
+      const b = points[j]
+      row[j] =
+        partial[a.i][b.i] - height * Math.log(Math.hypot(a.x - b.x, a.y - b.y))
+    }
+    // Other chord lengths on the unit circle multiply to N.
+    row[i] = partial[a.i][a.i] + height * Math.log(subdivisions / radii[a.i])
+    return row
+  })
+  return postCurrents({ rows, subdivisions })
 }
