@@ -182,13 +182,24 @@ scale quadratically in the total sample count. Worst-case time is cubic. At 1,00
 16 samples the triangle alone needs about 1 GB per solve. No physical
 correlation follows from agreement between two numerical solvers.
 
-The ohmx-box two-post check uses a 0.2 mm gap and 0.136 mm plated
+For a single return, solve the common gap analytically. In bipolar
+coordinates the two round walls are constant-coordinate curves. For
+radii a and b, centre distance d and separation u of their coordinates,
+`cosh(u) = (d² − a² − b²)/(2ab)`. The potential varies linearly with
+that coordinate. Integrating the normal derivative around a wall cancels
+the coordinate scale factor and gives `2π/u` for unit potential.
+Consequently the gap contributes `μ₀ h u/(2π)` henries. With only one
+return, conservation fixes its current. The exterior terms therefore
+add their equal-and-opposite loop energy unchanged. The implementation
+uses `u = 2 asinh(sqrt((d−a−b)(d+a+b)/(4ab)))` for small wall gaps.
+
+The original ohmx-box two-post check uses a 0.2 mm gap and 0.136 mm plated
 diameters. At 0.3 mm center spacing the external two-cylinder solution
 `μ₀ h acosh(distance / diameter) / π` gives 0.114273 nH. Uniform current
-gave 0.118742 nH (+3.91%). The surface solve gave 0.114299 nH (+0.023%)
+gave 0.118742 nH (+3.91%). The previous surface solve gave 0.114299 nH (+0.023%)
 at 8 samples, 0.114281 nH (+0.0071%) at 12 and 0.114277 nH (+0.0030%)
 at 16. The error decreased at each refinement for spacings of 0.3, 0.4,
-0.6 and 3 mm. This checks round posts in an ideal uniform gap. It does
+0.6 and 3 mm. The direct solution removes that mesh error. Multiple returns still use the surface mesh, which can lose positive energy for gaps below the effective self distance. This checks round posts in an ideal uniform gap. It does
 not establish accuracy for nearly touching walls or a routed transition.
 
 Retained square supply edges also constrain time and route resolution.

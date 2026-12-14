@@ -30,6 +30,26 @@ export function postField({
         throw new Error("Overlapping return posts")
     }
   }
+  if (posts.length === 2) {
+    // Bipolar coordinate separation of disjoint circles. Write acosh(1+x)
+    // as 2 asinh(sqrt(x/2)) to retain precision for a narrow wall gap.
+    const [a, b] = posts
+    const distance = Math.hypot(a.x - b.x, a.y - b.y)
+    const sum = radii[0] + radii[1]
+    const separation =
+      2 *
+      Math.asinh(
+        Math.sqrt(
+          ((distance - sum) * (distance + sum)) / (4 * radii[0] * radii[1]),
+        ),
+      )
+    // With one return the net currents are equal and opposite. The
+    // exterior filament terms depend only on these totals.
+    const exterior =
+      partial[0][0] + partial[1][1] - partial[0][1] - partial[1][0]
+    const current = 1 / (height * separation + exterior)
+    return [current, -current]
+  }
   const points = posts.flatMap((post, i) =>
     Array.from({ length: subdivisions }, (_, k) => {
       const angle = (2 * Math.PI * k) / subdivisions
