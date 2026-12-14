@@ -4,11 +4,13 @@ import React from "react"
 /** One data lane alongside a differential strobe, sharing one package and supply per end. */
 export function DdrStrobe({
   lengthMm = 8,
+  seed = 37,
   splitReferences = false,
   parallel = false,
   slowStrobe = false,
 }: {
   lengthMm?: number
+  seed?: number
   splitReferences?: boolean
   parallel?: boolean
   slowStrobe?: boolean
@@ -197,7 +199,7 @@ export function DdrStrobe({
           driverRef=".TX > .DQ"
           receiverRef=".RX > .DQ"
           pattern="prbs7"
-          seed={37}
+          seed={seed}
         />
         <simulation.pcbdriverreceiverchannel
           name="DQS"

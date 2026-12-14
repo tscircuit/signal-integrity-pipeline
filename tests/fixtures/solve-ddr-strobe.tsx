@@ -17,12 +17,14 @@ export const skipDdrStrobe =
 export async function solveDdrStrobe({
   slowStrobe,
   lengthMm,
+  seed,
 }: {
   slowStrobe: boolean
   lengthMm?: number
+  seed?: number
 }): Promise<RoutedChannelSimulationView> {
   const circuitJson = await renderCoreSignals(
-    <DdrStrobe slowStrobe={slowStrobe} lengthMm={lengthMm} />,
+    <DdrStrobe seed={seed} slowStrobe={slowStrobe} lengthMm={lengthMm} />,
   )
   let ibisCorner: "typical" | "minimum" = "typical"
   if (slowStrobe) ibisCorner = "minimum"
