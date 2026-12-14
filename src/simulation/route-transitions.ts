@@ -31,7 +31,7 @@ import { openStub } from "./transitions/open-stub"
 import { returnLoop } from "./transitions/return-loop"
 import { spanAntipad } from "./transitions/span-antipad"
 import { spanPermittivity } from "./transitions/span-permittivity"
-import { viaField, type ViaFieldKey } from "./transitions/via-field"
+import { type ViaFieldKey, viaField } from "./transitions/via-field"
 import { viaPlaneAntipads } from "./via-antipads"
 
 /** Copper conductivity in siemens per metre. */

@@ -10,7 +10,7 @@ const EXTENT_RATIO = 4
 const GRID_SCALE = 1e6
 
 /** Serialized plane openings, barrel diameter, pad diameter and permittivity. */
-type ViaFieldKey = string
+export type ViaFieldKey = string
 
 /** Axisymmetric electrostatic energy of a through barrel with annular plane openings. */
 export function viaField({
