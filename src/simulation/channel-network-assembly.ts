@@ -207,6 +207,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       panels,
     })
     const transitions = routeTransitions({
+      viaCoaxDiameterMm: this.input.viaCoaxDiameterMm,
       refinement,
       circuit,
       scope,

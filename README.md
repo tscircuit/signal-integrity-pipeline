@@ -67,7 +67,11 @@ check](docs/simulation-accuracy.md#via-aperture-reference) found a 61%
 capacitance overestimate for a 0.3 mm opening in the old coax model.
 All modes now solve the field for through vias with round, centered
 plane openings. The discrepancy on that layered example falls to 2.0% in
-standard and 1.0% in refined. Shared slots retain a flagged approximation.
+standard and 1.0% in refined. For a missing or irregular
+opening, assembly requires an explicit [equivalent coax diameter](docs/simulation-accuracy.md#required-via-geometry)
+for that span. For example, `input.viaCoaxDiameterMm = { pcb_via_0: { barrel: diameterMm } }`
+uses a diameter you supply for the connected barrel. The error identifies
+the exact via and span. No value is needed for measured round openings.
 
 See the [loss equations, regeneration and assumption audit](docs/loss-fit.md).
 
@@ -306,6 +310,7 @@ flowchart TD
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]
   s4 -->|"Netlist"| s5["5. Group return losses, assemble coupled ladders and emit the SPICE deck"]
+  s5 -->|"Missing or irregular opening without a declared equivalent"| stop["Stop with via ID and required span"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
   s6 -->|"Capture and rail checks, withhold receiver margins for unresolved returns, optional sensitivity check"| out[/"Inspection and sealed artifact ledger"/]

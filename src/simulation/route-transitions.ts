@@ -12,7 +12,7 @@ import {
   sourceNetMembers,
 } from "../board"
 import { hypotenuse } from "../kernel"
-import type { Copper, Scope } from "../model"
+import type { Board, Copper, Scope } from "../model"
 import { adjacentReferences } from "./adjacent-references"
 import type { RouteEndpoint } from "./channel-network-assembly"
 import { layerHeight } from "./layer-height"
@@ -41,9 +41,6 @@ const VIA_POSITION_TOLERANCE = 1e-5
 /** Minimum separation between copper heights treated as distinct (mm). */
 const LAYER_HEIGHT_TOLERANCE = 1e-6
 
-/** Default clearance diameter increase over the copper pad (mm). */
-const ANTIPAD_ALLOWANCE_MM = 0.2
-
 /** Diameter-to-radius and square-millimetre conversion in the plated annulus resistance. */
 const ANNULUS_AREA_DIVISOR = 4e6
 
@@ -70,8 +67,10 @@ export function routeTransitions({
   geometry,
   endpoint,
   groundPort,
+  viaCoaxDiameterMm,
   refinement = 1,
 }: {
+  viaCoaxDiameterMm?: Board["viaCoaxDiameterMm"]
   refinement?: number
   circuit: CircuitJson
   scope: Scope
@@ -144,7 +143,8 @@ export function routeTransitions({
       const h = hi - lo
       const diameter =
         physical.hole_diameter + 2 * geometry.stackup.viaPlatingMm!
-      const assumedMm = physical.outer_diameter + ANTIPAD_ALLOWANCE_MM
+      const viaId = physical.pcb_via_id
+      const declared = viaCoaxDiameterMm?.[viaId]
       const spans = physical.layers.map((name) => layerHeight({ layers, name }))
       const bottomMm = Math.min(lo, ...spans)
       const topMm = Math.max(hi, ...spans)
@@ -156,8 +156,14 @@ export function routeTransitions({
         highMm: topMm,
         diameterMm: diameter,
       })
-      const clearance = { planes, diameterMm: diameter, assumedMm }
-      const antipad = spanAntipad({ ...clearance, lowMm: lo, highMm: hi })
+      const clearance = { planes, diameterMm: diameter, viaId }
+      const antipad = spanAntipad({
+        ...clearance,
+        span: "barrel",
+        explicitMm: declared?.barrel,
+        lowMm: lo,
+        highMm: hi,
+      })
       const er = spanPermittivity({
         stackup: geometry.stackup,
         lowMm: lo,
@@ -201,7 +207,7 @@ export function routeTransitions({
       ]
       if (planes.some((p) => p.irregular))
         output.warnings.push(
-          `${physical.pcb_via_id}: Irregular plane opening reduced to the nearest copper radius. Coax capacitance may be overestimated.`,
+          `${physical.pcb_via_id}: Irregular plane opening. Coax diameter is caller-supplied. Pad area uses the nearest copper radius.`,
         )
       const field =
         planes.length > 0 &&
@@ -331,7 +337,13 @@ export function routeTransitions({
         { lowMm: hi, highMm: topMm },
       ]
       const stubs = stubSpans.map(({ lowMm, highMm }) => highMm - lowMm)
+      const stubNames = ["bottomStub", "topStub"] as const
       for (const [i, stub] of stubs.entries()) {
+        const span = stubNames[i]
+        if (!(stub > LAYER_HEIGHT_TOLERANCE) && declared?.[span] !== undefined)
+          throw new Error(
+            `Remove viaCoaxDiameterMm["${viaId}"].${span}. No such stub exists.`,
+          )
         if (!(stub > LAYER_HEIGHT_TOLERANCE)) continue
         const stubStart = [lo, hi][i]
         let tap = b
@@ -344,7 +356,12 @@ export function routeTransitions({
             resistance: (resistance * stub) / h,
             height: stub,
             diameter,
-            antipad: spanAntipad({ ...clearance, ...stubSpans[i] }),
+            antipad: spanAntipad({
+              ...clearance,
+              ...stubSpans[i],
+              span,
+              explicitMm: declared?.[span],
+            }),
             er: spanPermittivity({
               stackup: geometry.stackup,
               ...stubSpans[i],
@@ -372,6 +389,12 @@ export function routeTransitions({
       if (loop) record.planeSpreading = loop.planeSpreading
       if (field) record.viaFieldSubdivisions = subdivisions
       if (planes.length) record.planeAntipads = planes
+      if (declared) {
+        record.viaCoaxDiameterMm = declared
+        output.warnings.push(
+          `${viaId}: using caller-supplied equivalent coax diameters in mm ${JSON.stringify(declared)}. These values are modeling inputs, not measured plane openings.`,
+        )
+      }
       if (unresolved) {
         record.unresolvedReturn = true
         record.returnInductanceH = null
@@ -449,7 +472,7 @@ export function routeTransitions({
     )
   if (viaFields.size) {
     output.warnings.push(
-      "Vias with viaFieldSubdivisions include both end pads and fringing in an isolated axisymmetric field with layered substrate, averaged resin in foil clearances and ideal return planes. Other vias use coax and separate pad estimates, assuming outer pad diameter + 0.20 mm where a clearance is unavailable. Internal pads are omitted.",
+      "Vias with viaFieldSubdivisions include both end pads and fringing in an isolated axisymmetric field with layered substrate, averaged resin in foil clearances and ideal return planes. Other vias use coax and separate pad estimates. Internal pads are omitted.",
     )
   } else {
     output.warnings.push(
@@ -459,7 +482,7 @@ export function routeTransitions({
       ].join(" "),
       [
         "Via capacitance uses enclosed reference-plane openings as coaxial clearances.",
-        "A barrel span without a usable opening assumes outer pad diameter + 0.20 mm.",
+        "Missing or irregular openings require a caller-supplied equivalent diameter.",
       ].join(" "),
     )
   }

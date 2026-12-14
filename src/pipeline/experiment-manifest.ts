@@ -38,6 +38,7 @@ export function experimentManifest({
       models,
       accuracy,
       ibisCorner,
+      viaCoaxDiameterMm: input.viaCoaxDiameterMm,
       materials,
       supplyImpedance,
     }),

@@ -589,10 +589,35 @@ The regression allows 3% in standard, 2% in refined and 0.9% in the spatial tria
 aperture error. Inspect `viaFieldSubdivisions` in the transition. Only
 outer-to-outer vias with at least one measured opening clear of the
 barrel qualify. Every measured ring must stay within 2 µm of its
-inscribed radius. Wider variations trigger a warning and the coax
-estimate using the nearest copper. Other spans retain coax estimates.
-The field solve includes only identified openings. Missing reference
-geometry can bias the result. Neither method establishes real-board accuracy.
+inscribed radius. The field solve includes only identified openings.
+Incomplete plane geometry can bias the result.
+
+### Required via geometry
+
+The pipeline evaluates the connected `barrel`, then any `bottomStub` and
+`topStub` separately. Bottom and top refer to physical stackup position,
+independent of trace direction. An enclosed round opening supplies its
+diameter from the copper. A span with multiple round openings uses the
+nearest plane along each slice in the coax model. Through vias that meet
+the field criteria above use the individual openings in the field solve.
+
+If a span crosses no measurable opening, or one of its openings is
+irregular, assembly stops before ngspice. The error names the PCB via
+and the span. Supply that span's equivalent coax outer diameter in
+`input.viaCoaxDiameterMm`, keyed by `pcb_via_id`. It must be finite and
+larger than the plated barrel diameter. Do not specify a diameter for a
+measured round span or an absent stub. The plan records the declarations.
+Each affected transition records the supplied values and emits a warning.
+
+An equivalent diameter describes a model. For a span of length ℓ and
+plated diameter d, the coax equation is C = 2πεℓ / ln(D/d). If an
+independent extraction supplies **barrel-only** C, solve for
+D = d exp(2πεℓ/C) with consistent SI units. Use the same dielectric as
+the span. Do not include pad capacitance twice. For a stub the same D
+sets both inductance and capacitance. This cannot reproduce arbitrary
+3D fields. Irregular end-pad area still uses nearest copper. If there
+is no credible equivalent, correct the board geometry or leave the
+simulation blocked. The former pad diameter plus 0.20 mm rule is removed.
 
 ### Forwarded clock
 

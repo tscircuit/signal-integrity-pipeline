@@ -41,6 +41,7 @@ export interface Experiment {
   readonly artifactPrefix: string
   readonly ibisSources: Board["ibisSources"]
   readonly ibisSwitchingCoefficientTolerance?: number
+  readonly viaCoaxDiameterMm?: Board["viaCoaxDiameterMm"]
   readonly materials?: Partial<Dielectric>
   readonly panelsPerEdge?: number
   readonly copper?: Copper

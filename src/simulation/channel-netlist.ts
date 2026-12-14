@@ -67,6 +67,7 @@ export class ChannelNetlistSolver extends BaseSolver {
       circuitJson: snapshot(input.circuitJson),
       copper: input.copper,
       rlgc: input.rlgc,
+      viaCoaxDiameterMm: snapshot(input.viaCoaxDiameterMm),
       materials: input.materials,
       panelsPerEdge: input.panelsPerEdge,
       ...snapshot({

@@ -69,6 +69,7 @@ export function buildExperiment({
     artifactPrefix,
     ibisSwitchingCoefficientTolerance: input.ibisSwitchingCoefficientTolerance,
     ibisSources: input.ibisSources,
+    viaCoaxDiameterMm: input.viaCoaxDiameterMm,
     materials: input.materials,
   })
 }
