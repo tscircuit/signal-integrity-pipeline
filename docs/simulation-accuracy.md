@@ -217,7 +217,7 @@ This measures agreement among sampled waveforms. It cannot detect an
 error shared by all three runs. The screen reports `sensitive` if the
 spread exceeds 10 mV anywhere or
 `decisionChanged` is true for any probe. The latter compares sampled and
-missed center counts, whether a quiet signal left its guaranteed band,
+which bit centers were missed, whether a quiet signal left its guaranteed band,
 and whether an observed opening survives all three trials. A missing
 arrival result in one trial invalidates an otherwise present opening.
 For aligned signals, `windowLossSeconds` subtracts the shared width
@@ -355,7 +355,10 @@ transmitter bit centers, beginning half a bit after the declared offset.
 The command pattern already represents output logic. Linear interpolation
 gives a signed margin of Vinl minus voltage for a zero or voltage minus Vinh
 for a one. Negative means outside the expected region. `missedCenters`
-counts negative samples. Check `sampledBits` before interpreting zero misses.
+counts negative samples. `missedCenterBits` lists their zero-based indices
+from the start of the stimulus, continuing across pattern repeats. Moving
+a miss from one bit to another changes the checked decision even with
+the same count and worst voltage. Check `sampledBits` before interpreting zero misses.
 `worstCenterV` and `worstCenterSeconds` are absent if no center was captured.
 
 For a constant generated pattern, `constantPatternMarginV` covers every
