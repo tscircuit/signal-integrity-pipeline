@@ -2,7 +2,6 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { formatSpiceVectors } from "../../../src/observation"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
-import { probeMeasurements } from "../../../src/pipeline/probe-measurements"
 import {
   savedVectors,
   transientDurationSeconds,
@@ -52,25 +51,6 @@ test("only the actual positive-minus-negative voltage gets differential logic gu
   assert.equal(pair.guides?.low, -0.2)
   assert.equal(pair.guides?.high, 0.2)
   assert.ok(pair.margin?.sampledBits)
-  // Reuse the identical capture to isolate the evidence gate.
-  const [experiment] = solver.experimentsAfter("ChannelTransientAnalysisSolver")
-  const [blocked] = probeMeasurements({
-    capture: run.capture,
-    experiment: {
-      ...experiment,
-      deck: {
-        ...experiment.deck!,
-        evidence: {
-          ...experiment.deck!.evidence,
-          transitions: [{ unresolvedReturn: true }],
-        },
-      },
-    },
-  })
-  assert.equal(blocked.unresolvedReturn, true)
-  assert.equal(blocked.maximumV, pair.maximumV)
-  assert.equal(blocked.margin, undefined)
-  assert.equal(blocked.strobe, undefined)
   assert.ok(legs.length >= 2)
   for (const leg of legs) assert.equal(leg.guides, undefined)
 })

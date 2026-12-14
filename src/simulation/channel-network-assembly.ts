@@ -32,6 +32,7 @@ import { dieProbes } from "./netlist/die-probes"
 import { namespaceSpice } from "./netlist/namespace-spice"
 import { spiceWords } from "./netlist/spice-words"
 import { offsetPoint } from "./offset-point"
+import { requireReturnPath } from "./require-return-path"
 import { type RouteContactKey, routeContactKey } from "./route-contact-key"
 import type { RouteLadder } from "./route-ladder"
 import { routeLadderSteps } from "./route-ladder-steps"
@@ -215,6 +216,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       endpoint,
       groundPort: channelNetlist.groundSourcePortId,
     })
+    requireReturnPath(transitions.records)
     const options = db.simulation_experiment.get(id)?.spice_options
     const reltol = finite({
       input: options?.reltol ?? standardSpiceOptions.reltol,

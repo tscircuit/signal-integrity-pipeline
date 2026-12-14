@@ -308,10 +308,18 @@ export function routeTransitions({
         inductanceH = 0
         returnInductanceH = loop.inductanceH
       }
+      // Distinct plane pairs can have the same mean height.
+      const sameReferences =
+        before.length === after.length &&
+        before.every((a) =>
+          after.some(
+            (b) => a.layer === b.layer && a.sourceNetId === b.sourceNetId,
+          ),
+        )
       const unresolved =
         !before.length ||
         !after.length ||
-        (heightDifference >= LAYER_HEIGHT_TOLERANCE && !loop) ||
+        (!sameReferences && !loop) ||
         (!groundOnly &&
           new Set(references.map((ref) => ref.sourceNetId)).size > 1)
       const annulus = diameter ** 2 - physical.hole_diameter ** 2
@@ -399,7 +407,7 @@ export function routeTransitions({
         record.unresolvedReturn = true
         record.returnInductanceH = null
         output.warnings.push(
-          `${physical.pcb_via_id}: unresolved reference transfer. Only the signal barrel is modeled for series inductance. Receiver margins and strobe timing are withheld for this simulation.`,
+          `${physical.pcb_via_id}: unresolved reference transfer. Only the signal barrel is modeled for series inductance. Deck assembly requires a resolved return path.`,
         )
       }
       output.records.push(record)
