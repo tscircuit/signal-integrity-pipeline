@@ -5,6 +5,7 @@ const raise = diagnostics("buffers", [
   "converter_version",
   "vendor_hash",
   "ibis_asset",
+  "ibis_model",
   "ibis_asset_missing",
   "ibis_capability_unsupported",
   "ibis_component_missing",

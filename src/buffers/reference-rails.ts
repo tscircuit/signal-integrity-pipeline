@@ -34,10 +34,15 @@ export function referenceRails({
     })
   } catch (error) {
     if (error instanceof IbisReferenceError) {
+      const init = {
+        cause: error,
+        upstream: { source: "ibis-to-spice" as const, code: error.code },
+        subjects: [{ kind: "record" as const, id: port }],
+      }
       if (error.reason === "ambiguous")
-        fail("ibis_reference_ambiguous", `${port}: ${error.message}`)
+        fail("ibis_reference_ambiguous", `${port}: ${error.message}`, init)
       if (error.reason === "shorted")
-        fail("ibis_reference_short", `${port}: ${error.message}`)
+        fail("ibis_reference_short", `${port}: ${error.message}`, init)
     }
     failReferenceVoltage({ buffer, error })
   }

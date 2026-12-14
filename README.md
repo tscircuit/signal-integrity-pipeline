@@ -59,6 +59,17 @@ try {
 }
 ```
 
+Before solving, inspect `solver.boardIssues` for Circuit JSON records carrying
+`error_type` or `warning_type`. Each read returns a copy. For example, narrow
+on `issue.type === "pcb_trace_error"` to read `pcb_trace_id` and `pcb_port_ids`.
+The list covers the entire board, including unrelated routes. Check the
+original severity and scope when deciding whether to proceed. The pipeline
+does not automatically reject every board issue.
+
+During IBIS parsing and conversion, `issue.code === "ibis_model"` can carry
+`issue.upstream` with source `"ibis-to-spice"` and its original code, such as
+`"missing_corner"`. Reference errors keep their more specific pipeline codes.
+
 Use `code` for decisions and `subjects` for exact IDs. The displayed message
 and the debugger's `solver.error` can change wording. The local HTTP service
 sends a structured `diagnostic` alongside its display string when available.

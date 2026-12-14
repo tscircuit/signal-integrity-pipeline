@@ -9,6 +9,7 @@ import { referenceRails } from "./reference-rails"
 import { selectedModelName } from "./selected-model-name"
 import { loadModelSource } from "./source"
 import type { IbisSources } from "./types"
+import { withIbisDiagnostic } from "./with-ibis-diagnostic"
 
 /** Circuit and assets to inspect for the requested source ports. */
 type PinInspectionOptions = {
@@ -49,7 +50,10 @@ export function inspectPins({
         sources,
       })
       ibisSource = {
-        document: parseIbis(text),
+        document: withIbisDiagnostic({
+          modelId: model.simulation_ibis_model_id,
+          read: () => parseIbis(text),
+        }),
         sourceSha256: evidence.sourceSha256,
       }
       inspectedSources.set(path, ibisSource)
@@ -60,15 +64,24 @@ export function inspectPins({
       fail(
         "ibis_component_missing",
         `IBIS component ${model.ibis_component_name} is missing`,
+        { subjects: [{ kind: "model", id: model.simulation_ibis_model_id }] },
       )
     for (const [pin, port] of selected) {
       if (boundPorts.has(port))
-        fail("ibis_pin_bound_twice", `${port}: more than one IBIS pin binding`)
+        fail(
+          "ibis_pin_bound_twice",
+          `${port}: more than one IBIS pin binding`,
+          { subjects: [{ kind: "record", id: port }] },
+        )
       boundPorts.add(port)
       const binding: PinBinding = { corner, port, pin, model, component }
       const name = selectedModelName({ binding, selectors: document.selectors })
       if (name === undefined) continue
-      const buffer = document.getBuffer(name)
+      const buffer = withIbisDiagnostic({
+        modelId: model.simulation_ibis_model_id,
+        port,
+        read: () => document.getBuffer(name),
+      })
       pins.set(port, {
         ...binding,
         ibisSource,

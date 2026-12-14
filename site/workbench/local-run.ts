@@ -243,21 +243,6 @@ export async function runLocalSimulation({
       message: status.version ?? "Local ngspice available",
     })
     const db = cju([...input.circuit])
-    for (const issue of db.pcb_trace_error.list()) {
-      log({
-        stage: "Board",
-        level: issue.is_fatal ? "Error" : "Warning",
-        message: issue.message,
-        code: issue.error_type,
-        targets: [
-          issue.pcb_trace_id,
-          ...issue.pcb_port_ids.flatMap((id) => {
-            const port = db.pcb_port.get(id)?.source_port_id
-            return port ? [port] : []
-          }),
-        ],
-      })
-    }
     const problem = localProblem({ input, simulation })
     const solver = new RoutedPipelineSolver({
       input: {
@@ -273,6 +258,26 @@ export async function runLocalSimulation({
         progress: (message) => log({ stage, level: "Info", message }),
       },
     })
+    for (const issue of solver.boardIssues) {
+      const targets: string[] = []
+      if (issue.type === "pcb_trace_error") {
+        targets.push(
+          issue.pcb_trace_id,
+          ...issue.pcb_port_ids.flatMap((id) => {
+            const port = db.pcb_port.get(id)?.source_port_id
+            if (port) return [port]
+            return []
+          }),
+        )
+      }
+      let code: string
+      let level: LogEntry["level"] = "Warning"
+      if ("error_type" in issue) {
+        code = issue.error_type
+        if (!("is_fatal" in issue) || issue.is_fatal !== false) level = "Error"
+      } else code = issue.warning_type
+      log({ stage: "Board", level, message: issue.message, code, targets })
+    }
     let budget = performance.now() + 16
     for (const [index, { solverName }] of routedStages.entries()) {
       stage = solverName

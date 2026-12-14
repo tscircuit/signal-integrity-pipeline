@@ -6,6 +6,7 @@ import {
 } from "@tscircuit/solver-utils"
 import type { GraphicsObject } from "graphics-debug"
 import {
+  type CircuitJson,
   CopperGeometryExtractionStage,
   getBoardBounds,
   routeBoardDrawing,
@@ -39,6 +40,12 @@ import { routedStage } from "./routed-stage"
 import type { RoutedStageSolver } from "./routed-stage-solver"
 import { RoutedTransientStage } from "./routed-transient-stage"
 import { TransientChannelSimulationPlanSolver } from "./transient-channel-simulation-plan"
+
+/** Original typed board records, including the identifiers supplied by core. */
+export type BoardIssue = Extract<
+  CircuitJson[number],
+  { error_type: string } | { warning_type: string }
+>
 
 /** All six rows exist before the first step and publish their results in planning order. */
 export const routedStages = [
@@ -125,6 +132,17 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
   constructor({ input, context }: { input: Board; context: SolverContext }) {
     super(captureBoard(input))
     this.context = context
+  }
+  /** Inspect upstream issues even when planning fails, without exposing mutable solver input. */
+  get boardIssues(): readonly BoardIssue[] {
+    return structuredClone(
+      this.inputProblem.circuitJson.filter(
+        (item): item is BoardIssue =>
+          item != null &&
+          typeof item === "object" &&
+          ("error_type" in item || "warning_type" in item),
+      ),
+    )
   }
   /** Execute each vendor column sequentially, preserving evidence and rejecting incomplete sweeps. */
   static async sweepIbisCorners({
