@@ -5,30 +5,20 @@ import { causalLossPoles, causalLossResponse } from "../../../src/extraction"
 /** Qualify the fitted band against the original model. */
 const MINIMUM_FREQUENCY = 20e6
 const MAXIMUM_FREQUENCY = 2.5e9
-const MAXIMUM_CROSSOVER = 25e6
+// Cover the entire wide band, including crossovers above the reduced band.
+const MAXIMUM_CROSSOVER = 5e9
 const RELATIVE_TOLERANCE = 0.05
 
 test("bounds the shifted skin response across the qualified crossover band", () => {
   const band = {
     riseSeconds: 300e-12,
     lowestStimulusFrequencyHz: MINIMUM_FREQUENCY,
-    maximumCrossoverRate: 2 * Math.PI * MAXIMUM_CROSSOVER,
   }
   const poles = causalLossPoles(band)
   const widePoles = causalLossPoles()
   assert.equal(poles.length, 5)
-  for (const crossover of [MAXIMUM_CROSSOVER + 1, 1e9]) {
-    assert.deepEqual(
-      causalLossPoles({
-        ...band,
-        maximumCrossoverRate: 2 * Math.PI * crossover,
-      }),
-      widePoles,
-    )
-  }
-
   for (let i = 0; i <= 100; i++) {
-    const crossover = (MAXIMUM_CROSSOVER * i) / 100
+    const crossover = (i ** 2 * MAXIMUM_CROSSOVER) / 100 ** 2
     const shift = 2 * Math.PI * crossover
     for (let j = 0; j <= 200; j++) {
       const frequency =

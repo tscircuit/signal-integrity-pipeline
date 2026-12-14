@@ -185,3 +185,33 @@ at 50 MHz went from −1.36% to −13.75% against the filament reference.
 The 0.2 × 0.035 mm trace at 10 MHz went from −0.79% to −13.47%.
 A one-dimensional sheet cannot represent lateral current redistribution.
 We did not adopt that replacement or tune a multiplier to these traces.
+
+### Why no crossover cutoff is needed
+
+The old 25 MHz limit came from the range of the comparison between two
+tables. For the direct interpolant, write r = |P(−t)/P(t)|. Substituting
+in F gives relative complex impedance error at most 2r/(1−r) for the
+smooth conductor including DC. Each factor has magnitude
+
+    |(t−b)/(t+b)| = |s−s_node| / |t+b|².
+
+Increasing a cannot increase this ratio. Indeed the derivative of
+ln|t+b| with respect to a is Re(1/(2tb)), nonnegative because both
+square roots have arguments between −π/4 and π/4. The DC node factor
+is at most one, including its limit at a = 0. At a = 0 the negative
+frequency nodes have unit magnitude ratios. The positive nodes each
+give |tanh((ln f − ln f_node)/4)|.
+
+Thus one product on log frequency bounds **every** nonnegative crossover.
+Each factor is at most one and changes at most 1/4 per unit log frequency.
+The product changes at most n/4, so add n/4 times half the grid step to
+the sampled maximum. The calculation in `tools/reference/loss.py` gives
+a whole-band relative complex impedance bound below **0.73%** for five
+branches and **0.049%** for nine, ignoring floating-point roundoff.
+For resistance alone multiply this bound by √2 since |t| ≤ √2 Re t.
+For reactance, keep the DC factor |(t−√a)/(t+√a)| = Im t/(Re t+√a)
+in the numerator of the error bound. Dividing by Im t again costs at
+most √2. This bounds the smooth strip equation only. Physical copper,
+the unshifted table and receiver voltages have separate errors.
+The 100,001-point grid controls the looseness of the bound. It never
+selects a circuit coefficient.

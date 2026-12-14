@@ -100,7 +100,20 @@ def shifted(model, shift, f):
     ) / np.sqrt(f)
 
 
+def interpolation_bound(count, low, high):
+    """Bound complex relative error over continuous frequency and all DC shifts."""
+    span = np.log(high / low)
+    u = np.linspace(0, span, 100001)
+    nodes = span * (1 - np.cos(np.pi * (np.arange(count) + 0.5) / count)) / 2
+    factors = np.abs(np.tanh((u[:, None] - nodes) / 4))
+    # Each factor is at most one and 1/4-Lipschitz in log frequency.
+    upper = np.prod(factors, axis=1).max() + count * (u[1] - u[0]) / 8
+    return 2 * upper / (1 - upper)
+
+
 if __name__ == "__main__":
+    for count, low, high in [(5, 20e6, 2.5e9), (9, 10e6, 5e9)]:
+        print(count, "direct strip relative impedance bound", interpolation_bound(count, low, high))
     reference = wide()
     reduced = edge(reference)
     assert np.all(check(reference, 10e6, 5e9) < 0.01)
