@@ -759,6 +759,16 @@ A single-ended clock must reach both logic bands around its received crossing.
 The swing may finish after the next launch but must reach the band before
 the clock crosses the midpoint again.
 A 2 mV ripple around the midpoint otherwise appears to be a valid edge.
+
+Two consecutive samples exactly at the clock midpoint leave the crossing
+time undefined under linear interpolation. An interval overlapping that
+plateau is ambiguous. For example, a differential clock at zero from 1.60
+to 1.95 ns with data leaving its band at 1.85 ns previously reported
+250 ps of hold. The same samples also permit a crossing after the data
+became invalid. Withhold timing and sampled voltage margin in this case.
+A single sample on a monotone crossing still identifies one instant.
+This checks only an exact plateau in the recorded samples. It imposes
+no minimum slew rate or additional voltage tolerance.
 `clockCheck` distinguishes this test from a differential swing check and from `zero-crossing-only`,
 which cannot reject small swings without a differential input specification.
 `ambiguousBits` and `missedBits` list the affected zero-based bit indices.

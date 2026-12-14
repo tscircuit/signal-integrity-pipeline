@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { strobeTiming } from "../../../src/pipeline/strobe-timing"
 import { strobeInput } from "../../fixtures/strobe-input"
 
-test("the first end of a flat differential clock crossing currently determines hold time", async () => {
+test("a flat differential clock crossing cannot establish hold time", async () => {
   const input = await strobeInput()
   const timing = strobeTiming({
     ...input,
@@ -12,6 +12,8 @@ test("the first end of a flat differential clock crossing currently determines h
     clockGuides: { low: -0.1, high: 0.1, differential: true },
     data: [0, 2, 2, 2, 0.5, 0, 0],
   })
-  assert.equal(timing?.ambiguousEdges, 0)
-  assert.equal(Math.round(timing!.minimumAfterSeconds! * 1e12), 250)
+  assert.deepEqual(timing?.ambiguousBits, [1])
+  assert.equal(timing?.minimumAfterSeconds, undefined)
+  assert.equal(timing?.minimumDataMarginV, undefined)
+  assert.equal(timing?.minimumClockDelaySeconds, undefined)
 })

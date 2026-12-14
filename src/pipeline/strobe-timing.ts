@@ -86,6 +86,15 @@ export function strobeTiming({
     while (cursor < times.length) {
       const a = clock[cursor - 1]
       const b = clock[cursor]
+      // Linear interpolation has infinitely many crossing times on this
+      // segment. Choosing either endpoint can invent setup or hold time.
+      if (
+        a === midpoint &&
+        b === midpoint &&
+        times[cursor] > start &&
+        times[cursor - 1] < end
+      )
+        edge = -2
       if (a < midpoint !== b < midpoint) {
         const t =
           times[cursor - 1] +
