@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { Fragment } from "react"
 import { returnLoop } from "../../../../src/simulation/transitions/return-loop"
 import { renderCoreBoard } from "../../../support/core-render"
 
@@ -20,16 +21,17 @@ test("rotating three barrels preserves the ideal plane boundary solution", async
           <net name="GND" />
           <net name="S" />
           {[0, 0.6, 1.2].map((d, i) => (
-            <via
-              key={d}
-              name={`V${i}`}
-              pcbX={d * Math.cos(angle)}
-              pcbY={d * Math.sin(angle)}
-              layers={["top", "inner1", "inner2", "bottom"]}
-              holeDiameter={0.3}
-              outerDiameter={0.44}
-              connectsTo={i === 0 ? "net.S" : "net.GND"}
-            />
+            <Fragment key={d}>
+              <via
+                name={`V${i}`}
+                pcbX={d * Math.cos(angle)}
+                pcbY={d * Math.sin(angle)}
+                layers={["top", "inner1", "inner2", "bottom"]}
+                holeDiameter={0.3}
+                outerDiameter={0.44}
+                connectsTo={i === 0 ? "net.S" : "net.GND"}
+              />
+            </Fragment>
           ))}
         </board>
       ),
