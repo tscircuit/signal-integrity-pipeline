@@ -129,6 +129,36 @@ The data peak moved closer to the finer result, while the positive victim
 peak moved farther away. Several settings changed together. This exercise
 measures sensitivity to numerical choices and supplies no physical ground truth.
 
+### Angled traces
+
+The oblique correction solves a parallel cross section at the closest
+centreline distance. It uses the same distance recorded in the evidence.
+Previously a 0.3501 mm spacing on the TSX fixture became 0.351 mm,
+reducing the calculated capacitor from 22.906 fF to 22.827 fF.
+This comparison isolates rounding within the surrogate. The actual
+field varies along both wires, and the model omits magnetic coupling.
+
+Allocate length before solving. Parallel sections and nearer encounters
+consume each wire's available length against the other trace. A zero
+length contributes zero capacitance regardless of the field. Retain its
+record and skip its solve. For each wire the subtraction is end minus
+start minus used length. Treat a remainder within one relative floating
+point spacing per operand as unresolved, using
+`Number.EPSILON * (abs(end) + abs(start) + used)` in mm. Both wires must
+resolve the length. This screens cancellation in the final subtraction,
+without claiming a bound on earlier geometry errors. On the tuned pair
+it removes a 4.44 × 10⁻¹⁶ mm remainder. There is no longer a separate
+10⁻²³ F cutoff.
+
+On ohmx-box, running `routeOblique` four times on the same prepared
+`routeTunedPair()` fixture took 4.07–4.40 s per call before and
+0.38–0.41 s after. Unique solves fell from 319 to 25 and both versions
+emitted 69 capacitors. This excludes board preparation and ngspice.
+The new method retains cross sections until allocation and exact
+spacing can reduce cache reuse on other layouts. The nearest-first
+assignment and the crossing length limit of twice the reference gap
+divided by the sine of the crossing angle are still approximations.
+
 ## Check the stimulus before interpreting a flat trace
 
 On the same layout with the locked SN74LVC1G04 model and pattern `01`,
@@ -1057,34 +1087,3 @@ combined endpoints would also include corner drift. In checked mode,
 a change greater than 1% of a bit in any of the three delay statistics
 flags numerical sensitivity. These summaries do not compare individual
 edge times when the extrema stay fixed.
-
-
-### Angled traces
-
-The oblique correction solves a parallel cross section at the closest
-centreline distance. It uses the same distance recorded in the evidence.
-Previously a 0.3501 mm spacing on the TSX fixture became 0.351 mm,
-reducing the calculated capacitor from 22.906 fF to 22.827 fF.
-This comparison isolates rounding within the surrogate. The actual
-field varies along both wires, and the model omits magnetic coupling.
-
-Allocate length before solving. Parallel sections and nearer encounters
-consume each wire's available length against the other trace. A zero
-length contributes zero capacitance regardless of the field. Retain its
-record and skip its solve. For each wire the subtraction is end minus
-start minus used length. Treat a remainder within one relative floating
-point spacing per operand as unresolved, using
-`Number.EPSILON * (abs(end) + abs(start) + used)` in mm. Both wires must
-resolve the length. This screens cancellation in the final subtraction,
-without claiming a bound on earlier geometry errors. On the tuned pair
-it removes a 4.44 × 10⁻¹⁶ mm remainder. There is no longer a separate
-10⁻²³ F cutoff.
-
-On ohmx-box, running `routeOblique` four times on the same prepared
-`routeTunedPair()` fixture took 4.07–4.40 s per call before and
-0.38–0.41 s after. Unique solves fell from 319 to 25 and both versions
-emitted 69 capacitors. This excludes board preparation and ngspice.
-The new method retains cross sections until allocation and exact
-spacing can reduce cache reuse on other layouts. The nearest-first
-assignment and the crossing length limit of twice the reference gap
-divided by the sine of the crossing angle are still approximations.
