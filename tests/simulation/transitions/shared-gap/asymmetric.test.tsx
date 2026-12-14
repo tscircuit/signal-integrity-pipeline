@@ -92,4 +92,33 @@ test("four signals sharing seven stitches conserve return current and magnetic r
       }
     }
   }
+
+  // Unequal upper leads between the first two posts. The other two
+  // ports only have lower leads and must stay isolated from the uppers.
+  const lengths = [0.14, 0.31]
+  const leads = sharedGap({
+    signals: signals.map((s, i) => {
+      if (i < 2) return { ...s, upperLeadMm: lengths[i] }
+      return { ...s, lowerLeadMm: 0.1 }
+    }),
+    candidates: posts.slice(4),
+    height: 0.2,
+    platingMm: 0.018,
+    subdivisions: 12,
+  })
+  const d = Math.hypot(posts[0].x - posts[1].x, posts[0].y - posts[1].y)
+  const [a, b] = lengths
+  const intervals = 128
+  let mutualPh = 0
+  for (let i = 0; i < intervals; i++) {
+    for (let j = 0; j < intervals; j++) {
+      const z = ((i + 0.5) * a - (j + 0.5) * b) / intervals
+      mutualPh += (100 * a * b) / (intervals ** 2 * Math.hypot(d, z))
+    }
+  }
+  assert.ok(
+    Math.abs(leads[0].inductanceH[1] * 1e12 - referencePh[0][1] - mutualPh) <
+      1e-6,
+  )
+  assert.ok(Math.abs(leads[0].inductanceH[2] * 1e12 - referencePh[0][2]) < 1e-6)
 })
