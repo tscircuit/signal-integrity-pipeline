@@ -38,6 +38,21 @@ export function arrivalWindow(
     }
     if (rising && (a >= midpoint || b < midpoint)) continue
     if (!rising && (a <= midpoint || b > midpoint)) continue
+    // A single midpoint knot can be a crossing. A plateau has no unique
+    // time, and a reversal before reaching the target band may be noise.
+    let j = i
+    if (b === midpoint) j++
+    for (; j < values.length; j++) {
+      const v = values[j]
+      if (rising) {
+        if (v <= midpoint) return "ambiguous"
+        if (v >= high) break
+      } else {
+        if (v >= midpoint) return "ambiguous"
+        if (v <= low) break
+      }
+    }
+    if (j === values.length) return "ambiguous"
     const crossing =
       times[i - 1] + ((times[i] - times[i - 1]) * (midpoint - a)) / (b - a)
     // Another command of the same polarity makes a missing pulse

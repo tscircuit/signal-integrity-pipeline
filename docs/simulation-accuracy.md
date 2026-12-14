@@ -526,8 +526,12 @@ on the result. Neither check models setup, hold, jitter or clock recovery.
 If another transition in the same direction has already launched by
 the first crossing, a dropped pulse and long propagation delay can look
 identical. The result sets `margin.ambiguousArrival` and withholds the
-aligned and common windows. A spurious earlier crossing can still
-misalign the pattern.
+aligned and common windows. The same applies when the first crossing
+dwells at the midpoint, returns to it before reaching the target logic
+band, or never reaches that band within the capture. The algorithm does
+not skip a bad first edge to find a better fit later. Raw bit centers
+and the unshifted window remain available. A full-swing spurious pulse
+can still misalign the pattern.
 Do not infer channel flight time alone from a delay that includes the driver.
 
 On ohmx-box the checked SN74LVC1G04 two-trace sweep at 25 Mbps used

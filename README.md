@@ -338,6 +338,7 @@ flowchart LR
   queue <-->|"isolated temp dir · OMP_NUM_THREADS=1"| native["Local ngspice on PATH"]
   disconnect["HTTP client disconnects"] --> queue
   queue --> cancelled["Withdraw queued run or terminate active ngspice"]
+  capture --> arrival["Require a unique data midpoint crossing through to the target logic band for alignment"]
   transient --> capture["Actual waveform samples"]
   capture --> timing["Check receiver bands, center searches on the first received clock edge and measure delay and data at qualified crossings"]
 ```
