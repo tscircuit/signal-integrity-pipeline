@@ -503,7 +503,7 @@ export function routeTransitions({
   }
   output.warnings.push(
     [
-      "Magnetic coupling covers only signals spanning the same pair of ground pours with one reference at each end. Other via pairs, mutual capacitance, lead coupling and via-to-trace coupling are omitted;",
+      "Magnetic coupling covers only signals spanning the same pair of ground pours with one reference at each end. Same-side exterior leads use free-space filaments. Other via pairs, mutual capacitance and via-to-trace coupling are omitted;",
       "ground loops use all eligible spanning stitches, equipotential planes and outer-wall barrel skin loss.",
     ].join(" "),
   )

@@ -88,6 +88,24 @@ test("two signals share the magnetic field of one equidistant ground post", asyn
     const coefficient = Number(couplings[0].split(" ").at(-1))
     // Independent line-source solution in tools/reference/posts.py, 48 and 60 points.
     let expectedH = 393.183573281995e-12
+    // Direct midpoint integration of the Neumann kernel. The two
+    // signals are 1 mm apart, and both start and finish on outer layers.
+    const layers = geometry.stackup.copperLayers
+    const bottom = layers[0]
+    const top = layers.at(-1)!
+    const lengths = [
+      layers[1].zMaxMm - (bottom.zMinMm + bottom.zMaxMm) / 2,
+      (top.zMinMm + top.zMaxMm) / 2 - layers.at(-2)!.zMinMm,
+    ]
+    const intervals = 256
+    for (const length of lengths) {
+      const step = length / intervals
+      for (let i = 0; i < intervals; i++) {
+        for (let j = 0; j < intervals; j++) {
+          expectedH += (1e-10 * step ** 2) / Math.hypot(1, (i - j) * step)
+        }
+      }
+    }
     if (reverse) expectedH = -expectedH
     const self = lines.filter(
       (line) => line.startsWith("LVT0 ") || line.startsWith("LVT1 "),

@@ -58,7 +58,26 @@ export function sharedGap({
         filamentIntegral({ z: upperLeadMm, d })
       return gap[i].map((value, j) => {
         if (i === j) return (value + leads) * POST_INDUCTANCE_PER_MM
-        return value * direction * signals[j].direction * POST_INDUCTANCE_PER_MM
+        const other = signals[j]
+        const spacing = Math.hypot(
+          signal.x - other.signal.x,
+          signal.y - other.signal.y,
+        )
+        // The integral over [0,a] x [0,b] is half the sum of the two
+        // square integrals minus the square over the unmatched length.
+        let mutual = value
+        for (const [a, b] of [
+          [lowerLeadMm, other.lowerLeadMm],
+          [upperLeadMm, other.upperLeadMm],
+        ]) {
+          if (a === 0 || b === 0) continue
+          mutual +=
+            (filamentIntegral({ z: a, d: spacing }) +
+              filamentIntegral({ z: b, d: spacing }) -
+              filamentIntegral({ z: a - b, d: spacing })) /
+            2
+        }
+        return mutual * direction * other.direction * POST_INDUCTANCE_PER_MM
       })
     },
   )
