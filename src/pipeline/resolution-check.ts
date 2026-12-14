@@ -158,6 +158,9 @@ export function resolutionCheck({
         margins.some(
           (margin) =>
             margin?.missedCenters !== margins[0]?.missedCenters ||
+            margin?.missedCenterBits.some(
+              (bit, j) => bit !== margins[0]?.missedCenterBits[j],
+            ) ||
             margin?.sampledBits !== margins[0]?.sampledBits ||
             (margin?.constantPatternMarginV ?? 0) < 0 !==
               (margins[0]?.constantPatternMarginV ?? 0) < 0,

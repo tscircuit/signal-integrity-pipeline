@@ -98,7 +98,8 @@ corner summaries, suppressing combined timing. Missing ranges are untested.
 A stable numerical result can still exceed the modeled voltages.
 
 Read `measurements` for voltage extrema, swing and optional scalar threshold
-entries. Inspect `margin.missedCenters` on driven receivers. A differential
+entries. Inspect `margin.missedCenters` and the zero-based bit indices in
+`margin.missedCenterBits` on driven receivers. A differential
 pair needs an ordered IBIS `[Diff Pin]` match with a positive `vdiff`
 for logic margins. Check [the 800 Mbps strobe example](docs/simulation-accuracy.md#differential-strobe)
 for its limits.

@@ -41,6 +41,12 @@ test("one miss in a different bit is sensitive below the voltage screen", async 
       measurements: [{ ...run.measurements[0], margin }],
     }
   })
+  assert.deepEqual(base.measurements[0].margin.missedCenterBits, [0])
+  assert.deepEqual(time.measurements[0].margin.missedCenterBits, [1])
+  assert.equal(
+    resolutionCheck({ base, time: base, space: base }).status,
+    "stable",
+  )
   const result = resolutionCheck({ base, time, space: base })
   assert.ok(result.probes[0].maxSpreadV < result.thresholdV)
   assert.equal(result.status, "sensitive")

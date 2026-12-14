@@ -11,6 +11,7 @@ export interface ReceiverMargin {
   samplingWindow?: SamplingWindow
   sampledBits: number
   missedCenters: number
+  missedCenterBits: number[]
   worstCenterV?: number
   worstCenterSeconds?: number
   constantPatternMarginV?: number
@@ -48,7 +49,11 @@ export function receiverMargin({
     )
   )
     return undefined
-  const result: ReceiverMargin = { sampledBits: 0, missedCenters: 0 }
+  const result: ReceiverMargin = {
+    sampledBits: 0,
+    missedCenters: 0,
+    missedCenterBits: [],
+  }
   const constant = !bits.includes("0") || !bits.includes("1")
   const highBit = bits[0] === "1"
   let worst = Infinity
@@ -87,11 +92,12 @@ export function receiverMargin({
         result.worstCenterV = margin
         result.worstCenterSeconds = center
       }
-      if (margin < 0) result.missedCenters++
+      if (margin < 0) result.missedCenterBits.push(bit)
       result.sampledBits++
       bit++
     }
   }
+  result.missedCenters = result.missedCenterBits.length
   if (constant) {
     result.constantPatternMarginV = worst
     result.outsideBandSeconds = outside
