@@ -4,10 +4,8 @@ import { readFile } from "node:fs/promises"
 import { BasePipelineSolver } from "@tscircuit/solver-utils"
 import type { GraphicsObject } from "graphics-debug"
 import { TwoTraceBoard } from "../../examples/routed/two-trace-board"
-import type { CircuitJson } from "../../src/board"
 import { boardPictureView } from "../../src/board/picture/board-picture-view"
 import { sha256 } from "../../src/kernel"
-import type { Board } from "../../src/model"
 import { formatSpiceVectors } from "../../src/observation"
 import {
   RoutedPipelineSolver,
@@ -16,13 +14,14 @@ import {
 } from "../../src/pipeline"
 import { ChannelNetworkAssemblySolver } from "../../src/simulation"
 import type { SolverContext } from "../../src/solver"
+import { assertDrawing } from "../fixtures/assert-drawing"
+import { drawingInput } from "../fixtures/drawing-input"
 import {
   driverWeights,
   transientDurationSeconds,
   voltageNames,
 } from "../fixtures/routed-deck"
 import { renderTwoTracePlanInput } from "../fixtures/two-trace-plan-input"
-import { VendorDifferential } from "../fixtures/vendor-differential"
 import { vendorAvailable } from "../fixtures/vendor-models"
 import { renderCoreSignals } from "../support/core-render"
 
@@ -425,47 +424,6 @@ test("actual two-channel simulation TSX advances every flat stage and runs both 
     assert.ok(root.timeSpentOnStage[stage.solverName] >= 0)
   }
 })
-
-/** Every frame must give the board picture a finite, nondegenerate camera, including async waits. */
-function assertDrawing({
-  circuit,
-  frame,
-}: {
-  circuit: CircuitJson
-  frame: {
-    drawing: GraphicsObject
-    state: string
-  }
-}): void {
-  const { drawing, state } = frame
-  const view = boardPictureView({ circuit, drawing })
-  assert.ok(
-    Object.values(view).every(Number.isFinite),
-    `${state}: nonfinite camera ${JSON.stringify(view)}`,
-  )
-  assert.ok(
-    view.maxX > view.minX && view.maxY > view.minY,
-    `${state}: degenerate camera`,
-  )
-}
-
-/** Load the synthetic two-trace input or the optional local differential model. */
-async function drawingInput(
-  name: "two-trace" | "level1-differential",
-): Promise<Board> {
-  if (name === "two-trace")
-    return (await routedVisualFixture()).root.inputProblem
-  const modelDirectory = process.env.IBIS_MODEL_DIR
-  return {
-    circuitJson: await renderCoreSignals(<VendorDifferential />),
-    ibisSources: {
-      "models/sn65hvd72.ibs": await readFile(
-        `${modelDirectory}/sn65hvd72.ibs`,
-        "utf8",
-      ),
-    },
-  }
-}
 
 for (const name of ["two-trace", "level1-differential"] as const) {
   const skip =
