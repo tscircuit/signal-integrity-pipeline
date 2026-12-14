@@ -1,0 +1,93 @@
+import { test } from "bun:test"
+import assert from "node:assert/strict"
+import { cju } from "@tscircuit/circuit-json-util"
+import { extractCopperGeometry } from "../../../src/board"
+import { routeTransitions } from "../../../src/simulation"
+import {
+  CopperTrace,
+  copperExperiment,
+} from "../../fixtures/copper-geometry-board"
+import { renderCoreBoard } from "../../support/core-render"
+
+test.todo(
+  "two signals share the magnetic field of one equidistant ground post",
+  async () => {
+    for (const reverse of [false, true]) {
+      const circuit = await renderCoreBoard({
+        tree: (
+          <board
+            width={12}
+            height={8}
+            layers={6}
+            thickness={1}
+            fabricatorPreset="jlcpcb_standard"
+            pcbStyle={{ viaPadDiameter: 0.2, viaHoleDiameter: 0.1 }}
+            routeRemaining={false}
+            schematicDisabled
+          >
+            <net name="SIGNAL" />
+            <net name="OTHER" />
+            <net name="GND" />
+            <via
+              name="G"
+              pcbX={Math.sqrt(3) / 2}
+              pcbY={0}
+              holeDiameter={0.1}
+              outerDiameter={0.2}
+              layers={["top", "inner1", "inner2", "inner3", "inner4", "bottom"]}
+              connectsTo="net.GND"
+            />
+            <CopperTrace
+              name="A"
+              startY={-0.5}
+              endLayer="bottom"
+              width={0.1}
+              points={[{ x: 4, y: 0, via: true, toLayer: "bottom" }]}
+            />
+            <CopperTrace
+              name="B"
+              net="net.OTHER"
+              startY={0.5}
+              startLayer={reverse ? "bottom" : "top"}
+              endLayer={reverse ? "top" : "bottom"}
+              width={0.1}
+              points={[
+                { x: 4, y: 0, via: true, toLayer: reverse ? "top" : "bottom" },
+              ]}
+            />
+            <copperpour
+              layer="inner1"
+              connectsTo="net.GND"
+              clearance={0.1}
+              boardEdgeMargin={0.25}
+              unbroken
+            />
+            <copperpour
+              layer="inner4"
+              connectsTo="net.GND"
+              clearance={0.1}
+              boardEdgeMargin={0.25}
+              unbroken
+            />
+          </board>
+        ),
+      })
+      const { scope } = copperExperiment({ circuit, distanceMm: 4 })
+      const geometry = extractCopperGeometry({ circuit, copperScope: scope })
+      const { lines, records } = routeTransitions({
+        circuit,
+        scope,
+        geometry,
+        groundPort: cju([...circuit]).source_net.getWhere({ name: "GND" })!
+          .source_net_id,
+        endpoint: ({ wire }) => wire.layer,
+      })
+      const vias = records.filter((r) => r.kind === "via")
+      assert.equal(vias.length, 2)
+      const couplings = lines.filter((line) => line.startsWith("K"))
+      assert.equal(couplings.length, 1)
+      const coefficient = Number(couplings[0].split(" ").at(-1))
+      assert.equal(Math.sign(coefficient), reverse ? -1 : 1)
+    }
+  },
+)
