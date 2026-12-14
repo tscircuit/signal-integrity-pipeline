@@ -1527,3 +1527,13 @@ A spanning forest of zero-volt sources enforces that constraint once per
 independent join. The old 1 µΩ series resistors are gone. No contact loss
 is modeled. This does not resolve conflicts with other ideal sources in
 the input. The change affects deck hashes and can change waveforms.
+
+On ohmx-box, removing the shunts exposed four ngspice startup failures
+on the two-trace fixture. Increasing the transient iteration limit did
+not fix them. Decks now request [NOOPITER](https://ngspice.sourceforge.io/docs/ngspice-44-manual.pdf#page=299)
+from the start. This initializes the operating point with conductance
+stepping. It adds no permanent branch to the transient circuit and
+does not skip the DC solution. All four affected cases ran to their
+expected outcomes, including rejection of the reversed rail. This is a
+numerical initialization choice. A nonlinear circuit with several DC
+solutions may start on a different branch.
