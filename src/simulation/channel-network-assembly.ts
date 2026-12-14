@@ -378,7 +378,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         stackupLabel,
         `mask thickness ${materials.maskThicknessMm} mm (${maskDescription}).`,
         `Mask er=${materials.maskRelativePermittivity}, tan(delta)=${materials.maskLossTangent}`,
-        `and laminate tan(delta)=${materials.laminateLossTangent}; material inputs supplied by caller.`,
+        `and laminate tan(delta)=${materials.laminateLossTangent}; permittivities declared at ${materials.permittivityFrequencyHz} Hz by caller.`,
       ].join(" "),
       [
         "Numerical DC anchors: 1 Gohm per coarse route node;",

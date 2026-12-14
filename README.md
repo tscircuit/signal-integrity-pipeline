@@ -27,7 +27,7 @@ import { createNativeSolver, loadIbisSources } from '@tscircuit/signal-integrity
 // Illustrative inputs only. Replace them with the fabrication and foil data.
 const materials = {
   copperConductivitySm: 58e6, copperRoughnessRmsUm: 0,
-  laminateLossTangent: 0.02, maskThicknessMm: 0.02,
+  permittivityFrequencyHz: 1e9, laminateLossTangent: 0.02, maskThicknessMm: 0.02,
   maskRelativePermittivity: 3.3, maskLossTangent: 0.025,
 }
 const solver = new RoutedPipelineSolver({
@@ -53,6 +53,7 @@ keeps historical tests reproducible. Its numbers do not characterize your board.
 | --- | --- |
 | `copperConductivitySm` | Siemens per metre for plated barrels and any foil without its own stackup conductivity. Individual foil declarations win. |
 | `copperRoughnessRmsUm` | Root mean square foil roughness in micrometres. Zero explicitly selects smooth foil. Barrels remain smooth. Rough foil needs uniform foil conductivity. |
+| `permittivityFrequencyHz` | Frequency at which the stackup and mask permittivities apply, from the material data. Choose a common characterization point within the supported 10 MHz to 5 GHz band. |
 | `laminateLossTangent` | One loss tangent across all laminate layers. Relative permittivity comes from each stackup layer. |
 | `maskThicknessMm` | Omit only when the stackup declares the thickness. Zero means bare copper. An explicit thickness overrides the stackup. |
 | `maskRelativePermittivity`, `maskLossTangent` | One mask material on both faces. These values are unused at zero thickness. |
@@ -502,6 +503,7 @@ flowchart TD
   s2 -->|"Angled wires"| angle["Allocate available length before solving nonzero capacitive contributions"]
   angle -->|"Oblique coupling capacitors"| s5
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]
+  s5 -->|"Material frequency outside the loss fit"| fitError["simulation_capability · supply in-band material data"]
   s5 -->|"Incompatible finite foils"| foilError["simulation_capability · check the reference stack"]
   s5 -->|"Invalid energy pivot"| invalidEnergy["electrical_input · check extracted matrix"]
   s4 -->|"Netlist"| s5["5. Solve shared via fields, project joint magnetic energy, group return losses, assemble coupled ladders and emit the SPICE deck"]

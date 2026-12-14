@@ -53,6 +53,22 @@ modeling choice, not a bound on voltage error. Check the extracted
 plane resonance or return-current detour. A via with a missing reference
 has no assigned reference height and cannot qualify a return loop.
 
+## Material frequency
+
+Relative permittivity depends on frequency. Use the characterization
+frequency from the material data for `materials.permittivityFrequencyHz`.
+One frequency applies to all laminate and mask values. If they were
+measured at different frequencies, supply a consistent set before running.
+
+Each dielectric relaxation branch contributes frequency-dependent
+capacitance. The route ladder subtracts their summed capacitance at the
+declared frequency from the static term. Adding the branches back then
+recovers the extracted capacitance at that frequency. The previous 1 GHz
+choice now belongs only to synthetic examples. A reference outside the
+20 MHz to 2.5 GHz reduced band needs the wide fit. Outside 10 MHz to
+5 GHz the run fails. This anchors the assumed dispersion model. It does
+not establish the broadband behavior of a particular laminate.
+
 ## Required inputs
 
 For a single solve, declare [materials, supply and corner](../README.md#required-physical-inputs).

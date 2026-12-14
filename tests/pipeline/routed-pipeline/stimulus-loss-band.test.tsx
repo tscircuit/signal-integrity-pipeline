@@ -7,11 +7,19 @@ import { vendorAvailable, vendorModels } from "../../fixtures/vendor-models"
 test.skipIf(!vendorAvailable(vendorModels.cmos.file))(
   "uses the wide fit for slow alternating bits and runs across a pattern boundary",
   async () => {
-    for (const [bitRate, pattern, duration, expectedPoles] of [
-      ["50Mbps", "01", 40e-9, 5],
-      ["50Mbps", "010101", 40e-9, 5],
-      ["2Mbps", "01", 1e-6, 9],
-      ["50Mbps", "001100", 240e-9, 9],
+    for (const [
+      bitRate,
+      pattern,
+      duration,
+      expectedPoles,
+      permittivityFrequencyHz,
+    ] of [
+      ["50Mbps", "01", 40e-9, 5, 1e9],
+      ["50Mbps", "01", 40e-9, 9, 4e9],
+      ["50Mbps", "01", 40e-9, 0, 6e9],
+      ["50Mbps", "010101", 40e-9, 5, 1e9],
+      ["2Mbps", "01", 1e-6, 9, 1e9],
+      ["50Mbps", "001100", 240e-9, 9, 1e9],
     ] as const) {
       const input = await renderTwoTracePlanInput({
         props: {
@@ -21,7 +29,10 @@ test.skipIf(!vendorAvailable(vendorModels.cmos.file))(
         },
       })
       const solver = new RoutedPipelineSolver({
-        input,
+        input: {
+          ...input,
+          materials: { ...input.materials, permittivityFrequencyHz },
+        },
         context: {
           progress: () => {},
           runSolver: () => {
@@ -29,6 +40,13 @@ test.skipIf(!vendorAvailable(vendorModels.cmos.file))(
           },
         },
       })
+      if (expectedPoles === 0) {
+        assert.throws(
+          () => solver.solveUntilStage("ChannelTransientAnalysisSolver"),
+          { code: "simulation_capability" },
+        )
+        continue
+      }
       solver.solveUntilStage("ChannelTransientAnalysisSolver")
       const [{ deck: result }] = solver.experimentsAfter(
         "ChannelNetworkAssemblySolver",
