@@ -11,7 +11,7 @@ All modes return `candidate-unqualified`.
 Pass `accuracy` on the board input to `RoutedPipelineSolver`. Standard and refined run
 one transient per declared simulation. Checked runs three. Start with standard for iteration.
 Repeat close decisions with refined and keep all physical inputs identical.
-This changes foil and coupling models as well as numerical resolution.
+This changes the foil model as well as numerical resolution.
 Use checked to isolate step and spatial sensitivity.
 
 | Numerical choice | `standard` (default) | `refined` |
@@ -20,7 +20,7 @@ Use checked to isolate step and spatial sensitivity.
 | Target ladder cells per fastest edge before long-route adjustment | 10 | 20 |
 | Maximum time step | Smallest of bit time / 100, edge time / 20 and duration / 2 | Half the standard limit |
 | Skin and dielectric loss fit | 5 poles if eligible, otherwise 9 | 9 poles |
-| Parallel coupling screen | 0.5% per pair | Less than 0.5% discarded per wire and section |
+| Parallel coupling screen | Less than 0.5% discarded per wire and section | Same rule |
 | Through via with round openings | Field, 8 subdivisions | Field, 12 subdivisions |
 | Return foil | Infinite thickness | Finite when reference diffusion times agree |
 | Relative, current (A), voltage (V) tolerances | 1e-4, 1e-9, 1e-6 | 1e-5, 1e-12, 1e-8 |
@@ -71,14 +71,19 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 ### When weak neighbors add up
 
 In the three-microstrip TSX example at 5 mm spacing over a 0.4 mm board,
-the adjacent pairs each measured 0.482% normalized coupling. Standard
-screens both out. Refined and checked keep both. For each wire the solver
+the adjacent pairs each measured 0.482% normalized coupling. Individually
+both fell below 0.5%. Together they reached 0.964% at the middle wire.
+All modes now keep both. For each wire the solver
 adds the smaller omitted pair strengths first, using the larger magnitude
 of normalized mutual capacitance and inductance. At 0.5% it keeps that
 strength and all larger pairs, including ties. Either wire can retain a
 pair. Connected wires then share a field solve. More wires can make this
 expensive. The bound applies to two-wire screening estimates inside one
-parallel section. It gives no voltage error bound across an entire board.
+parallel section. For either symmetric matrix of omitted normalized pair
+estimates, the maximum absolute row sum bounds every absolute eigenvalue.
+The 0.5% budget is an engineering choice. The estimates come from separate
+pair solves. This argument gives no error bound for the full multiwire
+field, accumulated coupling along the route or receiver voltage.
 
 ## A mixed result on a small board
 

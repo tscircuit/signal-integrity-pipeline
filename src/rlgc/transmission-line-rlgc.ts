@@ -153,15 +153,13 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
       wireSectionIndex,
       inputSection,
     ] of this.copper.sections.entries()) {
-      let pairCouplings = this.pairCouplingsBySection.get(wireSectionIndex)
-      if (!pairCouplings) {
+      const pairs = this.pairCouplingsBySection.get(wireSectionIndex)
+      if (!pairs) {
         yield { wireSectionIndex, wireSection: inputSection }
         continue
       }
-      if (this.input.timing.refinement > 1) {
-        pairCouplings = aggregateCoupling(pairCouplings)
-        this.pairCouplingsBySection.set(wireSectionIndex, pairCouplings)
-      }
+      const pairCouplings = aggregateCoupling(pairs)
+      this.pairCouplingsBySection.set(wireSectionIndex, pairCouplings)
       for (const wireSection of groupCoupledWires({
         wireSection: inputSection,
         pairCouplings,

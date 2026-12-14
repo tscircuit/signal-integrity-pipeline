@@ -379,11 +379,15 @@ IBIS defaults to the typical corner.
 
 ### 2D RLGC calculation
 
+All modes [sum weak neighbors](docs/simulation-accuracy.md#when-weak-neighbors-add-up)
+before dropping parallel coupling. Dense buses can require larger field solves.
+
 The 2D resistance, inductance, conductance and capacitance (RLGC) calculation takes rectangular conductors, reference planes and dielectric layers.
 It returns per-unit-length capacitance, inductance, DC resistance, and coefficients for dielectric and skin loss.
 
 ```mermaid
 flowchart LR
+  pairs["Sum weak coupling per wire and group retained neighbors"] --> crossSection
   crossSection["Cross-section geometry"] --> panels["Plan and build boundary panels"]
   panels --> fields["Calculate electrostatic fields and loss coefficients"]
   fields --> matrices["Check reciprocity and passivity"]

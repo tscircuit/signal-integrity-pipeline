@@ -24,8 +24,8 @@ test("screens pairs by electric and magnetic coupling", async () => {
       spacingMm: 5,
       thicknessMm: 0.4,
       refinement: 1,
-      groups: [[0], [1], [2]],
-      decisions: [false, false, false],
+      groups: [[0, 1, 2]],
+      decisions: [true, false, true],
     },
     {
       spacingMm: 5,
