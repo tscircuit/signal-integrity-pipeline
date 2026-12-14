@@ -1,9 +1,5 @@
+import { fail } from "../diagnostics"
 import type { RouteEnergy } from "../route-energy"
-import {
-  MIN_MODAL_CAPACITANCE,
-  MIN_MODAL_WEIGHT,
-  NEGATIVE_ENERGY_TOLERANCE,
-} from "./shunt-energy-shared"
 import { spiceCoefficient } from "./spice-coefficient"
 
 /** LDL energy factors realize a PSD dielectric-loss matrix even when it is not a Maxwell matrix. */
@@ -24,16 +20,24 @@ export function modalShunt({
   )
   for (let mode = 0; mode < nodes.length; mode++) {
     const capacitance = residual[mode][mode]
-    if (capacitance < -NEGATIVE_ENERGY_TOLERANCE)
-      throw new Error(`${tag}: negative energy pivot`)
-    if (capacitance <= MIN_MODAL_CAPACITANCE) continue
+    if (!Number.isFinite(capacitance) || capacitance < 0)
+      fail("electrical_input", `${tag}: invalid energy pivot at mode ${mode}`)
+    if (capacitance === 0) {
+      // A passive matrix with zero self energy must have zero mutual energy.
+      if (residual.some((row, i) => i > mode && row[mode] !== 0))
+        fail(
+          "electrical_input",
+          `${tag}: coupled zero energy pivot at mode ${mode}`,
+        )
+      continue
+    }
     const weights = residual.map((row, i) => {
       if (i < mode) return 0
       return row[mode] / capacitance
     })
     const expression = weights
       .flatMap((weight, i) => {
-        if (nodes[i] === "0" || Math.abs(weight) < MIN_MODAL_WEIGHT) return []
+        if (nodes[i] === "0" || weight === 0) return []
         return [`${spiceCoefficient(weight)}*v(${nodes[i]})`]
       })
       .join("+")
@@ -51,8 +55,7 @@ export function modalShunt({
           `R${name} ${name}c 0 ${spiceCoefficient(1 / (rate * capacitance))}`,
         )
       for (const [i, weight] of weights.entries()) {
-        if (nodes[i] === "0" || !(Math.abs(weight) >= MIN_MODAL_WEIGHT))
-          continue
+        if (nodes[i] === "0" || weight === 0) continue
         lines.push(
           `F${name}_${i} ${nodes[i]} 0 V${name} ${spiceCoefficient(weight)}`,
         )

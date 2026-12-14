@@ -5,7 +5,6 @@ import sin from "@stdlib/math/base/special/sin/lib/index.js"
 import sinh from "@stdlib/math/base/special/sinh/lib/index.js"
 import { hypotenuse } from "../kernel"
 import {
-  MAX_SEPARATION_IN_PLANE_HEIGHTS,
   NEAR_PANEL_LENGTHS,
   type SampledPanel,
 } from "./cross-section-kernel-shared"
@@ -25,9 +24,6 @@ export function evaluateTwoPlaneKernel({
   const sourcePanel = source.panel
   const isNormalField = targetPanel.conductorIndex < 0
   const centerDx = targetPanel.centerXMm - sourcePanel.centerXMm
-  const horizontalGap =
-    Math.abs(centerDx) - (targetPanel.lengthMm + sourcePanel.lengthMm) / 2
-  if (horizontalGap > MAX_SEPARATION_IN_PLANE_HEIGHTS * planeSpacingMm) return 0
   const isNear =
     hypotenuse(centerDx, targetPanel.centerZMm - sourcePanel.centerZMm) <
     NEAR_PANEL_LENGTHS * (targetPanel.lengthMm + sourcePanel.lengthMm)
@@ -46,17 +42,15 @@ export function evaluateTwoPlaneKernel({
       const u = (Math.PI * dx) / planeSpacingMm
       const v = (Math.PI * dz) / planeSpacingMm
       const s = (Math.PI * (za + zb)) / planeSpacingMm
-      // Double quadrature points can be much farther apart than the nearest panel edges.
-      const horizontalSeparation = Math.abs(dx) / planeSpacingMm
-      if (horizontalSeparation > MAX_SEPARATION_IN_PLANE_HEIGHTS) {
-        if (isNear && isNormalField)
-          result -= (wa * wb * dz) / (8 * Math.PI * (dx * dx + dz * dz))
-        if (isNear && !isNormalField)
-          result += (wa * wb * log(hypotenuse(dx, dz))) / (8 * Math.PI)
-        continue
-      }
-      const denominator = 2 * (sinh(u / 2) ** 2 + sin(v / 2) ** 2)
-      const difference = 2 * targetPoint.sine * sourcePoint.sine
+      // cosh(u) grows like exp(|u|)/2. Before overflow multiply both
+      // denominators and their dividends by exp(-|u|).
+      let scale = 1
+      let denominator: number
+      if (Math.abs(u) > Math.log(Number.MAX_VALUE)) {
+        scale = Math.exp(-Math.abs(u))
+        denominator = (1 - scale) ** 2 / 2 + 2 * scale * sin(v / 2) ** 2
+      } else denominator = 2 * (sinh(u / 2) ** 2 + sin(v / 2) ** 2)
+      const difference = 2 * targetPoint.sine * sourcePoint.sine * scale
       const numerator = denominator + difference
       const isCoincident = dx === 0 && dz === 0
       if (isCoincident) {
@@ -70,7 +64,8 @@ export function evaluateTwoPlaneKernel({
       }
       if (isNormalField) {
         let field =
-          (sin(v) / denominator - sin(s) / numerator) / (4 * planeSpacingMm)
+          ((scale * sin(v)) / denominator - (scale * sin(s)) / numerator) /
+          (4 * planeSpacingMm)
         if (isNear) field -= dz / (2 * Math.PI * (dx * dx + dz * dz))
         result += (wa * wb * field) / 4
         continue

@@ -4,6 +4,7 @@ import { Resvg } from "@resvg/resvg-js"
 import { Circuit } from "@tscircuit/core"
 import type { GraphicsObject } from "graphics-debug"
 import { ddr3BoardFile } from "../examples/am3352-ddr3/board-file"
+import { ddr3Physics } from "../examples/am3352-ddr3/board-physics"
 import Board from "../examples/level4-ddr3-write/level4-ddr3-write"
 import { withDdr3Signals } from "../examples/routed/ddr3-signals"
 import { syntheticPhysics } from "../examples/synthetic-physics"
@@ -93,7 +94,13 @@ async function loadBoard(addressCommand: boolean): Promise<CircuitJson> {
   return records
 }
 
-const circuitJson = await loadBoard(process.argv.includes("--addr-cmd"))
+const addressCommand = process.argv.includes("--addr-cmd")
+let physics: import("../examples/read-physics").BoardPhysics = {
+  ...syntheticPhysics,
+  nearbyGapMm: ROUTE_SCOPE_DISTANCE_MM,
+}
+if (addressCommand) physics = await ddr3Physics()
+const circuitJson = await loadBoard(addressCommand)
 const native = createNativeSolver()
 let invocations = 0
 let nativeMilliseconds = 0
@@ -103,10 +110,9 @@ const stats: Record<string, unknown> = {}
 let stageStart = started
 const root = new RoutedPipelineSolver({
   input: {
-    ...syntheticPhysics,
+    ...physics,
     circuitJson,
     ibisSources,
-    nearbyGapMm: ROUTE_SCOPE_DISTANCE_MM,
   },
   context: {
     progress: console.log,
