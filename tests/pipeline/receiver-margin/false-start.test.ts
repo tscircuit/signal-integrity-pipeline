@@ -3,12 +3,13 @@ import assert from "node:assert/strict"
 import { receiverMargin } from "../../../src/pipeline/receiver-margin"
 import { strobeInput } from "../../fixtures/strobe-input"
 
-test("a flat midpoint or a partial pulse currently anchors the data window", async () => {
+test("a flat midpoint or a partial pulse cannot anchor the data window", async () => {
   const { stimulus } = await strobeInput()
   for (const bits of ["01", "10"]) {
     for (const start of [
       [1, 1],
       [1.1, 0.9],
+      [1, 1.25],
     ]) {
       const values = [0, 0, ...start, 2, 2, 0, 0, 2, 2]
       const result = receiverMargin({
@@ -27,7 +28,12 @@ test("a flat midpoint or a partial pulse currently anchors the data window", asy
         high: 1.5,
       })
       assert.ok(result?.samplingWindow)
-      assert.ok(result.arrivalWindow && result.arrivalWindow.widthSeconds > 0)
+      if (start[1] > 1) {
+        assert.ok(result.arrivalWindow && result.arrivalWindow.widthSeconds > 0)
+        continue
+      }
+      assert.equal(result.ambiguousArrival, true)
+      assert.equal(result.arrivalWindow, undefined)
     }
   }
 })
