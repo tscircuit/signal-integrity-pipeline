@@ -130,7 +130,7 @@ Each inferred rail and identified DC supply gets the same feed and a
 `SUPPLY_i` board-side probe. Square-wave sources keep their specified waveform. Set `input.ibisCorner` to `"minimum"`, `"typical"` (default)
 or `"maximum"` for one vendor model column across the board. Ground returns use an
 infinite-plane spreading estimate over the shared vertical span. A ground-to-power reference
-change has no solved return path and uses a flagged distance estimate. Slots, finite plane edges
+change has no solved return path and blocks receiver margins. Slots, finite plane edges
 and cavity modes remain outside the model. A completed capture alone cannot establish timing compliance.
 
 Set only known material values, for example `materials: { copperRoughnessRmsUm: 2 }`
