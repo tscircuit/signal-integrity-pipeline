@@ -103,6 +103,7 @@ async function splitStitch(y: -2 | 2): Promise<StitchFixture> {
   const geometry = extractCopperGeometry({
     circuit,
     copperScope: scope,
+    referenceEdgeLimitMm: 2,
     copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
   })
   const ground = cju([...circuit]).source_net.getWhere({ name: "GND" })

@@ -25,12 +25,13 @@ test("draws the three reference intervals across a copper cutout", async () => {
       </>
     ),
   })
-  const solver = new CopperGeometryExtractionSolver(
-    copperExperiment({
+  const solver = new CopperGeometryExtractionSolver({
+    ...copperExperiment({
       circuit,
       required: ["CrossingStart", "CrossingEnd"],
     }),
-  )
+    referenceEdgeLimitMm: 2,
+  })
   solver.solve()
   const { sections } = solver.getOutput().copper!
   assert.equal(sections.length, 3)

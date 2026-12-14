@@ -33,6 +33,7 @@ test("splits the wire section at both antipad vertices on the wire", async () =>
   const leftMm = Math.min(...hole.vertices.map(({ x }) => x))
   const rightMm = Math.max(...hole.vertices.map(({ x }) => x))
   const { sections } = extractCopperGeometry({
+    referenceEdgeLimitMm: 2,
     copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
     circuit,
     copperScope: copperExperiment({ circuit }).scope,

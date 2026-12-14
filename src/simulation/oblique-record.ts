@@ -15,7 +15,7 @@ export function obliqueRecord({
 }): ChargedEncounter {
   const { firstWire, secondWire, angleSine, distanceMm, first, second } =
     candidate
-  let policy = "local parallel electrostatic surrogate; magnetic term omitted"
+  let policy = "integrated finite segment spacing; magnetic term omitted"
   if (candidate.crossingArmMm !== undefined)
     policy = "integrated crossing separation; magnetic term omitted"
   return {

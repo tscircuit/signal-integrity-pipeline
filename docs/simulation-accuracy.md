@@ -1,4 +1,74 @@
 # What a routed capture can tell you
+## Which matrices pass
+
+A 2 × 2 loss matrix with diagonal entries 1e-24 and 1 and mutual
+entry 2e-10 has negative determinant. Adding 1e-9 to both normalized
+diagonal entries during validation used to hide this. The check now
+uses the actual normalized matrix, rejects negative pivots, and allows
+an exact lossless null space only with zero remaining coupling. Floating
+point cancellation near singularity can cause rejection. After symmetric
+projection we require symmetry. The unprojected boundary solve still
+has a 1.5% raw transpose mismatch guard. That engineering screen is
+neither a physical constant nor an error bound on the waveform.
+
+For boundary elimination, compare a pivot after k multiply/subtract
+updates with the original column magnitude times
+`2 k u / (1 - 2 k u)`, where `u = Number.EPSILON / 2` is the rounding
+unit. This uses the product roundoff scale for 2 k operations.
+It removes the absolute 1e-20 threshold. It cannot bound growth during
+elimination or certify conditioning. The column scaling test spans
+1e-30 to 1e30, with singular controls at each scale.
+
+## What reaches the SPICE deck
+
+Route integration keeps positive-length intervals between distinct cuts.
+For the sparse series and shunt matrices, only an exact zero means an
+absent coefficient. Previously a mutual capacitance below 1e-23 F could
+disappear even if it was half the self capacitance. Absolute cutoffs also
+affected resistance, inductance, dielectric states and modal weights.
+The regression scales a two-conductor matrix by 1e-26 while holding its
+coupling ratio at one half. This checks deck construction only.
+
+If an energy matrix needs modal decomposition, a negative pivot or a
+coupled zero pivot raises `electrical_input`. A passive two-port with zero
+self energy and nonzero mutual energy would have a negative determinant.
+Even roundoff can cause rejection close to a singular matrix. The solver
+does not repair it by removing a mode. SPICE serialization still rounds
+coefficients to 12 significant digits and ngspice has finite tolerances.
+Keeping a term in the deck does not guarantee a measurable voltage change.
+
+## Reference coverage
+
+No reference plane is inferred from a nearby pour by default. The old 2 mm
+limit had no general physical basis. A trace crossing a void or a via
+opening can therefore stop extraction. Inspect the reported location.
+A missing return stitch is a separate error.
+
+To study a known local gap, supply a positive `referenceEdgeLimitMm`.
+This permits a displaced infinite plane only where direct coverage is absent.
+The distance combines the vertical and lateral gaps by Pythagoras and must
+stay below the declared limit over the interval. The limit is an explicit
+modeling choice, not a bound on voltage error. Check the extracted
+`lateralGapMm` values, pour IDs and warnings. This cannot solve a slot,
+plane resonance or return-current detour. A via with a missing reference
+has no assigned reference height and cannot qualify a return loop.
+
+## Material frequency
+
+Relative permittivity depends on frequency. Use the characterization
+frequency from the material data for `materials.permittivityFrequencyHz`.
+One frequency applies to all laminate and mask values. If they were
+measured at different frequencies, supply a consistent set before running.
+
+Each dielectric relaxation branch contributes frequency-dependent
+capacitance. The route ladder subtracts their summed capacitance at the
+declared frequency from the static term. Adding the branches back then
+recovers the extracted capacitance at that frequency. The previous 1 GHz
+choice now belongs only to synthetic examples. A reference outside the
+20 MHz to 2.5 GHz reduced band needs the wide fit. Outside 10 MHz to
+5 GHz the run fails. This anchors the assumed dispersion model. It does
+not establish the broadband behavior of a particular laminate.
+
 ## Required inputs
 
 For a single solve, declare [materials, supply and corner](../README.md#required-physical-inputs).
@@ -83,7 +153,7 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 | Assumption or shortcut | What can go wrong |
 |---|---|
 | Straight sections use quasi-TEM 2D fields. All scoped wires in each parallel section share a field solution. | Multiple weak aggressors can add up across sections. Changing the copper scope changes the physical problem. |
-| Nearby pour edges can stand in for displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
+| Only an explicit edge limit allows displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
 | Vias, stubs and pads use lumped estimates. An unresolved reference transfer stops assembly before ngspice. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
 | Field references are ideal. The caller selects supply impedance and IBIS corner. Packages are lumped. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
 | Rectangular foil, declared roughness, no etch taper. | Confirm the stackup and supply measured materials when available. Explicit mask thickness overrides the stackup. |
@@ -154,12 +224,27 @@ Crossing that boundary still changes distributed electric and magnetic
 coupling into a lumped capacitance, which can distort timing and far-end
 crosstalk on long, nearly parallel traces.
 
-For nonintersecting projections the oblique correction solves a parallel cross section at the closest
-centreline distance. It uses the same distance recorded in the evidence.
-Previously a 0.3501 mm spacing on the TSX fixture became 0.351 mm,
-reducing the calculated capacitor from 22.906 fF to 22.827 fF.
-This comparison isolates rounding within the surrogate. The actual
-field varies along both wires, and the model omits magnetic coupling.
+For nonintersecting projections, allocate equal lengths on both traces,
+centered on their nearest points and shifted inwards at the ends.
+At each sample, project onto the **finite** opposite segment. Integrate
+the parallel-section mutual capacitance at those separations. Average the
+two directed integrals so interchanging the sampling direction cannot
+double the charge. This symmetric average is a model assumption, not a
+field identity. The nearest spacing in the record locates the encounter.
+
+Use the field solver's four-point Gauss–Legendre rule on each interval.
+Its nodes are the roots of the fourth Legendre polynomial, with weights
+that integrate polynomials through degree seven exactly. Standard,
+refined and the checked spatial trial use one, two and four intervals
+per wire. Projection at an endpoint can create a kink. Compare resolutions
+before trusting a near-contact result.
+
+On ohmx-box the 0.3501 mm TSX closest-approach fixture gave 23.85 fF
+holding the gap constant over the allocated length. Integrating gave
+8.8551, 8.8658 and 8.8649 fF for one, two and four intervals, with
+8.8649 fF at 16 intervals. The boundary mesh stayed at 12 panels.
+This checks quadrature on this shape only. We have no physical error
+bound for replacing an angled field by parallel sections.
 
 Allocate length before solving. Parallel sections and nearer encounters
 consume each wire's available length against the other trace. A zero
@@ -173,14 +258,14 @@ without claiming a bound on earlier geometry errors. On the tuned pair
 it removes a 4.44 × 10⁻¹⁶ mm remainder. There is no longer a separate
 10⁻²³ F cutoff.
 
-On ohmx-box, running `routeOblique` four times on the same prepared
+Before varying the spacing, running `routeOblique` four times on the same prepared
 `routeTunedPair()` fixture took 4.07–4.40 s per call before and
 0.38–0.41 s after. Unique solves fell from 319 to 25 and both versions
 emitted 69 capacitors. This excludes board preparation and ngspice.
-The new method retains cross sections until allocation and exact
-spacing can reduce cache reuse on other layouts. The nearest-first
-assignment and the crossing length limit of twice the reference gap
-divided by the sine of the crossing angle are still approximations.
+With varying spacing, a standard run of the same fixture on ohmx-box
+needed 271 distinct solves and spent 3.88 seconds in the field solver.
+The nearest-first allocation remains approximate. There is no longer a
+length cap of twice the reference gap divided by the angle sine.
 
 ## Check the stimulus before interpreting a flat trace
 
@@ -192,7 +277,7 @@ The runs took about 0.39 s and 0.67 s locally, including pipeline work after
 rendering. These are single-run timings. A valid capture can still be too
 short to answer the engineering question.
 
-#### Adjacent layers with intersecting centre lines
+#### Different layers with intersecting centre lines
 
 For a point a distance x along a straight trace from the crossing,
 its perpendicular distance to the other infinite centre line is
@@ -217,10 +302,8 @@ panels and increasing only intervals per arm to 24 and 96 gave 75.93 and
 75.99 fF. The 0.34% change from 12 to 96 measures integration sensitivity.
 Physical error is unknown. There is no correction for the other trace's
 finite ends, changes to isolated self capacitance, or magnetic coupling.
-The capacitor stays at the nearest ladder nodes. Noncrossing encounters
-still use the closest spacing and twice the reference gap divided by
-angle sine as a length cap. Moving a crossing past an endpoint can
-therefore cause a discontinuity.
+The capacitor stays at the nearest ladder nodes. The two integration rules differ at an endpoint. Moving a crossing
+past an endpoint can still cause a discontinuity.
 
 ### Which vias carry return current?
 
@@ -671,11 +754,13 @@ Standard retains the infinite thickness model. In refined and checked runs
 with unequal diffusion times, inspect `cell_plane_diffusion_seconds` in
 ladder cell order. Independent groups use their own sheets. Cells connected
 by a nonzero mutual skin term, even indirectly, must share a response to
-keep the loss matrix reciprocal. A group with conflicting return times
-keeps the half-space approximation (null). One cell may span multiple
-reference surfaces. Changing the mesh can split such a cell, so inspect
-the per-trial coverage when interpreting a sensitive result. This is still
-an approximation for different foils above and below one stripline.
+keep the loss matrix reciprocal. In refined or checked mode, an unknown or conflicting
+response raises `simulation_capability`, including a stripline between
+dissimilar foils. Thickness uses the same coordinate precision as the
+stackup. Compare the diffusion times directly after this conversion.
+A cell can span multiple reference surfaces, so even one trial can
+expose an unsupported group. Standard accuracy uses infinite thickness
+throughout and cannot establish finite sheet resistance.
 
 ### Independent full-wave pair reference
 
@@ -1439,3 +1524,67 @@ with 256 intervals on each axis agrees within 0.000001 pH. The predicted
 open-victim voltage for 1 A at 1 MHz changes from 2.47045 to 2.49234 mV
 in quadrature and reverses sign when one route reverses. The test isolates
 the magnetic subnetwork. It cannot establish total routed crosstalk.
+
+## DC connectivity
+
+Earlier decks put a 1 GΩ resistor to ground at each coarse wire and
+model node. At 1 V that draws 1 nA per node. It can set the potential of
+an otherwise floating neighbour, and its total conductance depends on
+how many nodes the extraction creates. Assembly now adds none. Provide
+real bias paths and terminating components in the board input. A floating
+island may leave ngspice with a singular operating point. Even if the
+solver converges, its absolute DC potential is unqualified.
+
+Coincident ports and union joins represent the same copper potential.
+A spanning forest of zero-volt sources enforces that constraint once per
+independent join. The old 1 µΩ series resistors are gone. No contact loss
+is modeled. This does not resolve conflicts with other ideal sources in
+the input. The change affects deck hashes and can change waveforms.
+
+On ohmx-box, removing the shunts exposed four ngspice startup failures
+on the two-trace fixture. Increasing the transient iteration limit did
+not fix them. Decks now request [NOOPITER](https://ngspice.sourceforge.io/docs/ngspice-44-manual.pdf#page=299)
+from the start. This initializes the operating point with conductance
+stepping. It adds no permanent branch to the transient circuit and
+does not skip the DC solution. All four affected cases ran to their
+expected outcomes, including rejection of the reversed rail. This is a
+numerical initialization choice. A nonlinear circuit with several DC
+solutions may start on a different branch.
+
+## Candidate layers
+
+The search distance applies to projected XY copper bounds on every layer.
+Layer count is not an electrical separation. A thin stack with an unused
+inner layer can still couple strongly across it. This can bring more nets,
+vias and driver declarations into a run. Limiting the XY search can still
+omit coupling. Scoped nets are candidates, not evidence of nonzero coupling.
+
+For angled pairs, the local cross section treats a reference surface between
+or touching the two conductor spans as an ideal shield. A TSX crossing
+from top to inner2 admits electrostatic coupling through an empty inner1
+and suppresses it with a continuous inner1 ground pour, in either trace
+order. This local approximation omits aperture and edge fringing and
+oblique magnetic coupling.
+
+## Two-plane kernel at large separation
+
+The parallel-plane Green function decays continuously. The implementation
+used to drop all terms past 200 plane spacings. At mid-height, the
+potential kernel for vanishing horizontal panels separated by x plane
+spacings is log(coth(πx/2))/(2π). With q = exp(−πx) this is
+(q + q³/3 + q⁵/5 + …)/π. Beyond 200 spacings these values are tiny even
+compared with double-precision relative rounding at unit scale. Removing
+the cutoff improves mathematical consistency. No measurable receiver
+voltage change is expected.
+
+To avoid overflow above log(Number.MAX_VALUE) in the dimensionless
+horizontal coordinate u, scale both numerator and denominator by
+q = exp(−abs(u)). Then q(cosh(u) − cos(v)) equals
+(1 − q)²/2 + 2q sin²(v/2). The scaled expression continues into the
+subnormal range until floating-point underflow. The direct test exercises
+201 and 228 spacings and checks underflow at 300.
+
+The four-point integration constants shared with the angled-wire
+calculation are mathematical quadrature values. Regenerate the nodes
+as ±sqrt((15 ± 2sqrt(30))/35) and their respective weights as
+(18 ∓ sqrt(30))/36. The weights sum to two on [−1, 1].

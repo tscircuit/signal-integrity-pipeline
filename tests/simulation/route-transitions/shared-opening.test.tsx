@@ -16,6 +16,7 @@ test("a shared slot cannot qualify for a concentric field solve", async () => {
   })
   const { scope } = copperExperiment({ circuit })
   const geometry = extractCopperGeometry({
+    referenceEdgeLimitMm: 2,
     copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
     circuit,
     copperScope: scope,

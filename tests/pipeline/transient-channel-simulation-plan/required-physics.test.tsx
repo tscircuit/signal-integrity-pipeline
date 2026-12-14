@@ -13,6 +13,7 @@ test("missing physical inputs identify the exact required field before simulatio
     "supplyImpedance",
     "copperConductivitySm",
     "copperRoughnessRmsUm",
+    "permittivityFrequencyHz",
     "laminateLossTangent",
     "maskLossTangent",
     "maskRelativePermittivity",

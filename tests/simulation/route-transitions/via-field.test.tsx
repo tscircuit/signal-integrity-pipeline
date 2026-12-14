@@ -23,6 +23,7 @@ test("through-via field approaches independent quadratic element capacitance for
     })
     const { scope } = copperExperiment({ circuit })
     const geometry = extractCopperGeometry({
+      referenceEdgeLimitMm: 2,
       copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
       circuit,
       copperScope: scope,

@@ -18,6 +18,7 @@ test("ground vias cannot bridge a ground-to-power reference change", async () =>
     })
     const { scope } = copperExperiment({ circuit, railNetName: "VCC" })
     const geometry = extractCopperGeometry({
+      referenceEdgeLimitMm: 2,
       copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
       circuit,
       copperScope: scope,

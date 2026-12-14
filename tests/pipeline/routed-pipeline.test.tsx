@@ -70,75 +70,13 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(pinnedDeck, async () => {
   const result = network.getOutput().deck!
   assert.equal(result.evidence.geometry_wires, 2)
   assert.equal(result.evidence.sections, 1)
-  assert.equal(Buffer.byteLength(result.deck), 20792)
+  assert.equal(Buffer.byteLength(result.deck), 20719)
   assert.equal(
-    sha256(withPinnedPackageText(result.deck)),
-    "f98bb4328a4ccf1baa18788a44ffc2bf968b8975239ae9477039b502b20f855b",
+    sha256(result.deck),
+    "125c1c5fcb583cd8f03e20381d86fc33a0c47f4c2dadb5fa7a75d987b25cd042",
     "pins vendor compilation and coupling",
   )
 })
-
-/** Express the two-trace package stamps in the original deck oracle's order and spelling. */
-function withPinnedPackageText(deck: string): string {
-  const seriesNames = [
-    "RPKG1",
-    "LPKG1",
-    "VDIE1",
-    "VPKG1",
-    "RPKG2",
-    "LPKG2",
-    "VDIE2",
-    "VPKG2",
-  ]
-  const capacitanceNames = ["CPKG0a", "CPKG0b", "CPKG1a", "CPKG1b"]
-  const packageNames = [...seriesNames, ...capacitanceNames]
-  const lines = deck.split("\n")
-  assert.equal(
-    lines[0],
-    "Routed quasi-TEM coupled 2D extraction; Circuit JSON pcb_stackup (4 copper layers)",
-  )
-  // Preserve the original electrical oracle while checking the corrected title separately.
-  lines[0] =
-    "Routed quasi-TEM coupled 2D extraction; JLC standard stackup (assumed)"
-  let packageCount = 0
-  const pinned: string[] = []
-  for (let index = 0; index < lines.length; index++) {
-    if (!lines[index].startsWith("RPKG1 ")) {
-      pinned.push(lines[index])
-      continue
-    }
-    const elements = lines.slice(index, index + packageNames.length)
-    assert.deepEqual(
-      elements.map((element) => element.split(" ", 1)[0]),
-      packageNames,
-    )
-    const [r1, l1, die1, probe1, r2, l2, die2, probe2, c0a, c0b, c1a, c1b] =
-      elements
-    packageCount++
-    pinned.push(
-      c0a,
-      c0b,
-      r1,
-      l1,
-      die1.replace("VDIE1 ", "VPDN1 "),
-      probe1,
-      c1a,
-      c1b,
-      r2,
-      l2,
-      die2.replace("VDIE2 ", "VPDN2 "),
-      probe2,
-    )
-    index += packageNames.length - 1
-  }
-  assert.equal(packageCount, 4)
-  assert.equal(deck.split(".vdie1)").length, packageCount + 1)
-  assert.equal(deck.split(".vdie2)").length, packageCount + 1)
-  return pinned
-    .join("\n")
-    .replaceAll(".vdie1)", ".vpdn1)")
-    .replaceAll(".vdie2)", ".vpdn2)")
-}
 
 /** Synthetic engine protocol only; native evidence lives in channel-transient-analysis.test.tsx. */
 const synthetic: SolverContext = {
@@ -311,8 +249,8 @@ testWithInverter("driver lead-in fits the default capture", async () => {
   )
   const deck = solver.experimentsAfter("ChannelNetworkAssemblySolver")[0].deck!
   assert.equal(
-    sha256(withPinnedPackageText(deck.deck)),
-    "d2d62789ad0f306eff0a7b3680d5bfaea6593a36eeb5acc9bcb4a917ba2a57bb",
+    sha256(deck.deck),
+    "47b00e5f7dcd9e8cc87b1d1e076398c71a0a8be313ae5fa164abb1b31015f3ca",
     "fixture two-trace deck pins switching thinning, skin loss, and dielectric loss",
   )
   const unthinned = new RoutedPipelineSolver({
@@ -322,12 +260,9 @@ testWithInverter("driver lead-in fits the default capture", async () => {
   unthinned.solveUntilStage("ChannelTransientAnalysisSolver")
   assert.equal(
     sha256(
-      withPinnedPackageText(
-        unthinned.experimentsAfter("ChannelNetworkAssemblySolver")[0].deck!
-          .deck,
-      ),
+      unthinned.experimentsAfter("ChannelNetworkAssemblySolver")[0].deck!.deck,
     ),
-    "4ae0ff7247d859a861e35a26e57a298a2c6c85c381bce65e99b4a84d3bf00ee9",
+    "7b51c77725b93ec91cf247653c6814449521b7f6f54480f7db63fa450837188d",
     "zero tolerance pins the unthinned deck with the combined loss model",
   )
   const values = driverWeights(deck.deck)

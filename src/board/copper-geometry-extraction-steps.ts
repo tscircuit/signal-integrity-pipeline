@@ -15,6 +15,7 @@ export interface CopperGeometryExtractionProgress {
 export function* stepCopperGeometryExtraction({
   circuit,
   copperScope,
+  referenceEdgeLimitMm,
   copperConductivitySm,
 }: CopperGeometryExtractionOptions): Generator<
   CopperGeometryExtractionProgress,
@@ -39,6 +40,7 @@ export function* stepCopperGeometryExtraction({
     yield { traces: index + 1, wires: wires.length }
   }
   return finalizeGeometry({
+    referenceEdgeLimitMm,
     copperConductivitySm,
     circuit,
     copperScope,

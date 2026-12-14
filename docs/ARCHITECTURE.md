@@ -129,7 +129,7 @@ flowchart LR
   s1["CopperGeometryExtractionSolver<br/>All planned channel simulations, one item per step"]
   s2["TransmissionLineRlgcSolver<br/>All planned channel simulations, one item per step"]
   s3["ChannelNetlistSolver<br/>Compile one IBIS model per step"]
-  s4["ChannelNetworkAssemblySolver<br/>All planned channel simulations, one item per step"]
+  s4["ChannelNetworkAssemblySolver<br/>Join coincident contacts with independent zero-volt constraints and assemble one deck at a time"]
   s5["ChannelTransientAnalysisSolver<br/>Run a bounded batch per async step"]
   board["Board"] --> s0
   s0 -->|"Experiments"| s1
@@ -198,7 +198,7 @@ with a period of at most 50 ns and a longest hold of at most 25 ns. Repeating pa
 pattern boundary. The existing nine-pole fit is used outside these bounds and
 for independent square-wave sources. Both sets have positive Foster branch
 weights and negative real poles. The dielectric correction uses the selected
-set so each fit matches the field capacitance at 1 GHz.
+set so each fit matches the field capacitance at the declared material frequency.
 
 Each dielectric relaxation pole for a diagonally dominant shunt uses one
 series RC branch per terminal. The resistor voltage is the terminal voltage

@@ -18,6 +18,7 @@ test("a second symmetric ground stitch reduces loop inductance and shares the re
     const db = cju([...circuit])
     const { scope } = copperExperiment({ circuit })
     const geometry = extractCopperGeometry({
+      referenceEdgeLimitMm: 2,
       copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
       circuit,
       copperScope: scope,

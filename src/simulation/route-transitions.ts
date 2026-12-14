@@ -192,11 +192,9 @@ export function routeTransitions({
       const references = [...before, ...after]
       const fromHeight = referenceHeight({
         references: before,
-        fallback: fromLayerHeight,
       })
       const toHeight = referenceHeight({
         references: after,
-        fallback: toLayerHeight,
       })
       const padAreaMm2 = Math.max(
         0,
@@ -288,13 +286,12 @@ export function routeTransitions({
       const nearest = candidates[0]
       let distance: number | null = null
       if (nearest) distance = hypotenuse(nearest.x - via.x, nearest.y - via.y)
-      const heightDifference = Math.abs(fromHeight - toHeight)
       let loop: Omit<ViaPort, "line"> | undefined
       if (
-        heightDifference >= LAYER_HEIGHT_TOLERANCE &&
-        nearest &&
-        before.length &&
-        after.length
+        fromHeight !== undefined &&
+        toHeight !== undefined &&
+        Math.abs(fromHeight - toHeight) >= LAYER_HEIGHT_TOLERANCE &&
+        nearest
       ) {
         loop = {
           index: output.records.length,
@@ -490,7 +487,11 @@ export function routeTransitions({
     )
     const gap = Math.min(...gaps)
     if (!(area > 0 && gap > 0 && Number.isFinite(gap))) {
-      throw new Error(`${pad.pcb_smtpad_id}: invalid pad/reference geometry`)
+      fail(
+        "electrical_input",
+        `${pad.pcb_smtpad_id}: invalid pad/reference geometry`,
+        { subjects: [{ kind: "record", id: pad.pcb_smtpad_id }] },
+      )
     }
     const capacitanceF =
       (VACUUM_PERMITTIVITY * geometry.stackup.relativePermittivity! * area) /
