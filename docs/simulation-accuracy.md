@@ -1143,6 +1143,36 @@ matrix is inverse(Y) times μ₀/(2π) in consistent length units. The
 return fractions are columns of −G inverse(Y). These are signed shares
 for individual excitations. Actual currents superpose across active lanes.
 
+For multiple signals, estimating each column independently can give
+different transfer values when the source and victim exchange roles.
+Correcting only the diagonal energy does not remove that first-order
+error. Instead, use the current patterns from all excitations as a
+basis for the shared field. Let X contain those patterns as columns,
+K be the field operator, A contain the post totals by excitation (one
+excitation per row), and B be its signal columns. The magnetic energy
+for a combination c is proportional to cᵀ E c, with E = Xᵀ K X.
+Each solver residual rⱼ is the requested potential minus K xⱼ after
+removing the common potential. Every pattern has zero net current,
+so Eᵢⱼ = Bᵢⱼ − xᵢᵀ rⱼ. This uses the existing residuals and avoids
+another dense field multiplication.
+
+For applied signal voltages v, minimizing ½ cᵀ E c − cᵀ B v gives
+E c = B v. The post response is Aᵀ E⁻¹ B, with signal block
+Y = Bᵀ E⁻¹ B. The same weights combine the return currents. Check
+E and Y for positive energy and reciprocity at the existing relative
+tolerance √(machine epsilon). Keeping the patterns and residuals costs
+two vectors per signal. The extra dense inverse has one row per signal.
+
+The four-signal, seven-stitch TSX regression on ohmx-box previously
+gave a relative mismatch of 1.58419 × 10⁻⁸ against a 1.49012 × 10⁻⁸ limit.
+The independent line-source calculation in `tools/reference/posts.py`
+prescribes unit currents directly. At 48 and 60 sources per wall its
+first mutual is 5.16028459 pH and the second signal's self term is
+153.08582216 pH. At all three mesh settings every matrix entry was
+within 0.000001 pH of that reference and the signed ground shares summed
+to one within 10⁻¹². These are regression tolerances for this particular
+static geometry. They do not bound modeling error on a routed board.
+
 Check reciprocity and positive energy, add each exterior lead's self
 inductance to its diagonal and reverse the corresponding row and column
 for a reversed route. SPICE gets one K per pair, M / sqrt(L₁ L₂).

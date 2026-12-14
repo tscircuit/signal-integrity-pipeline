@@ -367,7 +367,7 @@ flowchart TD
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]
-  s4 -->|"Netlist"| s5["5. Solve shared via fields and return currents, group return losses, assemble coupled ladders and emit the SPICE deck"]
+  s4 -->|"Netlist"| s5["5. Solve shared via fields, project joint magnetic energy, group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Missing or irregular opening without a declared equivalent"| stop["Stop with via ID and required span"]
   s5 -->|"Unresolved reference transfer"| unsupported["Stop with via ID"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]

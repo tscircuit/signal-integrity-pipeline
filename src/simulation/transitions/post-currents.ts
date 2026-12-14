@@ -1,3 +1,10 @@
+/** Angular currents and the remaining potential error for one excitation. */
+interface PostSolution {
+  current: Float64Array
+  residual: Float64Array
+  totals: number[]
+}
+
 /** Solve for one field excitation on the zero-net-current subspace by conjugate gradients. */
 export function postCurrents({
   rows,
@@ -7,7 +14,7 @@ export function postCurrents({
   rows: Float64Array[]
   stride: number
   port: number
-}): number[] {
+}): PostSolution {
   const n = rows.length
   const current = new Float64Array(n)
   const residual = new Float64Array(n)
@@ -54,9 +61,6 @@ export function postCurrents({
   }
   if (!(norm <= tolerance))
     throw new Error("Via field currents did not converge")
-  // Stationary energy 2 b·x − x·Kx = b·x + x·residual. Its error is
-  // quadratic in the current error, even when CG loses orthogonality.
-  const correction = current.reduce((s, x, i) => s + x * residual[i], 0)
-  const scale = (current[port * stride] + correction) / current[port * stride]
-  return Array.from({ length: count }, (_, i) => scale * current[i * stride])
+  const totals = Array.from({ length: count }, (_, i) => current[i * stride])
+  return { current, residual, totals }
 }
