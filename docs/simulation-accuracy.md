@@ -1057,3 +1057,21 @@ combined endpoints would also include corner drift. In checked mode,
 a change greater than 1% of a bit in any of the three delay statistics
 flags numerical sensitivity. These summaries do not compare individual
 edge times when the extrema stay fixed.
+
+### Rotation check for multiple return vias
+
+On ohmx-box, three circular barrels spaced 0.6 mm apart in a row with
+0.3 mm drills, 18 µm plating and a 0.2 mm plane gap passed core clearance
+checks. The first barrel carries the signal. Rotating this geometry cannot
+change an infinite-plane solution. The original eight-point wall sampler
+gave 88.44102 pH at 0° and 88.45627 pH at 22.5°.
+
+Run `python3 tools/reference/posts.py` with NumPy. The reference places
+logarithmic line sources at half radius inside each conductor, enforces
+constant potential at wall points and requires zero total current. Source
+radius is a numerical choice. It does not change the physical barrel.
+With 36, 48 and 60 sources per wall the result stayed at 88.395614 pH.
+At 48 the largest potential residual halfway between wall points was
+3.3 × 10⁻¹⁴ per unit excitation. The nine-stitch fence gave 116.928101 pH.
+This checks the static boundary problem only. Neither calculation includes
+plane edges, propagation, or the connection to a trace.
