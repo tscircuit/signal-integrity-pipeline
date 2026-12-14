@@ -339,7 +339,7 @@ flowchart LR
   disconnect["HTTP client disconnects"] --> queue
   queue --> cancelled["Withdraw queued run or terminate active ngspice"]
   transient --> capture["Actual waveform samples"]
-  capture --> timing["Check receiver bands, center searches on the first received clock edge and measure delay and data at qualified crossings"]
+  capture --> timing["Reject flat clock midpoints, check receiver bands, center searches on the first received clock edge and measure delay and data at qualified crossings"]
 ```
 
 The backend validates JSON bodies, checks same-origin loopback
