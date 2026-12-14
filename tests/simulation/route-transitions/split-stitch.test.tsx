@@ -86,6 +86,7 @@ test("a stitch on a separate ground island cannot close the reference change", a
     })
     const { scope } = copperExperiment({ circuit, distanceMm: 4 })
     const geometry = extractCopperGeometry({
+      referenceEdgeLimitMm: 2,
       copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
       circuit,
       copperScope: scope,

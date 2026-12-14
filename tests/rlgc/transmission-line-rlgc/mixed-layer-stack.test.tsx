@@ -43,9 +43,10 @@ test("uses the same board dielectric stack for a mixed-layer section and its inn
       </>
     ),
   })
-  const { copper: geometry } = solveCopperExperiment(
-    copperExperiment({ circuit }),
-  )
+  const { copper: geometry } = solveCopperExperiment({
+    ...copperExperiment({ circuit }),
+    referenceEdgeLimitMm: 2,
+  })
   assert.ok(geometry)
   const wireSection = geometry.sections.find(
     ({ wires }) =>

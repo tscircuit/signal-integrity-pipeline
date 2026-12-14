@@ -3,22 +3,21 @@ import type { LongitudinalInterval } from "./copper/longitudinal-interval"
 import type { ReferencePour, TraceWire } from "./copper-geometry-types"
 import { MIN_WIRE_LENGTH_MM } from "./copper-geometry-wire"
 import { getEdgeInterval } from "./get-edge-interval"
-import { MAX_REFERENCE_EDGE_DISTANCE_MM } from "./reference-edge-distance"
 
 /** Ranges where a pour's edge is within the combined lateral and vertical limit. */
 export function computeEdgeCoverage({
   wire,
   pour,
+  limitMm,
   verticalGapMm,
 }: {
   wire: TraceWire
   pour: ReferencePour
+  limitMm: number
   verticalGapMm: number
 }): LongitudinalInterval[] {
-  if (verticalGapMm >= MAX_REFERENCE_EDGE_DISTANCE_MM) return []
-  const lateralLimitMm = Math.sqrt(
-    MAX_REFERENCE_EDGE_DISTANCE_MM ** 2 - verticalGapMm ** 2,
-  )
+  if (verticalGapMm >= limitMm) return []
+  const lateralLimitMm = Math.sqrt(limitMm ** 2 - verticalGapMm ** 2)
   const [x, y] = wire.direction
   const [originX, originY] = wire.startPoint
   // Every capsule point lies within lateralLimitMm of its edge; twice that keeps the skip exact.

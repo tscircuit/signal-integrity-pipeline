@@ -6,7 +6,6 @@ import { readCopperVia } from "./copper/read-copper-via"
 import { resolvePadContacts } from "./copper-geometry-contacts"
 import type { CopperGeometryExtractionOptions } from "./copper-geometry-extraction-options"
 import { CHORD_TOLERANCE_MM } from "./copper-geometry-extraction-steps-shared"
-import { MAX_REFERENCE_EDGE_DISTANCE_MM } from "./copper-geometry-reference-range"
 import { simplifyWires } from "./copper-geometry-simplify"
 import { getSoldermaskThicknessMm } from "./copper-geometry-soldermask"
 import { sweepWireSections } from "./copper-geometry-sweep"
@@ -22,6 +21,7 @@ export function finalizeGeometry({
   copperScope,
   wires,
   embeddedVias,
+  referenceEdgeLimitMm,
   copperConductivitySm,
 }: CopperGeometryExtractionOptions & {
   wires: TraceWire[]
@@ -75,15 +75,30 @@ export function finalizeGeometry({
     vias,
     copperScope,
   })
-  const geometry = { ...contacts, stackup, pours, vias }
+  if (
+    referenceEdgeLimitMm !== undefined &&
+    (!Number.isFinite(referenceEdgeLimitMm) || referenceEdgeLimitMm <= 0)
+  )
+    fail(
+      "simulation_scope",
+      "referenceEdgeLimitMm must be finite and positive",
+      { subjects: [{ kind: "option", id: "referenceEdgeLimitMm" }] },
+    )
+  const geometry = { ...contacts, stackup, pours, vias, referenceEdgeLimitMm }
+  const sections = sweepWireSections({ geometry, copperScope })
+  const warnings: string[] = []
+  if (referenceEdgeLimitMm !== undefined)
+    warnings.push(
+      `Reference edge approximation enabled within ${referenceEdgeLimitMm} mm. A displaced infinite plane replaces missing vertical coverage. Slot detours and cavity modes are not solved.`,
+    )
   const [stackupRecord] = db.pcb_stackup.list()
   return {
     ...geometry,
-    sections: sweepWireSections({ geometry, copperScope }),
+    sections,
     warnings: [
       `Chord tolerance ${CHORD_TOLERANCE_MM} mm reduced ${wires.length} wires to ${simplified.chords.length}. Total length changed from ${simplified.originalLengthMm} to ${simplified.simplifiedLengthMm} mm.`,
       "Overlapping parallel same-net wires share one copper rectangle. The original endpoints join its centerline through ideal connections.",
-      `When no reference lies above or below a wire, a pour edge within ${MAX_REFERENCE_EDGE_DISTANCE_MM} mm supplies an effective reference surface. The distance combines the vertical gap and lateral gap.`,
+      ...warnings,
       "Wires with different directions are sectioned independently.",
     ],
     maskThicknessMm: getSoldermaskThicknessMm(stackupRecord.layers),

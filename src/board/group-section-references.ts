@@ -8,6 +8,7 @@ import type {
   SectionSweepGeometry,
 } from "./copper-geometry-sweep-shared"
 import type { TraceWire } from "./copper-geometry-types"
+import { fail } from "./diagnostics"
 
 /** Collect active wires under each exact reference profile. */
 export function groupSectionReferences({
@@ -38,8 +39,13 @@ export function groupSectionReferences({
     if (!references.length) {
       if (copperScope.nearbyRailPcbTraceIds.includes(wire.pcbTraceId)) continue
       const point = getWirePoint({ wire, positionMm })
-      throw new Error(
+      fail(
+        "stackup",
         `${wire.pcbTraceId} ${wire.layer} at ${point}: no actual reference pour`,
+        {
+          subjects: [{ kind: "record", id: wire.pcbTraceId }],
+          hint: "Provide continuous reference copper or explicitly bound the edge approximation with referenceEdgeLimitMm.",
+        },
       )
     }
     const key = JSON.stringify(references)

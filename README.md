@@ -58,6 +58,11 @@ keeps historical tests reproducible. Its numbers do not characterize your board.
 | `maskRelativePermittivity`, `maskLossTangent` | One mask material on both faces. These values are unused at zero thickness. |
 | `supplyImpedance` | `"ideal"` adds no board feed. Inferred supplies alone clamp die voltages. A retained physical source still drives package rails. A series R/L object always enables package rails, even at zero R and L. |
 
+By default a signal needs copper directly above or below its centerline.
+An uncovered segment raises `stackup` with the trace ID. For an exploratory
+run, `referenceEdgeLimitMm` explicitly permits an [edge approximation](docs/simulation-accuracy.md#reference-coverage).
+It is independent of the nearby copper search radius.
+
 Square sources require a pulse width or duty cycle and positive edge times.
 The Workbench prompts for editable settings before a run. Only its topology preview
 uses the example directly. See [what changed and how to migrate](docs/simulation-accuracy.md#required-inputs).
@@ -482,6 +487,7 @@ flowchart TD
   s1 --> manifest["Transient channel simulation plan manifest with ambiguous package pin warnings"]
   s1 -->|"Legacy workbench_scope_distance_mm"| migrate["simulation_scope · reconcile the declared distance"]
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
+  s2 -->|"Uncovered signal and no permitted edge"| noReference["stackup · trace ID and location"]
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]
   s2 -->|"Angled wires"| angle["Allocate available length before solving nonzero capacitive contributions"]
   angle -->|"Oblique coupling capacitors"| s5

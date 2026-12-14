@@ -1,4 +1,20 @@
 # What a routed capture can tell you
+## Reference coverage
+
+No reference plane is inferred from a nearby pour by default. The old 2 mm
+limit had no general physical basis. A trace crossing a void or a via
+opening can therefore stop extraction. Inspect the reported location.
+A missing return stitch is a separate error.
+
+To study a known local gap, supply a positive `referenceEdgeLimitMm`.
+This permits a displaced infinite plane only where direct coverage is absent.
+The distance combines the vertical and lateral gaps by Pythagoras and must
+stay below the declared limit over the interval. The limit is an explicit
+modeling choice, not a bound on voltage error. Check the extracted
+`lateralGapMm` values, pour IDs and warnings. This cannot solve a slot,
+plane resonance or return-current detour. A via with a missing reference
+has no assigned reference height and cannot qualify a return loop.
+
 ## Required inputs
 
 For a single solve, declare [materials, supply and corner](../README.md#required-physical-inputs).
@@ -83,7 +99,7 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 | Assumption or shortcut | What can go wrong |
 |---|---|
 | Straight sections use quasi-TEM 2D fields. All scoped wires in each parallel section share a field solution. | Multiple weak aggressors can add up across sections. Changing the copper scope changes the physical problem. |
-| Nearby pour edges can stand in for displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
+| Only an explicit edge limit allows displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
 | Vias, stubs and pads use lumped estimates. An unresolved reference transfer stops assembly before ngspice. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
 | Field references are ideal. The caller selects supply impedance and IBIS corner. Packages are lumped. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
 | Rectangular foil, declared roughness, no etch taper. | Confirm the stackup and supply measured materials when available. Explicit mask thickness overrides the stackup. |

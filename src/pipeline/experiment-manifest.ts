@@ -40,6 +40,7 @@ export function experimentManifest({
       ibisCorner,
       ibisSwitchingCoefficientTolerance:
         input.ibisSwitchingCoefficientTolerance ?? 0,
+      referenceEdgeLimitMm: input.referenceEdgeLimitMm,
       viaCoaxDiameterMm: input.viaCoaxDiameterMm,
       materials,
       supplyImpedance,

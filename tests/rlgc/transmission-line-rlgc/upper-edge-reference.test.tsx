@@ -32,7 +32,10 @@ test("keeps lossy laminate under a projected upper reference", async () => {
       />
     ),
   })
-  const copperGeometry = solveCopperExperiment(copperExperiment({ circuit }))
+  const copperGeometry = solveCopperExperiment({
+    ...copperExperiment({ circuit }),
+    referenceEdgeLimitMm: 2,
+  })
   const solver = new TransmissionLineRlgcSolver({
     ...copperGeometry,
     artifactPrefix: "test",

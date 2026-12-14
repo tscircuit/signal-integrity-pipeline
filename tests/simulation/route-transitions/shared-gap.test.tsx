@@ -74,6 +74,7 @@ test("two signals share the magnetic field of one equidistant ground post", asyn
     })
     const { scope } = copperExperiment({ circuit, distanceMm: 4 })
     const geometry = extractCopperGeometry({
+      referenceEdgeLimitMm: 2,
       copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
       circuit,
       copperScope: scope,

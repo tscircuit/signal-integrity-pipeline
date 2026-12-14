@@ -225,6 +225,7 @@ interface RunOptions {
     | "materials"
     | "ibisCorner"
     | "supplyImpedance"
+    | "referenceEdgeLimitMm"
     | "ibisSwitchingCoefficientTolerance"
   >
   input: InspectorInput
@@ -260,6 +261,7 @@ export async function runLocalSimulation({
         ...problem,
         ibisSwitchingCoefficientTolerance:
           physics.ibisSwitchingCoefficientTolerance,
+        referenceEdgeLimitMm: physics.referenceEdgeLimitMm,
         materials: physics.materials,
         ibisCorner: physics.ibisCorner,
         supplyImpedance: physics.supplyImpedance,

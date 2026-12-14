@@ -23,6 +23,7 @@ test("sections the trace at a rounded antipad", async () => {
   const [hole] = pour.brep_shape.inner_rings
   assert(hole?.vertices.length)
   const { sections } = extractCopperGeometry({
+    referenceEdgeLimitMm: 2,
     copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
     circuit,
     copperScope: copperExperiment({ circuit }).scope,

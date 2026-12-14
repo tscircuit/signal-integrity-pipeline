@@ -17,6 +17,7 @@ test("compares DDR3-sized via capacitance at two plane clearances", async () => 
     const db = cju([...circuit])
     const { scope: copperScope } = copperExperiment({ circuit })
     const geometry = extractCopperGeometry({
+      referenceEdgeLimitMm: 2,
       copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
       circuit,
       copperScope,

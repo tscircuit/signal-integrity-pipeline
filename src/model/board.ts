@@ -25,6 +25,8 @@ export interface Board {
   readonly disabledAggressorPorts?: readonly SourcePort["source_port_id"][]
   readonly ibisCorner: NonNullable<Modeling["ibisCorner"]>
   readonly supplyImpedance: "ideal" | NonNullable<Modeling["supplyImpedance"]>
+  /** Opt into displaced-plane estimates across gaps shorter than this distance. Omit for direct coverage only. */
+  readonly referenceEdgeLimitMm?: number
   /** Equivalent outer diameters for spans with no measured circular opening, keyed by pcb_via_id. */
   readonly viaCoaxDiameterMm?: Readonly<
     Record<

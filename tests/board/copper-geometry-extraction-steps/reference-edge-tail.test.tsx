@@ -28,6 +28,7 @@ test("rejects a wire tail beyond the reference edge distance", async () => {
   assert.throws(
     () =>
       extractCopperGeometry({
+        referenceEdgeLimitMm: 2,
         copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
         circuit,
         copperScope: copperExperiment({ circuit }).scope,

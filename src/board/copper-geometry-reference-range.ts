@@ -2,20 +2,22 @@ import { computeEdgeCoverage } from "./compute-edge-coverage"
 import type { LongitudinalInterval } from "./copper/longitudinal-interval"
 import type { ReferencePour, TraceWire } from "./copper-geometry-types"
 
-/** Coverage depends only on the wire, the pour and their vertical gap, so it is reused across intervals. */
+/** Coverage depends only on the wire, the pour, their vertical gap and the declared limit, so it is reused across intervals. */
 const edgeCoverageCache = new WeakMap<
   TraceWire,
-  WeakMap<ReferencePour, Map<number, LongitudinalInterval[]>>
+  WeakMap<ReferencePour, Map<string, LongitudinalInterval[]>>
 >()
 
 /** Ranges where a pour's edge is within the combined lateral and vertical limit. */
 export function getEdgeCoverage({
   wire,
   pour,
+  limitMm,
   verticalGapMm,
 }: {
   wire: TraceWire
   pour: ReferencePour
+  limitMm: number
   verticalGapMm: number
 }): LongitudinalInterval[] {
   let byPour = edgeCoverageCache.get(wire)
@@ -28,12 +30,11 @@ export function getEdgeCoverage({
     byGap = new Map()
     byPour.set(pour, byGap)
   }
-  let coverage = byGap.get(verticalGapMm)
+  const key = JSON.stringify([verticalGapMm, limitMm])
+  let coverage = byGap.get(key)
   if (!coverage) {
-    coverage = computeEdgeCoverage({ wire, pour, verticalGapMm })
-    byGap.set(verticalGapMm, coverage)
+    coverage = computeEdgeCoverage({ limitMm, wire, pour, verticalGapMm })
+    byGap.set(key, coverage)
   }
   return coverage
 }
-
-export { MAX_REFERENCE_EDGE_DISTANCE_MM } from "./reference-edge-distance"
