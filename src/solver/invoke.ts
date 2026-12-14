@@ -8,8 +8,6 @@ export interface AcceptedRun<O extends string = string> {
   readonly outputs: Readonly<Record<O, string>>
   /** Every input and output file (supplied files overlaid by solver files), as today's executeSolver recorded them. */
   readonly files: Readonly<Record<string, string>>
-  /** Where the logs live, for diagnostics raised by the interpreting module. */
-  readonly logPaths: readonly string[]
 }
 
 const fail = diagnostics("solver", [
@@ -51,11 +49,13 @@ export async function invoke<const O extends string>({
     typeof result.stdout !== "string" ||
     typeof result.stderr !== "string" ||
     !result.files ||
-    typeof result.files !== "object"
+    typeof result.files !== "object" ||
+    Array.isArray(result.files) ||
+    (result.exitCode !== undefined && !Number.isInteger(result.exitCode))
   )
     fail(
       "solver_result",
-      `${request.solver}: expected stdout, stderr and files`,
+      `${request.solver}: expected stdout, stderr and files with optional integer exitCode`,
     )
   if (result.exitCode !== undefined && result.exitCode !== 0)
     fail(
@@ -93,7 +93,6 @@ export async function invoke<const O extends string>({
     stderr: result.stderr,
     outputs,
     files: merged,
-    logPaths: logs.map((artifact) => artifact.path),
   }
   return { value, artifacts }
 }

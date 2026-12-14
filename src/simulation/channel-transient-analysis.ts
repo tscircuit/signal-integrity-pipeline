@@ -7,7 +7,6 @@ import { spiceProbeRows } from "../observation"
 import { invoke, type SolverContext } from "../solver"
 import { completedCapture } from "./completed-capture"
 import { fail } from "./diagnostics"
-import { hasSolverDiagnostic } from "./has-solver-diagnostic"
 import { routedRequest } from "./routed-request"
 import { validateCoverage } from "./validate-coverage"
 import {
@@ -70,12 +69,6 @@ export class ChannelTransientAnalysisSolver extends BaseSolver {
         signal: this.controller.signal,
       })
       const run = execution.value
-      const logs = `${run.stdout}\n${run.stderr}`
-      const diagnostic = logs.split("\n").find(hasSolverDiagnostic)
-      if (diagnostic)
-        fail("native_solver", `${compiled.name}: ${diagnostic.trim()}`, {
-          artifacts: run.logPaths,
-        })
       const raw = run.outputs["waveform.raw"]
       const rows = spiceProbeRows({ text: raw, probes: compiled.probes })
       validateCoverage({ compiled, rows })

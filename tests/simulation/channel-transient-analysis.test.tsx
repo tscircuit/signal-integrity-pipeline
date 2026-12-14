@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { Diagnostic } from "../../src"
 import type { Deck } from "../../src/model"
 import { formatSpiceVectors } from "../../src/observation"
 import { ChannelTransientAnalysisSolver } from "../../src/simulation"
@@ -165,9 +166,20 @@ test("rejects a capture that starts late", async () => {
   assertFailed(stage)
 })
 
-test("rejects a fatal solver diagnostic", async () => {
-  const stage = solver(async () => response({ stdout: "fatal: rejected" }))
-  await assert.rejects(stage.solveAsync(), /native_solver: .*fatal/)
+test("ngspice echoes a valid circuit title containing the word error", async () => {
+  const stage = solver(async () =>
+    response({ stdout: "Circuit: error budget" }),
+  )
+  await stage.solveAsync()
+  assert.equal(stage.getOutput().capture?.timestampsSeconds.at(-1), 1e-9)
+})
+
+test("nonzero status rejects even with a complete waveform and empty logs", async () => {
+  const stage = solver(async () => ({ ...response(), exitCode: 1 }))
+  await assert.rejects(stage.solveAsync(), {
+    code: "native_solver",
+    upstream: { source: "ngspice", code: 1 },
+  })
   assertFailed(stage)
 })
 
@@ -245,8 +257,10 @@ test("live stage uses the shared waveform atlas for completed samples and failur
     0,
     "no curves before ngspice returns",
   )
-  const failed = solver(async () => response({ stdout: "fatal: rejected" }))
-  await assert.rejects(failed.solveAsync(), /fatal/)
+  const failed = solver(async () => {
+    throw new Diagnostic("solver", "native_solver", "rejected")
+  })
+  await assert.rejects(failed.solveAsync(), { code: "native_solver" })
   assert.ok(
     failed
       .visualize()

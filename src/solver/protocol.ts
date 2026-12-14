@@ -15,7 +15,7 @@ export interface SolverResult {
   exitCode?: number
 }
 
-/** Reject on an unsuccessful exit. The library also validates diagnostics and outputs. */
+/** Reject on failure or return a nonzero exitCode. Logs are evidence only. */
 export interface RunSolver {
   (request: SolverRequest, signal?: AbortSignal): Promise<SolverResult>
   /** Preferred concurrent submissions for this runner. Defaults to one. */

@@ -52,10 +52,16 @@ export function createHttpSolver({
       !result.files ||
       typeof result.files !== "object" ||
       Array.isArray(result.files) ||
-      Object.values(result.files).some((body) => typeof body !== "string") ||
-      (result.exitCode !== undefined && result.exitCode !== 0)
+      Object.values(result.files).some((body) => typeof body !== "string")
     )
       fail("native_solver", "Invalid local backend solver result")
+    if (result.exitCode !== undefined && result.exitCode !== 0) {
+      if (!Number.isInteger(result.exitCode))
+        fail("native_solver", "Invalid solver exit code")
+      fail("native_solver", `ngspice exited ${result.exitCode}`, {
+        upstream: { source: request.solver, code: result.exitCode },
+      })
+    }
     for (const path of request.outputFiles) {
       if (Object.hasOwn(result.files, path)) continue
       fail("native_solver", `Local backend omitted ${path}`)

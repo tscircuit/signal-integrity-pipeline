@@ -77,6 +77,14 @@ JSON omits the stack and original cause. Text and artifact paths can still
 contain local details. Unknown records, cancellation and ordinary exceptions
 can fall outside this contract. Preserve them for the caller.
 
+Custom `runSolver` implementations must reject on failure (preferably with
+a `Diagnostic`) or return a nonzero integer `exitCode`. A resolved result
+with no exit code signals success. The pipeline checks required files, raw
+vectors and time coverage. It retains stdout and stderr for inspection.
+ngspice echoes circuit titles, so log words cannot reliably indicate failure.
+A backend that reports success with complete data and a failure only in its
+logs will be treated as successful.
+
 To compare all three vendor columns, run this instead of a single solve.
 
 ```ts

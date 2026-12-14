@@ -11,7 +11,6 @@ const raise = diagnostics("simulation", [
   "simulation_start",
   "simulation_duration",
   "native_declaration",
-  "native_solver",
   "channel_short",
   "channel_net",
   "channel_fanout",
