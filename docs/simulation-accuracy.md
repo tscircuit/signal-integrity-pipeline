@@ -142,7 +142,12 @@ short to answer the engineering question.
 ### Which vias carry return current?
 
 For a ground-to-ground reference change the solver checks layer span and
-same-net pour coverage at each stitch center. It solves all eligible
+coverage at the stitch center by each specific reference pour. A second
+island with the same net name does not establish connectivity. This requires
+unique Circuit JSON pour IDs. Separate pours joined by an unmodeled bridge
+may be rejected. A single connected polygon can still have a narrow neck
+or a long slot detour that the ideal-plane calculation ignores. An
+unresolved transfer raises `supply_reference` with the signal via ID. It solves all eligible
 parallel posts in the extracted geometry with equal plane potentials. When the signal overlaps the
 reference gap in the same direction, `planeSpreading: true` indicates
 an infinite parallel-plane estimate. The magnetic field of a vertical post

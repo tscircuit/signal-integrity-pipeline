@@ -267,8 +267,7 @@ export function routeTransitions({
             !references.every((ref) =>
               geometry.pours.some(
                 (pour) =>
-                  pour.layer === ref.layer &&
-                  pour.sourceNetId === ref.sourceNetId &&
+                  pour.pcbCopperPourId === ref.pcbCopperPourId &&
                   polygonContains({ point: [v.x, v.y], polygon: pour.polygon }),
               ),
             )
@@ -315,9 +314,7 @@ export function routeTransitions({
       const sameReferences =
         before.length === after.length &&
         before.every((a) =>
-          after.some(
-            (b) => a.layer === b.layer && a.sourceNetId === b.sourceNetId,
-          ),
+          after.some((b) => a.pcbCopperPourId === b.pcbCopperPourId),
         )
       const unresolved =
         !before.length ||
