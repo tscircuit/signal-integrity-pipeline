@@ -783,8 +783,22 @@ check. Both describe simulated intervals. Neither qualifies the hardware.
 
 `strobeBudget` accepts the same probe on corresponding channels from one
 or more inspections. Use the same board, receiver, pattern and reference
-levels throughout. Matching names and IDs alone cannot prove these are
-equivalent. Apply device slew and voltage derating before supplying setup
+levels throughout. The channel view records `timingInputsSha256` over
+the ordered JSON encoding of the accuracy setting, driver states and
+stimuli (including aggressors, inversion, offsets and expanded bits),
+and every probe name, signal and reference identifier and voltage guide.
+Different hashes return `coverage`. This deliberately rejects reordered
+inputs and extra probes too. The hash excludes measured waveforms and
+the selected vendor column so corresponding corner results can differ.
+It cannot verify identical layout, device models or physical supplies.
+Keep those fixed when comparing corners.
+
+On ohmx-box the 20 ns, 800 Mbps synthetic fixture with seeds 37 and 38
+previously gave 574 ps before and 624 ps after the clock across the two
+different sequences with zero deductions. Each run is useful separately.
+Their combination does not test the same traffic at different corners.
+
+Apply device slew and voltage derating before supplying setup
 and hold times. This calculation supports finite nonnegative requirements
 only. Use the reference point where the requirements were specified.
 

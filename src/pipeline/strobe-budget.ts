@@ -60,6 +60,9 @@ export function strobeBudget({
       (check && check.probes[index]?.name !== probe) ||
       channel.capture.probes[index].sourcePortId !== port ||
       channel.id !== first.id ||
+      !channel.timingInputsSha256 ||
+      channel.timingInputsSha256 !== first.timingInputsSha256 ||
+      check?.thresholdV !== first.resolutionCheck?.thresholdV ||
       channel.compiled.durationSeconds !== first.compiled.durationSeconds ||
       check?.status !== first.resolutionCheck?.status
     )

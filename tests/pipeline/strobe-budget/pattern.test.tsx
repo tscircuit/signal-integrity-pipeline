@@ -3,10 +3,9 @@ import assert from "node:assert/strict"
 import { strobeBudget } from "../../../src"
 import { skipDdrStrobe, solveDdrStrobe } from "../../fixtures/solve-ddr-strobe"
 
-test.todo(
+test.skipIf(skipDdrStrobe)(
   "equal clock coverage cannot combine different data sequences",
   async () => {
-    if (skipDdrStrobe) return
     const channels = []
     const budget = {
       probe: "DATA_0_DIE",
@@ -22,6 +21,18 @@ test.todo(
       )
       channels.push(channel)
     }
+    assert.notEqual(
+      channels[0].timingInputsSha256,
+      channels[1].timingInputsSha256,
+    )
+    const minimum = await solveDdrStrobe({
+      slowStrobe: false,
+      corner: "minimum",
+    })
+    assert.equal(
+      strobeBudget({ ...budget, channels: [channels[0], minimum] }).status,
+      "evaluated",
+    )
     assert.deepEqual(strobeBudget({ ...budget, channels }), {
       status: "unavailable",
       reason: "coverage",

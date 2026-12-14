@@ -164,6 +164,8 @@ Sweep results report conservative minima in
 To deduct receiver requirements, import `strobeBudget` from the package.
 Use the same channel from one run or each run of a corner sweep. Match
 the probe location and voltage guides to the receiver specification.
+Changing the drive pattern, voltage guides, probe set or accuracy setting
+between runs makes the combined budget unavailable with reason `coverage`.
 
 ```ts
 const timing = strobeBudget({
@@ -409,7 +411,7 @@ flowchart TD
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
   s6 -->|"Capture and rail checks, optional sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
-  out -->|"Optional receiver requirements"| budget["Strobe slack and clock shift interval or unavailable reason"]
+  out -->|"Match timing inputs and apply receiver requirements"| budget["Strobe slack and clock shift interval or unavailable reason"]
   out -->|"After all three sweep runs"| compare["Compare common probes and check resolution and rail ranges before combining margins"]
 ```
 
