@@ -45,6 +45,10 @@ for (const run of channelSimulations) console.table(run.measurements)
 
 ### Required physical inputs
 
+Copper joins are ideal shorts. The pipeline adds no leakage resistors to
+ground. If a floating net needs a defined DC voltage, include its actual
+bias or termination in the circuit. See [DC connectivity](docs/simulation-accuracy.md#dc-connectivity).
+
 A single run needs `materials`, `ibisCorner` and `supplyImpedance`.
 The sweep supplies the corner itself. The [synthetic fixture](examples/synthetic-physics.ts)
 keeps historical tests reproducible. Its numbers do not characterize your board.

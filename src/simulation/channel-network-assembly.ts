@@ -27,6 +27,7 @@ import { branchSaves } from "./branch-saves"
 import { createRouteEndpoint } from "./create-route-endpoint"
 import { planeDiffusion } from "./energy/plane-diffusion"
 import { finite } from "./finite"
+import { IdealContacts } from "./ideal-contacts"
 import { lowestStimulusFrequencyHz } from "./lowest-stimulus-frequency-hz"
 import { dieBypass } from "./netlist/die-bypass"
 import { dieProbes } from "./netlist/die-probes"
@@ -44,12 +45,6 @@ import { routedNode } from "./routed-node"
 import { routedRequest } from "./routed-request"
 import { spiceSubcircuitHeader } from "./spice-header"
 import { findClosestWirePoints } from "./wire-proximity"
-
-/** Small series resistance joins aliases without creating an ideal-voltage loop (ohms). */
-const JOIN_RESISTANCE = "1e-6"
-
-/** Weak DC anchor for otherwise floating neighbouring copper (ohms). */
-const BIAS_RESISTANCE = "1e9"
 
 /** Original routed deck tolerances, also used by direct assembly without a plan. */
 export const standardSpiceOptions = {
@@ -129,7 +124,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
     })
     const db = cju(circuit)
     const ports = db.pcb_port.list()
-    const aliases: string[] = []
+    const aliases = new IdealContacts()
     const known = new Map<RouteContactKey, string>()
     for (const port of ports) {
       for (const layer of port.layers) {
@@ -150,9 +145,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         })
         const previous = known.get(id)
         if (previous && previous !== portNode) {
-          aliases.push(
-            `RALIAS${aliases.length} ${previous} ${portNode} ${JOIN_RESISTANCE}`,
-          )
+          aliases.join({ from: previous, to: portNode })
           continue
         }
         known.set(id, portNode)
@@ -163,10 +156,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       for (const join of wire.joins ?? []) {
         const from = endpoint({ wire, point: join.fromPoint })
         const to = endpoint({ wire, point: join.toPoint })
-        if (from !== to)
-          aliases.push(
-            `RJOIN${aliases.length} ${from} ${to} ${JOIN_RESISTANCE}`,
-          )
+        aliases.join({ from, to })
       }
     }
     // Refined runs and independent square sources always use the wide loss fit.
@@ -276,26 +266,13 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       )
     }
     for (const collection of [
-      aliases,
+      aliases.lines,
       ladder.lines,
       oblique.lines,
       transitions.lines,
     ]) {
       for (const line of collection) lines.push(line)
     }
-    const routeNodes = [...ladder.wireNodes.values()].flatMap((records) =>
-      records.map((record) => record.node),
-    )
-    const modelNodes = models.flatMap((model) => {
-      return Object.values(model.spicePinMapping).map((port) =>
-        routedNode({ nodeMap: channelNetlist.nodeMap, id: port }),
-      )
-    })
-    const biasNodes = [...new Set([...routeNodes, ...modelNodes])].filter(
-      (node) => node !== "0",
-    )
-    for (const [i, node] of biasNodes.entries())
-      lines.push(`RBIAS${i} ${node} 0 ${BIAS_RESISTANCE}`)
     for (const probe of probes.filter((probe) => probe.referenceNode !== "0")) {
       const terminals = [
         ["P", probe.signalNode, probe.signalSourceId],
@@ -380,10 +357,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         `Mask er=${materials.maskRelativePermittivity}, tan(delta)=${materials.maskLossTangent}`,
         `and laminate tan(delta)=${materials.laminateLossTangent}; permittivities declared at ${materials.permittivityFrequencyHz} Hz by caller.`,
       ].join(" "),
-      [
-        "Numerical DC anchors: 1 Gohm per coarse route node;",
-        "removes open-neighbour common-mode singularities without substituting a vendor load.",
-      ].join(" "),
+      "No artificial DC shunts. Open copper may lack a defined DC operating point. Coincident contacts and union joins are ideal shorts.",
       [
         "Coplanar pours are not discretized into finite strip conductors;",
         "actual pours supply vertical references only.",

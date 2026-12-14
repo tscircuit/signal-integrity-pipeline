@@ -1511,3 +1511,19 @@ with 256 intervals on each axis agrees within 0.000001 pH. The predicted
 open-victim voltage for 1 A at 1 MHz changes from 2.47045 to 2.49234 mV
 in quadrature and reverses sign when one route reverses. The test isolates
 the magnetic subnetwork. It cannot establish total routed crosstalk.
+
+## DC connectivity
+
+Earlier decks put a 1 GΩ resistor to ground at each coarse wire and
+model node. At 1 V that draws 1 nA per node. It can set the potential of
+an otherwise floating neighbour, and its total conductance depends on
+how many nodes the extraction creates. Assembly now adds none. Provide
+real bias paths and terminating components in the board input. A floating
+island may leave ngspice with a singular operating point. Even if the
+solver converges, its absolute DC potential is unqualified.
+
+Coincident ports and union joins represent the same copper potential.
+A spanning forest of zero-volt sources enforces that constraint once per
+independent join. The old 1 µΩ series resistors are gone. No contact loss
+is modeled. This does not resolve conflicts with other ideal sources in
+the input. The change affects deck hashes and can change waveforms.
