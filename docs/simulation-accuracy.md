@@ -775,6 +775,41 @@ bounds the time after the clock edge from below. When this bound is shorter
 than all measured intervals, `truncatedAfter` is true and the after minimum
 and combined result are withheld. Extend the capture to resolve it.
 
+### Strobe budget
+
+`strobeBudget` accepts the same probe on corresponding channels from one
+or more inspections. Use the same board, receiver, pattern and reference
+levels throughout. Matching names and IDs alone cannot prove these are
+equivalent. Apply device slew and voltage derating before supplying setup
+and hold times. This calculation supports finite nonnegative requirements
+only. Use the reference point where the requirements were specified.
+
+Let B and A be the minimum observed time before and after a qualified
+clock crossing across all included edges and runs. For checked captures
+the calculation takes the common strobe across all numerical trials.
+Let U bound additional relative displacement of data and clock in either
+direction. Include unmodeled skew or bounded jitter once. Observed clock
+variation is already present. A standard deviation is not a bound.
+
+- Setup slack = B − setup − U.
+- Hold slack = A − hold − U.
+- A clock shift d adds d to setup slack and subtracts d from hold slack.
+  Both are nonnegative for −setup slack ≤ d ≤ hold slack. Positive d
+  delays sampling. If the interval is empty, `shiftSeconds` is absent.
+
+For example, with 500 ps before, 300 ps after, 500 ps setup, 200 ps
+hold and ±25 ps uncertainty, the present sampling point misses setup by
+25 ps. A shift of +25 to +75 ps fits the observed valid intervals.
+These numbers are an arithmetic example. Moving a physical clock trace
+can also change crosstalk, so simulate the edited layout again.
+
+An out-of-range rail, sensitive or undersampled check, mismatched coverage
+or unavailable common strobe yields `status: "unavailable"` and a reason.
+Unchecked captures remain unchecked. Missing rail ranges are unverified.
+The interval assumes rigid displacement within the observed valid region.
+It excludes other sampling windows and does not predict jitter statistics,
+bit error rate, training success or protocol compliance.
+
 ### Differential strobe
 
 The receiver's ordered physical pin pair must match a positive `vdiff`

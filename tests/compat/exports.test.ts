@@ -10,6 +10,7 @@ const ROOT = [
   "Diagnostic",
   "RoutedPipelineSolver",
   "stackupFromCircuitJson",
+  "strobeBudget",
   "transmittedBits",
 ]
 const NODE = ["createNativeSolver", "loadIbisSources"]

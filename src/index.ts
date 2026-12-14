@@ -7,6 +7,10 @@ export { Diagnostic, type DiagnosticSubject, type FileMap } from "./kernel"
 export type { Board, Experiment } from "./model"
 export type { DiagnosticCode } from "./modules.generated"
 export type { BoardIssue, RoutedInspection } from "./pipeline"
-export { RoutedPipelineSolver } from "./pipeline"
+export {
+  RoutedPipelineSolver,
+  type StrobeBudget,
+  strobeBudget,
+} from "./pipeline"
 export { ChannelTransientAnalysisSolver, transmittedBits } from "./simulation"
 export type { RunSolver, Solver, SolverRequest, SolverResult } from "./solver"

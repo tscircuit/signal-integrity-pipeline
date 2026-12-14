@@ -160,6 +160,25 @@ received clock edges and `strobe.minimumDataMarginV` for the worst voltage
 margin at those crossings. A zero crossing alone gives no timing estimate.
 Sweep results report conservative minima in
 `extremes[i].commonStrobe` when all runs support them. Group only lanes that share that clock.
+
+To deduct receiver requirements, import `strobeBudget` from the package.
+Use the same channel from one run or each run of a corner sweep. Match
+the probe location and voltage guides to the receiver specification.
+
+```ts
+const timing = strobeBudget({
+  channels: [channel],
+  probe: "DATA_0_DIE",
+  setupSeconds,
+  holdSeconds,
+  uncertaintySeconds,
+})
+```
+
+Read [signed slack and feasible clock shifts](docs/simulation-accuracy.md#strobe-budget)
+only when `timing.status === "evaluated"`. All three inputs are required.
+The calculation runs on existing captures and adds no simulation work.
+
 A [late first edge](docs/simulation-accuracy.md#longer-forwarded-clock-routes)
 sets the phase of subsequent search intervals if it arrives before the next
 rise is commanded. Use `strobe.peakToPeakClockDelaySeconds` for the observed
@@ -390,6 +409,7 @@ flowchart TD
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
   s6 -->|"Capture and rail checks, optional sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
+  out -->|"Optional receiver requirements"| budget["Strobe slack and clock shift interval or unavailable reason"]
   out -->|"After all three sweep runs"| compare["Compare common probes and check resolution and rail ranges before combining margins"]
 ```
 
