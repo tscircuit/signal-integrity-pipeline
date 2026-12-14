@@ -224,12 +224,27 @@ Crossing that boundary still changes distributed electric and magnetic
 coupling into a lumped capacitance, which can distort timing and far-end
 crosstalk on long, nearly parallel traces.
 
-For nonintersecting projections the oblique correction solves a parallel cross section at the closest
-centreline distance. It uses the same distance recorded in the evidence.
-Previously a 0.3501 mm spacing on the TSX fixture became 0.351 mm,
-reducing the calculated capacitor from 22.906 fF to 22.827 fF.
-This comparison isolates rounding within the surrogate. The actual
-field varies along both wires, and the model omits magnetic coupling.
+For nonintersecting projections, allocate equal lengths on both traces,
+centered on their nearest points and shifted inwards at the ends.
+At each sample, project onto the **finite** opposite segment. Integrate
+the parallel-section mutual capacitance at those separations. Average the
+two directed integrals so interchanging the sampling direction cannot
+double the charge. This symmetric average is a model assumption, not a
+field identity. The nearest spacing in the record locates the encounter.
+
+Use the field solver's four-point Gauss–Legendre rule on each interval.
+Its nodes are the roots of the fourth Legendre polynomial, with weights
+that integrate polynomials through degree seven exactly. Standard,
+refined and the checked spatial trial use one, two and four intervals
+per wire. Projection at an endpoint can create a kink. Compare resolutions
+before trusting a near-contact result.
+
+On ohmx-box the 0.3501 mm TSX closest-approach fixture gave 23.85 fF
+holding the gap constant over the allocated length. Integrating gave
+8.8551, 8.8658 and 8.8649 fF for one, two and four intervals, with
+8.8649 fF at 16 intervals. The boundary mesh stayed at 12 panels.
+This checks quadrature on this shape only. We have no physical error
+bound for replacing an angled field by parallel sections.
 
 Allocate length before solving. Parallel sections and nearer encounters
 consume each wire's available length against the other trace. A zero
@@ -243,14 +258,14 @@ without claiming a bound on earlier geometry errors. On the tuned pair
 it removes a 4.44 × 10⁻¹⁶ mm remainder. There is no longer a separate
 10⁻²³ F cutoff.
 
-On ohmx-box, running `routeOblique` four times on the same prepared
+Before varying the spacing, running `routeOblique` four times on the same prepared
 `routeTunedPair()` fixture took 4.07–4.40 s per call before and
 0.38–0.41 s after. Unique solves fell from 319 to 25 and both versions
 emitted 69 capacitors. This excludes board preparation and ngspice.
-The new method retains cross sections until allocation and exact
-spacing can reduce cache reuse on other layouts. The nearest-first
-assignment and the crossing length limit of twice the reference gap
-divided by the sine of the crossing angle are still approximations.
+With varying spacing, a standard run of the same fixture on ohmx-box
+needed 271 distinct solves and spent 3.88 seconds in the field solver.
+The nearest-first allocation remains approximate. There is no longer a
+length cap of twice the reference gap divided by the angle sine.
 
 ## Check the stimulus before interpreting a flat trace
 
@@ -262,7 +277,7 @@ The runs took about 0.39 s and 0.67 s locally, including pipeline work after
 rendering. These are single-run timings. A valid capture can still be too
 short to answer the engineering question.
 
-#### Adjacent layers with intersecting centre lines
+#### Different layers with intersecting centre lines
 
 For a point a distance x along a straight trace from the crossing,
 its perpendicular distance to the other infinite centre line is
@@ -287,10 +302,8 @@ panels and increasing only intervals per arm to 24 and 96 gave 75.93 and
 75.99 fF. The 0.34% change from 12 to 96 measures integration sensitivity.
 Physical error is unknown. There is no correction for the other trace's
 finite ends, changes to isolated self capacitance, or magnetic coupling.
-The capacitor stays at the nearest ladder nodes. Noncrossing encounters
-still use the closest spacing and twice the reference gap divided by
-angle sine as a length cap. Moving a crossing past an endpoint can
-therefore cause a discontinuity.
+The capacitor stays at the nearest ladder nodes. The two integration rules differ at an endpoint. Moving a crossing
+past an endpoint can still cause a discontinuity.
 
 ### Which vias carry return current?
 
@@ -1537,3 +1550,41 @@ does not skip the DC solution. All four affected cases ran to their
 expected outcomes, including rejection of the reversed rail. This is a
 numerical initialization choice. A nonlinear circuit with several DC
 solutions may start on a different branch.
+
+## Candidate layers
+
+The search distance applies to projected XY copper bounds on every layer.
+Layer count is not an electrical separation. A thin stack with an unused
+inner layer can still couple strongly across it. This can bring more nets,
+vias and driver declarations into a run. Limiting the XY search can still
+omit coupling. Scoped nets are candidates, not evidence of nonzero coupling.
+
+For angled pairs, the local cross section treats a reference surface between
+or touching the two conductor spans as an ideal shield. A TSX crossing
+from top to inner2 admits electrostatic coupling through an empty inner1
+and suppresses it with a continuous inner1 ground pour, in either trace
+order. This local approximation omits aperture and edge fringing and
+oblique magnetic coupling.
+
+## Two-plane kernel at large separation
+
+The parallel-plane Green function decays continuously. The implementation
+used to drop all terms past 200 plane spacings. At mid-height, the
+potential kernel for vanishing horizontal panels separated by x plane
+spacings is log(coth(πx/2))/(2π). With q = exp(−πx) this is
+(q + q³/3 + q⁵/5 + …)/π. Beyond 200 spacings these values are tiny even
+compared with double-precision relative rounding at unit scale. Removing
+the cutoff improves mathematical consistency. No measurable receiver
+voltage change is expected.
+
+To avoid overflow above log(Number.MAX_VALUE) in the dimensionless
+horizontal coordinate u, scale both numerator and denominator by
+q = exp(−abs(u)). Then q(cosh(u) − cos(v)) equals
+(1 − q)²/2 + 2q sin²(v/2). The scaled expression continues into the
+subnormal range until floating-point underflow. The direct test exercises
+201 and 228 spacings and checks underflow at 300.
+
+The four-point integration constants shared with the angled-wire
+calculation are mathematical quadrature values. Regenerate the nodes
+as ±sqrt((15 ± 2sqrt(30))/35) and their respective weights as
+(18 ∓ sqrt(30))/36. The weights sum to two on [−1, 1].

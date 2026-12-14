@@ -148,7 +148,7 @@ console.table(extremes.map(({ name, peak, constantPattern }) => ({
 ```
 
 For [angled trace pairs](docs/simulation-accuracy.md#angled-traces), the solver
-uses closest spacing and limits the length counted against each trace.
+samples the changing separation and limits the length counted against each trace.
 It models electric coupling only for these pairs.
 
 The [400 Mbps DDR3 coupon](docs/simulation-accuracy.md#high-rate-two-trace-ddr3-experiment)
@@ -353,7 +353,7 @@ contains cached subcircuits. Core checks endpoint connectivity and routing,
 supplies preset via plating, and plans omitted pseudo-random binary sequence (PRBS) seeds by channel name.
 The pipeline reads the IBIS assets and validates the selected model capabilities.
 By default, planning searches up to the diagonal of the board bounding
-rectangle. This covers all in-board XY separations on eligible layers.
+rectangle. This covers all in-board XY separations across all layers. An empty intervening layer does not shield a crossing.
 Large boards can cost more and newly included drivers can require declared
 stimulus. To limit that cost, set `nearbyGapMm` on the solver input.
 A simulation's `nearbyCopperInclusionDistance` takes priority. To reproduce
