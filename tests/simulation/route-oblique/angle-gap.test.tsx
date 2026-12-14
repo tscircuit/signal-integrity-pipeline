@@ -8,7 +8,7 @@ import {
   renderCopperGeometryBoard,
 } from "../../fixtures/copper-geometry-board"
 
-test("a four nanometre skew falls between the two coupling models", async () => {
+test("a four nanometre skew retains electrostatic coupling", async () => {
   const circuit = await renderCopperGeometryBoard({
     children: (
       <>
@@ -57,5 +57,6 @@ test("a four nanometre skew falls between the two coupling models", async () => 
   expect(
     extracted.solvedWireSections.every((section) => section.wires.length === 1),
   ).toBe(true)
-  expect(correction.records).toHaveLength(0)
+  expect(correction.lines).toHaveLength(1)
+  expect(correction.records[0].capacitanceF).toBeGreaterThan(0)
 })

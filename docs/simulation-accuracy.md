@@ -131,6 +131,18 @@ measures sensitivity to numerical choices and supplies no physical ground truth.
 
 ### Angled traces
 
+Both stages use the same direction grouping. Equal unit vectors rounded
+to seven decimal places enter the parallel sweep. Different keys enter
+the oblique candidate search subject to scope, layer and contact rules.
+This removes a separate angle sine cutoff of 0.000001. On ohmx-box the
+TSX angle-gap fixture offsets a single endpoint by 4 nm over 8 mm at
+0.5 mm spacing. The old model omitted the pair entirely. The oblique
+model now adds 199.6 fF at the closest nodes. This is a synthetic
+classification check. Direction rounding remains a geometry convention.
+Crossing that boundary still changes distributed electric and magnetic
+coupling into a lumped capacitance, which can distort timing and far-end
+crosstalk on long, nearly parallel traces.
+
 For nonintersecting projections the oblique correction solves a parallel cross section at the closest
 centreline distance. It uses the same distance recorded in the evidence.
 Previously a 0.3501 mm spacing on the TSX fixture became 0.351 mm,

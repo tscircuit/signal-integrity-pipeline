@@ -1,4 +1,5 @@
 import { Box } from "@flatten-js/core"
+import { getDirectionKey } from "../board"
 import type { Copper, Dielectric, Rlgc, Scope } from "../model"
 import { buildCrossSection, calculateCapacitanceMatrix } from "../rlgc"
 import { allotObliqueLengths } from "./allot-oblique-lengths"
@@ -14,9 +15,6 @@ type CrossSectionKey = string
 
 /** Tolerance for locating contacts on the extracted geometry (mm). */
 const CONTACT_TOLERANCE = 1e-6
-
-/** Ignore pairs whose angle sine is effectively zero. */
-const MIN_ANGLE_SINE = 1e-6
 
 /** Allow one picometre when testing whether a plane intersects a conductor (mm). */
 const PLANE_TOLERANCE = 1e-9
@@ -80,6 +78,7 @@ export function routeOblique({
         bounds,
         searchBounds: bounds.extend(scope.nearbyGapMm + CONTACT_TOLERANCE),
         layerIndex: layers.findIndex((layer) => layer.name === wire.layer),
+        directionKey: getDirectionKey(wire.direction),
         isSelected: selected.has(wire.pcbTraceId),
       }
     })
@@ -93,10 +92,10 @@ export function routeOblique({
       if (Math.abs(la - lb) > MAX_OBLIQUE_LAYER_DISTANCE) continue
       // Disjoint expanded copper bounds cannot meet the exact centerline gap.
       if (!firstWire.searchBounds.intersect(secondWire.bounds)) continue
+      if (firstWire.directionKey === secondWire.directionKey) continue
       const sine = Math.abs(
         a.direction[0] * b.direction[1] - a.direction[1] * b.direction[0],
       )
-      if (sine < MIN_ANGLE_SINE) continue
       const near = findClosestWirePoints({ firstWire: a, secondWire: b })
       if (near.distanceMm - (a.widthMm + b.widthMm) / 2 > scope.nearbyGapMm)
         continue
