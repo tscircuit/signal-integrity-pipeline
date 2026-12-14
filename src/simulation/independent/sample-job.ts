@@ -1,17 +1,25 @@
-import { parseSpiceVectors, type SpiceVector } from "../../observation"
+import {
+  parseNativeVectors,
+  parseSpiceVectors,
+  type SpiceVector,
+} from "../../observation"
 import { fail } from "../diagnostics"
 
 /** Interpolate only between actual adjacent knots, rejecting incomplete time axes. */
 export function sampleJob({
   raw,
+  nativeBinaryRaw,
   saves,
   times,
 }: {
   raw: string
+  nativeBinaryRaw?: true
   saves: string[]
   times: number[]
 }): SpiceVector[] {
-  const vectors = parseSpiceVectors(raw)
+  let parse = parseSpiceVectors
+  if (nativeBinaryRaw) parse = parseNativeVectors
+  const vectors = parse(raw)
   const native = vectors.find((v) => v.name === "time")?.values
   if (
     !native ||

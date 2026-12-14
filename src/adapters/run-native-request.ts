@@ -39,16 +39,15 @@ export async function runNativeRequest({
       await writeFile(target, body, { signal })
     }
     signal?.throwIfAborted()
+    const env: NodeJS.ProcessEnv = { ...process.env, OMP_NUM_THREADS: "1" }
+    if (request.nativeBinaryRaw) delete env.SPICE_ASCIIRAWFILE
+    else env.SPICE_ASCIIRAWFILE = "1"
     const pending = exec(tools.ngspice ?? "ngspice", request.args, {
       cwd: directory,
       maxBuffer: Infinity,
       signal,
       killSignal: "SIGKILL",
-      env: {
-        ...process.env,
-        OMP_NUM_THREADS: "1",
-        SPICE_ASCIIRAWFILE: "1",
-      },
+      env,
     })
     // execFile can reject on abort before the process has exited.
     const closed = new Promise<void>((resolve) =>
@@ -77,9 +76,12 @@ export async function runNativeRequest({
     const root = await realpath(directory)
     for (const path of request.outputFiles) {
       try {
+        let encoding: BufferEncoding = "utf8"
+        if (request.nativeBinaryRaw && path === "waveform.raw")
+          encoding = "base64"
         files[path] = await readFile(
           contained({ root, path: await realpath(join(directory, path)) }),
-          { encoding: "utf8", signal },
+          { encoding, signal },
         )
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error

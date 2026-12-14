@@ -12,10 +12,19 @@ original 10 ps transient maximum and produced 97 vectors of 64,401 samples
 on the requested 5 ps grid. Wall times cover parsing through merged arrays,
 excluding export to disk. Each is a single observation, sensitive to load.
 
-| Direction | One worker | Ten workers | Largest voltage difference from Python split |
+| Direction | One worker | Ten workers | Upper bound on observed voltage difference from Python split |
 | --- | ---: | ---: | ---: |
-| Read | 8.94 s | 4.85 s | 3.33 × 10⁻¹³ V |
-| Write | 8.99 s | 4.06 s | 3.56 × 10⁻¹³ V |
+| Read | 6.53 s | 4.02 s | 2.23 × 10⁻¹⁶ V |
+| Write | 6.55 s | 2.78 s | 2.23 × 10⁻¹⁶ V |
+
+Local independent runs now read real native-endian doubles from ngspice.
+Base64 carries the bytes through the string-based runner interface. The
+reader rejects malformed sizes and non-finite samples. Both processes must
+use the same byte order. Other runners retain ASCII transport, as do routed
+runs. The earlier ten-worker ASCII runs took 4.85 s and 4.06 s respectively.
+Decimal conversion can change the last digits of interpolated voltages.
+The merged export remains ASCII. ngspice loaded the exported read file
+with all 64,401 time points.
 
 The SHA-256 over ordered vector names and double-precision samples matched
 between worker counts for each direction. The separate Python runner read

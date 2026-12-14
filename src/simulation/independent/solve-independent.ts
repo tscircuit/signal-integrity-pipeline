@@ -59,14 +59,17 @@ export async function solveIndependent({
         cancellation.throwIfAborted()
         const index = next++
         const job = jobs[index]
+        const request = routedRequest(job)
+        if (runSolver.nativeBinaryRaw) request.nativeBinaryRaw = true
         const { value } = await invoke({
           context: { runSolver, progress: () => {} },
           scope: rootScope("solver").child("independent", String(index)),
-          request: routedRequest(job),
+          request,
           signal: cancellation,
         })
         for (const v of sampleJob({
           raw: value.outputs["waveform.raw"],
+          nativeBinaryRaw: request.nativeBinaryRaw,
           saves: job.saves,
           times,
         }))
