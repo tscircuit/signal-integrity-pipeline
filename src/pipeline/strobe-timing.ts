@@ -71,11 +71,16 @@ export function strobeTiming({
   let latest = -Infinity
   let observedTail = Infinity
   let cursor = 1
-  let shift = 0
+  let phase = 0
   // A 01 clock starts low. The first launched edge is on data bit one.
   for (let bit = 1; repeat || bit < bits.length; bit++) {
-    const launch = offset + (bit + 0.5) * period + shift
-    if (launch + period > times.at(-1)! + slack) break
+    const launch = offset + (bit + 0.5) * period
+    const start = launch + phase
+    let end = start + period
+    if (Math.max(launch + period, end) > times.at(-1)! + slack) break
+    // The next rising command bounds the search for the first rising edge.
+    const first = bit === 1 && clockGuides !== undefined
+    if (first) end = launch + 2 * period
     let edge = -1
     let at = 0
     while (cursor < times.length) {
@@ -85,28 +90,21 @@ export function strobeTiming({
         const t =
           times[cursor - 1] +
           ((times[cursor] - times[cursor - 1]) * (midpoint - a)) / (b - a)
-        if (t >= launch + period - slack) break
-        if (t >= launch - slack) {
+        if (t >= end - slack) break
+        if (t >= start - slack) {
+          // Lock once. Adjacent search windows meet halfway between predicted
+          // crossings, so small variations can straddle a transmit boundary.
+          if (first && edge === -1 && b > a) {
+            phase = t - launch - period / 2
+            end = t + period / 2
+          }
           if (edge !== -1 || b > a !== (bit % 2 === 1)) edge = -2
           else edge = cursor
           at = t
         }
       }
-      if (times[cursor] >= launch + period) break
+      if (times[cursor] >= end) break
       cursor++
-    }
-    // Only the first empty interval can be flight time. The next rising
-    // command is two periods after launch. Never search it for a better match.
-    if (
-      bit === 1 &&
-      shift === 0 &&
-      edge === -1 &&
-      clockGuides &&
-      launch + 2 * period <= times.at(-1)! + slack
-    ) {
-      shift = period
-      bit--
-      continue
     }
     result.completeEdges++
     // Follow the received swing to each band, stopping at the next
@@ -140,7 +138,7 @@ export function strobeTiming({
       result.ambiguousEdges++
       continue
     }
-    const delay = at - (launch - shift)
+    const delay = at - launch
     earliest = Math.min(earliest, delay)
     latest = Math.max(latest, delay)
     const one = bits[bit % bits.length] === "1"

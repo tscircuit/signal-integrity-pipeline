@@ -594,16 +594,18 @@ receiver and the same rate as the data, delayed by half a bit. Every matching
 lane with input guides in the simulation is assumed to use it. Separate unrelated
 clock domains. A literal `"01"` does not declare a clock.
 
-The first clock edge launches at data bit 1's center (zero-based). Each
-interval normally starts at an edge launch and ends just before the next
-launch. If the first interval has no midpoint crossing, the receiver
-has clock guides and a second full interval is recorded, shift every
-interval by one bit. The bit labels stay fixed. This allows the first
-rise to arrive before the second rising command, up to but excluding
-two bit periods after launch. A missing full clock cycle cannot be
-distinguished from a longer delay. Never realign later edges.
-Bit 0 and a partial final interval are excluded. A delay that moves
-across the one-bit boundary during the run can still cause ambiguity.
+The first clock edge launches at data bit 1's center (zero-based).
+With receiver guides, require its rising crossing before the next rising
+command (two bits later). Center each subsequent search on that observed
+crossing plus an integer number of bit periods. Each window extends half
+a bit on either side, excluding its right endpoint. Keep bit labels fixed.
+This tolerates variations across a transmit boundary. A shift of half a
+bit from the initial delay may still lose alignment. A missing full clock
+cycle cannot be distinguished from a longer delay. Never realign later edges.
+
+Exclude bit 0 and incomplete launch intervals. For subsequent bits also
+require the full centered window to fit in the recording. A short first
+record can still report a crossing with truncated hold coverage.
 Within each complete interval require one crossing with
 the commanded polarity, at the midpoint of the single-ended input guides
 or zero volts on a differential clock. Pair pin with pin and die with die.
@@ -895,7 +897,13 @@ length, board width and return plane extent changed. Use
 | Length | First die clock delay | Complete intervals | Die before / after | Minimum sampled margin |
 | --- | ---: | ---: | ---: | ---: |
 | 60 mm | 1167 ps | 14 | 685 / 491 ps | 283 mV |
+| 75 mm | 1259 ps | 13 | 667 / 482 ps | 283 mV |
 | 90 mm | 1351 ps | 13 | 652 / 484 ps | 277 mV |
+
+At 75 mm observed clock delays ranged from 1229 to 1259 ps, straddling
+the 1250 ps bit period. Shifting by a whole bit marked all 13 intervals
+ambiguous on replay. Centering on the observed first crossing recovered
+all 13 with no missed data samples.
 
 At 90 mm the old rule marked all 14 launch intervals ambiguous.
 On the same ngspice samples the shifted intervals gave zero ambiguous
@@ -908,7 +916,7 @@ not physical delay accuracy or DDR3 compliance.
 #### Observed clock delay variation
 
 Subtract each original clock command time from its interpolated receiver
-crossing. A one-bit alignment shift changes the search interval only.
+crossing. Alignment changes the search interval only.
 For a swing-qualified sequence with no ambiguous edges, read
 `minimumClockDelaySeconds` and `maximumClockDelaySeconds` on the strobe.
 At least two complete edges are needed for `peakToPeakClockDelaySeconds`.

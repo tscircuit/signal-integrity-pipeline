@@ -44,6 +44,20 @@ test("a late first rise can identify bit one only before the second rising comma
   })
   assert.ok(Math.abs(skewed!.maximumClockDelaySeconds! - 1.34e-9) < 1e-18)
   assert.ok(Math.abs(skewed!.peakToPeakClockDelaySeconds! - 40e-12) < 1e-18)
+  const crossingBoundary = strobeTiming({
+    ...input,
+    times: [
+      0, 1.5, 1.9, 2.1, 2.41, 2.61, 2.9, 3.1, 3.39, 3.59, 3.9, 4.1, 4.41, 4.61,
+      5.5,
+    ].map((t) => t * 1e-9),
+    data: [0, 0, 0, 2, 2, 2, 2, 0, 0, 0, 0, 2, 2, 2, 2],
+    clock: [0, 0, 0, 0, 0, 2, 2, 2, 2, 0, 0, 0, 0, 2, 2],
+  })
+  assert.equal(crossingBoundary?.ambiguousEdges, 0)
+  assert.equal(crossingBoundary?.completeEdges, 3)
+  assert.ok(
+    Math.abs(crossingBoundary!.peakToPeakClockDelaySeconds! - 20e-12) < 1e-18,
+  )
   for (const clock of [
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2],
     [0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2],

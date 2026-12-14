@@ -19,9 +19,13 @@ test.skipIf(
 )(
   "800 Mbps differential strobe uses the receiver swing at the pin and die",
   async () => {
-    for (const slowStrobe of [false, true]) {
+    for (const { slowStrobe, lengthMm } of [
+      { slowStrobe: false, lengthMm: 8 },
+      { slowStrobe: true, lengthMm: 8 },
+      { slowStrobe: true, lengthMm: 75 },
+    ]) {
       const circuitJson = await renderCoreSignals(
-        <DdrStrobe slowStrobe={slowStrobe} />,
+        <DdrStrobe slowStrobe={slowStrobe} lengthMm={lengthMm} />,
       )
       let ibisCorner: "typical" | "minimum" = "typical"
       if (slowStrobe) ibisCorner = "minimum"
@@ -64,6 +68,21 @@ test.skipIf(
             timing.minimumAfterSeconds < 0.51e-9,
         )
       }
+      if (lengthMm === 75) {
+        const timing = channel.measurements.find(
+          (m) => m.name === "DATA_0_DIE",
+        )?.strobe
+        assert.ok(timing)
+        assert.equal(timing.completeEdges, 13)
+        assert.equal(timing.ambiguousEdges, 0)
+        assert.equal(timing.missedEdges, 0)
+        assert.ok(timing.minimumClockDelaySeconds! < timing.periodSeconds)
+        assert.ok(timing.maximumClockDelaySeconds! > timing.periodSeconds)
+        assert.ok(
+          Math.abs(timing.peakToPeakClockDelaySeconds! - 30e-12) < 3e-12,
+        )
+        continue
+      }
       assert.deepEqual(
         channel.measurements.find((m) => m.name === "DIE_RAIL_0_0")?.railRange,
         { lowV: 1.425, highV: 1.575, outside: false },
@@ -92,5 +111,5 @@ test.skipIf(
       }
     }
   },
-  120_000,
+  300_000,
 )
