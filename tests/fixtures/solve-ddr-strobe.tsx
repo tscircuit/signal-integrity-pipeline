@@ -16,11 +16,13 @@ export const skipDdrStrobe =
 /** Run one 800 Mbps strobe with the matching vendor model and corner. */
 export async function solveDdrStrobe({
   slowStrobe,
+  lengthMm,
 }: {
   slowStrobe: boolean
+  lengthMm?: number
 }): Promise<RoutedChannelSimulationView> {
   const circuitJson = await renderCoreSignals(
-    <DdrStrobe slowStrobe={slowStrobe} />,
+    <DdrStrobe slowStrobe={slowStrobe} lengthMm={lengthMm} />,
   )
   let ibisCorner: "typical" | "minimum" = "typical"
   if (slowStrobe) ibisCorner = "minimum"

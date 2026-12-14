@@ -24,6 +24,7 @@ test("a 4 mV refinement that breaks the quiet low guide is sensitive", async () 
         margin: {
           sampledBits: 1,
           missedCenters: 0,
+          missedCenterBits: [],
           constantPatternMarginV: 0.8 - v,
           worstCenterV: 0.8 - v,
         },

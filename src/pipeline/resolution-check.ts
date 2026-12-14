@@ -21,6 +21,8 @@ interface ResolutionCheck {
     name: string
     timeMaxDeltaV: number
     spaceMaxDeltaV: number
+    /** Largest simultaneous voltage difference between any two trials. */
+    maxSpreadV: number
     worstCenterV?: number
     constantPatternMarginV?: number
     windowLossSeconds?: number
@@ -75,27 +77,26 @@ export function resolutionCheck({
       probes: [],
     }
   const probes = base.capture.probes.map(
-    ({ name, sourcePortId, voltageLevels }, i) => {
-      const sample = {
-        times: base.capture.timestampsSeconds,
-        values: voltageLevels,
-      }
-      const [timeMaxDeltaV, spaceMaxDeltaV] = [time, space].map(
-        ({ capture }) => {
-          const probe = capture.probes[i]
-          if (probe.name !== name || probe.sourcePortId !== sourcePortId)
-            throw new Error("Resolution probe mismatch")
-          const reference = {
-            times: capture.timestampsSeconds,
-            values: probe.voltageLevels,
-          }
-          return Math.max(
-            waveformDifference({ sample, reference }),
-            waveformDifference({ sample: reference, reference: sample }),
-          )
-        },
+    ({ name, sourcePortId: expectedSourcePortId }, i) => {
+      const traces = [base, time, space].map(({ capture }) => {
+        const probe = capture.probes[i]
+        if (probe.name !== name || probe.sourcePortId !== expectedSourcePortId)
+          throw new Error("Resolution probe mismatch")
+        return { times: capture.timestampsSeconds, values: probe.voltageLevels }
+      })
+      // A piecewise linear difference reaches its extremum at a knot of either trace.
+      const [timeMaxDeltaV, spaceMaxDeltaV, betweenTrials] = [
+        [0, 1],
+        [0, 2],
+        [1, 2],
+      ].map(([a, b]) =>
+        Math.max(
+          waveformDifference({ sample: traces[a], reference: traces[b] }),
+          waveformDifference({ sample: traces[b], reference: traces[a] }),
+        ),
       )
-      if (!Number.isFinite(timeMaxDeltaV) || !Number.isFinite(spaceMaxDeltaV))
+      const maxSpreadV = Math.max(timeMaxDeltaV, spaceMaxDeltaV, betweenTrials)
+      if (!Number.isFinite(maxSpreadV))
         throw new Error("Non-finite resolution difference")
       const margins = [base, time, space].map(
         (run) => run.measurements[i].margin,
@@ -115,7 +116,21 @@ export function resolutionCheck({
       )
       const strobe = commonStrobe(strobes)
       const marginsAtClock = strobes.flatMap((s) => s?.minimumDataMarginV ?? [])
+      const delayFields = [
+        "minimumClockDelaySeconds",
+        "maximumClockDelaySeconds",
+        "peakToPeakClockDelaySeconds",
+      ] as const
       const strobeChanged =
+        delayFields.some((key) => {
+          const values = strobes.flatMap((s) => s?.[key] ?? [])
+          if (!values.length) return false
+          if (values.length !== strobes.length) return true
+          return (
+            Math.max(...values) - Math.min(...values) >
+            SCREEN_BIT_FRACTION * strobes[0]!.periodSeconds
+          )
+        }) ||
         Math.max(...marginsAtClock) - Math.min(...marginsAtClock) >
           SCREEN_VOLTS ||
         strobes.some((trial) => {
@@ -157,6 +172,9 @@ export function resolutionCheck({
         margins.some(
           (margin) =>
             margin?.missedCenters !== margins[0]?.missedCenters ||
+            margin?.missedCenterBits.some(
+              (bit, j) => bit !== margins[0]?.missedCenterBits[j],
+            ) ||
             margin?.sampledBits !== margins[0]?.sampledBits ||
             (margin?.constantPatternMarginV ?? 0) < 0 !==
               (margins[0]?.constantPatternMarginV ?? 0) < 0,
@@ -168,6 +186,7 @@ export function resolutionCheck({
         name,
         timeMaxDeltaV,
         spaceMaxDeltaV,
+        maxSpreadV,
         decisionChanged,
         windowLossSeconds,
       }
@@ -190,9 +209,7 @@ export function resolutionCheck({
     },
   )
   const sensitive = probes.some(
-    (p) =>
-      p.decisionChanged ||
-      Math.max(p.timeMaxDeltaV, p.spaceMaxDeltaV) > SCREEN_VOLTS,
+    (p) => p.decisionChanged || p.maxSpreadV > SCREEN_VOLTS,
   )
   return {
     status: sensitive ? "sensitive" : "stable",

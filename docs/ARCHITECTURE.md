@@ -79,15 +79,18 @@ Core#5286 emits JLC preset plating (0.018 mm), preserving explicit imported stac
 `board` admits candidate nets within the scope radius. A simulation's
 `nearby_copper_inclusion_distance` sets it; otherwise the caller's
 `nearbyGapMm` does, which defaults to 32 mm.
-`extraction/route-coupling.ts` solves parallel pairs before assembling final
-cross-sections; either normalized mutual C or L at least 0.5% retains the pair.
-The selected scope and omitted pairs are recorded.
+In standard mode `rlgc/transmission-line-rlgc.ts` retains a parallel pair
+when discarding it would reach 0.5% summed normalized coupling on either wire.
+Refined and checked modes solve every scoped parallel section together.
+Pair values in those modes come from the joint matrix.
 
 ```mermaid
 flowchart LR
   board[Physical routed copper] --> cap[Board candidate-net admission and reference slicing]
-  cap --> pair[Extraction solved parallel pair screen]
-  pair --> field[Extraction retained 2D cross-sections]
+  cap -->|Standard| pair[Screen isolated parallel pairs]
+  pair --> field[Solve connected groups]
+  cap -->|Refined or checked| joint[Solve full parallel section]
+  joint --> ladder
   field --> ladder[Simulation route-arc energy assembly]
   ladder --> native[Bounded native transient runs]
   native --> verdict[Candidate capture, unqualified]
