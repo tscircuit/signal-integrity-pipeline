@@ -5,10 +5,10 @@ import { filamentIntegral } from "./filament-integral"
 import { postField } from "./post-field"
 
 /** SI definition of vacuum light speed in metres per second. */
-const LIGHT_SPEED = 299_792_458
+export const LIGHT_SPEED = 299_792_458
 
 /** Minimum-energy return through parallel posts between two equipotential planes. */
-interface ReturnLoop {
+export interface ReturnLoop {
   planeSpreading: boolean
   inductanceH: number
   stitches: {
@@ -74,7 +74,8 @@ export function returnLoop({
   )
   let gap = 0
   if (planeSpreading) gap = height
-  const [total, ...returns] = postField({
+  const [[total, ...returns]] = postField({
+    signals: 1,
     posts,
     platingMm,
     subdivisions,
