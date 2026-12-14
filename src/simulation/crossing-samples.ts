@@ -1,8 +1,9 @@
 import { fail } from "./diagnostics"
+import { finiteSpacing } from "./finite-spacing"
 import type { ObliqueCandidate } from "./route-oblique-shared"
 
 /** A parallel cross section's share of the allotted length. */
-interface CrossingSample {
+export interface CrossingSample {
   offsetMm: number
   weightMm: number
 }
@@ -11,15 +12,17 @@ interface CrossingSample {
 export function crossingSamples({
   candidate,
   lengthMm,
+  refinement,
   panels,
 }: {
   candidate: ObliqueCandidate
   lengthMm: number
+  refinement: number
   panels: number
 }): CrossingSample[] {
-  const { distanceMm, angleSine, section, crossingArmMm } = candidate
+  const { angleSine, section, crossingArmMm } = candidate
   if (crossingArmMm === undefined)
-    return [{ offsetMm: distanceMm, weightMm: lengthMm }]
+    return finiteSpacing({ candidate, lengthMm, refinement })
   const [a, b] = section.conductors
   const gapMm = Math.max(
     a.zMm - b.zMm - b.thicknessMm,

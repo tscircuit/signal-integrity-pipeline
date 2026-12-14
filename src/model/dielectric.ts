@@ -7,5 +7,7 @@ export interface Dielectric {
   readonly maskThicknessMm: number
   readonly maskRelativePermittivity: number
   readonly maskLossTangent: number
+  /** Frequency in hertz for the declared laminate and mask permittivities. */
+  readonly permittivityFrequencyHz: number
   readonly laminateLossTangent: number
 }

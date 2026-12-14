@@ -36,6 +36,14 @@ export function resolveMaterials({
     maskLossTangent,
     laminateLossTangent,
   } = materials
+  if (
+    !Number.isFinite(materials.permittivityFrequencyHz) ||
+    materials.permittivityFrequencyHz <= 0
+  )
+    fail({
+      code: "cross_section_geometry",
+      text: "Declare a positive materials.permittivityFrequencyHz",
+    })
   const rms = materials.copperRoughnessRmsUm
   if (!Number.isFinite(rms) || rms < 0)
     fail({

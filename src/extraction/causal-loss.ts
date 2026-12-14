@@ -46,9 +46,13 @@ const edgeLossCoefficients = [
 export function causalLossPoles(band?: {
   riseSeconds: number
   lowestStimulusFrequencyHz: number
+  permittivityFrequencyHz?: number
 }): LossPole[] {
   if (
     band &&
+    (band.permittivityFrequencyHz === undefined ||
+      (band.permittivityFrequencyHz >= EDGE_BAND.lowHz &&
+        band.permittivityFrequencyHz <= EDGE_BAND.highHz)) &&
     band.riseSeconds >= MINIMUM_EDGE_RISE_SECONDS &&
     band.lowestStimulusFrequencyHz >= EDGE_BAND.lowHz
   ) {
