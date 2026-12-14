@@ -12,7 +12,7 @@ export function buildExperiment({
   validatedChannelSimulation,
 }: {
   input: Board
-  nearbyGapMm: number
+  nearbyGapMm?: number
   validatedChannelSimulation: ValidatedChannelSimulation
 }): Experiment {
   const { channelSimulation, simulationPcbTransientChannelSimulationId } =

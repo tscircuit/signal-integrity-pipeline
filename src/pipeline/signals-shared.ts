@@ -25,7 +25,7 @@ interface ChannelSimulationOptions {
   channelSimulation: SimulationPcbTransientChannelSimulation
   simulationPcbTransientChannelSimulationId: SimulationPcbTransientChannelSimulationId
   sources: IbisSources
-  nearbyGapMm: number
+  nearbyGapMm?: number
   captureDrivers?: boolean
   disabledAggressorPorts?: readonly SourcePortId[]
 }

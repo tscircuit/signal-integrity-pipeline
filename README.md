@@ -261,6 +261,14 @@ simulations and eye diagrams directly under the board, including when it
 contains cached subcircuits. Core checks endpoint connectivity and routing,
 supplies preset via plating, and plans omitted pseudo-random binary sequence (PRBS) seeds by channel name.
 The pipeline reads the IBIS assets and validates the selected model capabilities.
+By default, planning searches up to the diagonal of the board bounding
+rectangle. This covers all in-board XY separations on eligible layers.
+Large boards can cost more and newly included drivers can require declared
+stimulus. To limit that cost, set `nearbyGapMm` on the solver input.
+A simulation's `nearbyCopperInclusionDistance` takes priority. To reproduce
+the former default, set `nearbyGapMm: 32`. A shorter distance can exclude
+aggressors. Check sensitivity by expanding the distance.
+
 Aggressors are output-capable pins retained by the copper scope that do not
 drive a declared channel in the simulation. This includes bidirectional
 receivers. Declare their state on the simulation. Use `aggressorPattern="0"`
@@ -379,6 +387,7 @@ flowchart TD
   loader --> board
   sweep["Optional sequential IBIS sweep"] -->|"One board per vendor column"| board
   board[/"Board · Circuit JSON and IBIS sources"/] --> s1["1. Admit each channel simulation and lower its declarations"]
+  s1 -->|"No search distance or usable dimensions"| gapError["simulation_scope · supply nearbyGapMm"]
   s1 --> manifest["Transient channel simulation plan manifest with ambiguous package pin warnings"]
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]

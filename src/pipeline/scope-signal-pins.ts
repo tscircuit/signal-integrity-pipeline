@@ -19,7 +19,7 @@ export function scopeSignalPins({
   circuit: CircuitJson
   corner?: IbisCorner
   sources: IbisSources
-  nearbyGapMm: number
+  nearbyGapMm?: number
   signalPins: SignalPins
 }): ScopedSignalPins {
   const { connectivity, topology, reference, rails, endpointIds } = signalPins

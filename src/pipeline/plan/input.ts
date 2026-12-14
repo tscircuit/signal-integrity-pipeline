@@ -18,7 +18,7 @@ export interface ValidatedChannelSimulation {
 
 /** Validated nearby copper gap and ordered declarations after board validation. */
 export interface ValidatedBoard {
-  nearbyGapMm: number
+  nearbyGapMm?: number
   channelSimulations: ValidatedChannelSimulation[]
 }
 
