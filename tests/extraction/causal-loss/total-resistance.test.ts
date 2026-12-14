@@ -6,12 +6,11 @@ test("each shifted conductor follows the square root independently of the other 
   const reduced = causalLossPoles({
     riseSeconds: 300e-12,
     lowestStimulusFrequencyHz: 20e6,
-    maximumCrossoverRate: 2 * Math.PI * 25e6,
   })
-  // Same numerical budgets as the unshifted bands, applied directly to both components.
+  // Round the continuous bounds from tools/reference/loss.py upward.
   for (const [poles, low, high, budget] of [
-    [reduced, 20e6, 2.5e9, 0.05],
-    [causalLossPoles(), 10e6, 5e9, 0.01],
+    [reduced, 20e6, 2.5e9, 0.0073],
+    [causalLossPoles(), 10e6, 5e9, 0.00049],
   ] as const) {
     for (const shift of [-1, NaN, Infinity])
       assert.throws(
@@ -28,7 +27,9 @@ test("each shifted conductor follows the square root independently of the other 
     assert.ok(
       Math.abs(zero.skinReal - near.skinReal) < Math.sqrt(Number.EPSILON * low),
     )
-    for (const h of [0, 1, 1e3, 1e5, 250e3, 500e3, 1e6, 5e6, 25e6]) {
+    for (const h of [
+      0, 1, 1e3, 1e5, 250e3, 500e3, 1e6, 5e6, 25e6, 100e6, 1e9, 5e9,
+    ]) {
       const shift = 2 * Math.PI * h
       for (let i = 0; i <= 200; i++) {
         const frequency = low * (high / low) ** (i / 200)
@@ -40,8 +41,13 @@ test("each shifted conductor follows the square root independently of the other 
         // sqrt(2(h+jf)) has magnitude squared 2 hypot(h,f) and real*imaginary = f.
         const real = Math.sqrt(Math.hypot(h, frequency) + h)
         const imaginary = frequency / real
-        assert.ok(Math.abs((Math.sqrt(2 * h) + skinReal) / real - 1) < budget)
-        assert.ok(Math.abs(skinImaginary / imaginary - 1) < budget)
+        const resistance = Math.sqrt(2 * h) + skinReal
+        assert.ok(
+          Math.hypot(resistance - real, skinImaginary - imaginary) <
+            budget * Math.hypot(real, imaginary),
+        )
+        assert.ok(Math.abs(resistance / real - 1) < Math.SQRT2 * budget)
+        assert.ok(Math.abs(skinImaginary / imaginary - 1) < Math.SQRT2 * budget)
       }
     }
   }

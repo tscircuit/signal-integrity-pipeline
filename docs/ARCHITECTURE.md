@@ -190,8 +190,7 @@ found this is in PR #84.
 The ladder uses one pole set for both skin and dielectric loss. The five-pole
 fit spans 20 MHz to 2.5 GHz. It covers edges whose doubled bandwidth estimate
 (`2 × 0.35 / fastest rise time`) is at most 2.5 GHz, switching IBIS patterns
-whose longest bit run estimates a half-cycle of at most 25 ns, and conductor
-skin crossovers of at most 25 MHz. Repeating patterns count runs across the
+with a period of at most 50 ns and a longest hold of at most 25 ns. Repeating patterns count runs across the
 pattern boundary. The existing nine-pole fit is used outside these bounds and
 for independent square-wave sources. Both sets have positive Foster branch
 weights and negative real poles. The dielectric correction uses the selected
