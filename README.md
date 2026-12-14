@@ -492,6 +492,7 @@ flowchart TD
   s2 -->|"Angled wires"| angle["Allocate available length before solving nonzero capacitive contributions"]
   angle -->|"Oblique coupling capacitors"| s5
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]
+  s5 -->|"Invalid energy pivot"| invalidEnergy["electrical_input · check extracted matrix"]
   s4 -->|"Netlist"| s5["5. Solve shared via fields, project joint magnetic energy, group return losses, assemble coupled ladders and emit the SPICE deck"]
   s5 -->|"Missing or irregular opening without a declared equivalent"| stop["Stop with via ID and required span"]
   s5 -->|"Unresolved reference transfer"| unsupported["Stop with via ID"]

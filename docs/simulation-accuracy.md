@@ -1,4 +1,22 @@
 # What a routed capture can tell you
+## What reaches the SPICE deck
+
+Route integration keeps positive-length intervals between distinct cuts.
+For the sparse series and shunt matrices, only an exact zero means an
+absent coefficient. Previously a mutual capacitance below 1e-23 F could
+disappear even if it was half the self capacitance. Absolute cutoffs also
+affected resistance, inductance, dielectric states and modal weights.
+The regression scales a two-conductor matrix by 1e-26 while holding its
+coupling ratio at one half. This checks deck construction only.
+
+If an energy matrix needs modal decomposition, a negative pivot or a
+coupled zero pivot raises `electrical_input`. A passive two-port with zero
+self energy and nonzero mutual energy would have a negative determinant.
+Even roundoff can cause rejection close to a singular matrix. The solver
+does not repair it by removing a mode. SPICE serialization still rounds
+coefficients to 12 significant digits and ngspice has finite tolerances.
+Keeping a term in the deck does not guarantee a measurable voltage change.
+
 ## Reference coverage
 
 No reference plane is inferred from a nearby pour by default. The old 2 mm

@@ -24,12 +24,6 @@ import { wirePosition } from "./wire-position"
 /** Distance below which touching wire ends belong to the same run (mm). */
 const WIRE_JOIN_TOLERANCE = 1e-6
 
-/** Keep integration cuts distinct from the slice endpoints (mm). */
-const CUT_EDGE_TOLERANCE = 1e-8
-
-/** Integration intervals shorter than this are treated as zero (m). */
-const MIN_INTEGRATION_LENGTH = 1e-12
-
 /** Base spatial sampling density before refinement. */
 const DEFAULT_CELLS_PER_RISE = 10
 
@@ -228,9 +222,7 @@ export function* routeLadderSteps({
       for (const index of entry.cells) {
         for (const distance of [cells[index].start, cells[index].end]) {
           const position = wirePosition({ wire, entry, distance })
-          const interior =
-            position > slice.startMm + CUT_EDGE_TOLERANCE &&
-            position < slice.endMm - CUT_EDGE_TOLERANCE
+          const interior = position > slice.startMm && position < slice.endMm
           if (interior) cuts.push(position)
         }
       }
@@ -238,7 +230,7 @@ export function* routeLadderSteps({
     cuts.sort((a, b) => a - b)
     for (let part = 1; part < cuts.length; part++) {
       const metres = (cuts[part] - cuts[part - 1]) / MM_PER_METRE
-      if (metres < MIN_INTEGRATION_LENGTH) continue
+      if (metres === 0) continue
       const middle = (cuts[part] + cuts[part - 1]) / 2
       const entries = slice.wires.map((wire) => {
         const entry = arc.get(wire.wireIndex)
