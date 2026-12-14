@@ -18,7 +18,7 @@ export function buildExperiment({
   const { channelSimulation, simulationPcbTransientChannelSimulationId } =
     validatedChannelSimulation
   const resolution =
-    input.accuracy === "checked"
+    typeof input.accuracy === "object"
       ? resolutions.refined
       : resolutions[input.accuracy ?? "standard"]
   const prepared = prepareChannelSimulation({

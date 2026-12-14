@@ -144,15 +144,18 @@ a denser field mesh and route ladder, half the maximum time step, tighter
 ngspice tolerances, the nine-pole loss fit and finite reference-foil loss
 when the reference layers in each coupled group share a diffusion time. Both run once.
 All modes solve each scoped parallel section together. Wide buses can
-require more memory and transient solve time. Set `accuracy: "checked"` for three
-runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
+require more memory and transient solve time. For checked mode, supply
+`accuracy: { mode: "checked", voltageV, timeSeconds }`. These are the largest
+numerical differences your decision can tolerate in volts and seconds.
+Both must be finite and nonnegative. The string `"checked"` alone is no
+longer accepted. This runs three simulations. Read `channelSimulations[i].resolutionCheck` for the maximum voltage
 change from halving the step and refining the mesh separately.
 `resolutionCheck.probes[i].maxSpreadV` includes differences between the two trials. Check
-`resolutionCheck.probes[i].decisionChanged` even for sub-10 mV deviations.
+`resolutionCheck.probes[i].decisionChanged` even for deviations below your voltage limit.
 Checked sweeps intersect timing openings and take the lowest center and
 quiet margins over all nine simulations. A sensitive or undersampled
 corner withholds those combined results. Individual captures remain available.
-A loss of more than 1% of one bit period between the widest individual
+A loss greater than `timeSeconds` between the widest individual
 opening and the shared opening in a resolution check also flags sensitivity.
 For a source-synchronous comparison, put one clock with `pattern="clock"`
 and `offset="0.5UI"` in the same simulation as its zero-offset data lanes.

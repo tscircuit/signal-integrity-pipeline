@@ -4,6 +4,8 @@ import { receiverMargin } from "../../../src/pipeline/receiver-margin"
 import { resolutionCheck } from "../../../src/pipeline/resolution-check"
 import { routedVisualFixture } from "../../fixtures/routed-visual"
 
+const limits = { mode: "checked", voltageV: 0.01, timeSeconds: 10e-12 } as const
+
 test("one miss in a different bit is sensitive below the voltage screen", async () => {
   const { root } = await routedVisualFixture()
   const [run] = root.getOutput().channelSimulations
@@ -44,10 +46,10 @@ test("one miss in a different bit is sensitive below the voltage screen", async 
   assert.deepEqual(base.measurements[0].margin.missedCenterBits, [0])
   assert.deepEqual(time.measurements[0].margin.missedCenterBits, [1])
   assert.equal(
-    resolutionCheck({ base, time: base, space: base }).status,
+    resolutionCheck({ limits, base, time: base, space: base }).status,
     "stable",
   )
-  const result = resolutionCheck({ base, time, space: base })
+  const result = resolutionCheck({ limits, base, time, space: base })
   assert.ok(result.probes[0].maxSpreadV < result.thresholdV)
   assert.equal(result.status, "sensitive")
   assert.equal(result.probes[0].decisionChanged, true)
