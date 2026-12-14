@@ -30,7 +30,8 @@ including a hold spanning the repeat boundary. A ten-bit word at 100 Mbps
 repeats at 10 MHz even if no run exceeds two bits. It gets the wider fit.
 Writing `010101` instead of `01` keeps the same fit. A switching nonrepeating input or an independent
 square source also uses nine poles. Five poles require an edge of at least
-280 ps and a conductor crossover no greater than 25 MHz.
+280 ps. The conductor crossover no longer selects the pole count because
+the circuit now interpolates that transition directly.
 The [loss fit](loss-fit.md) records the equations, numerical budgets,
 regeneration procedure and measured approximation errors.
 

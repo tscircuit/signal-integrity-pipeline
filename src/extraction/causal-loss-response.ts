@@ -2,8 +2,6 @@ import { causalLossPoles } from "./causal-loss"
 import { crossoverPoles } from "./crossover-poles"
 import type { LossPole } from "./loss-pole"
 
-const DEFAULT_CAUSAL_LOSS_SHIFT = 0
-
 /** The real and imaginary skin impedance and the dielectric conductance and capacitance. */
 type CausalLossResponse = {
   skinReal: number
@@ -15,7 +13,7 @@ type CausalLossResponse = {
 /** AC response of the shifted unit skin impedance and the unit dielectric admittance, for fit evidence. */
 export function causalLossResponse({
   frequency,
-  shift = DEFAULT_CAUSAL_LOSS_SHIFT,
+  shift,
   poles = causalLossPoles(),
 }: {
   frequency: number
@@ -23,7 +21,9 @@ export function causalLossResponse({
   poles?: LossPole[]
 }): CausalLossResponse {
   const omega = 2 * Math.PI * frequency
-  const skin = crossoverPoles({ poles, shift })
+  // Omit shift to inspect the shared surface table. A specified zero tests the strip limit.
+  let skin = poles
+  if (shift !== undefined) skin = crossoverPoles({ poles, shift })
   return {
     skinReal: skin.reduce(
       (sum, pole) =>

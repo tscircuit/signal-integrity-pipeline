@@ -123,3 +123,95 @@ reach zero in this scope. This is not a repository-wide count.
 | 10 mm missing return | Assumes a return location with no board evidence. Treat the path as unresolved. |
 | 10 mV resolution screen | Absolute waveform comparison. No receiver-specific noise budget. |
 | 1% bit-time screen | One nominal bit-grid step. No receiver-specific setup or hold budget. |
+
+## Direct conductor interpolation
+
+The trace’s own smooth copper (including its zero-crossover limit) and the via barrel
+now bypass the shifted table. The table still supplies dielectric loss,
+unshifted surface loss and the basis for the separate roughness correction.
+The shifted comparison above reproduces the previous algorithm.
+Omit the shift in `causalLossResponse` to evaluate the shared surface table.
+Passing zero evaluates the conductor interpolation at zero DC resistance.
+
+We know the resistance at DC and the high-frequency skin coefficient.
+We **assume** the square-root interpolation between them. It is not unique.
+For a uniform slab carrying current on one face, magnetic diffusion instead
+gives x coth(x) with x² = s μ σ t² and thickness t. Its expansion starts
+at 1 + x²/3. The square root starts at 1 + x²/2, overestimating internal
+inductance by 50% in this limit. A finite-width trace also has edge currents.
+
+### How the circuit is derived
+
+Let a = 2πh in radians per second and t = √(s+a). Pick n Chebyshev
+nodes on the log frequency interval for n branches. This places more
+points near the ends of the band, where interpolation can miss the curve.
+For each node use both roots b = √(a ± jω), and include √a for DC.
+Define P(t) as the product of (t+b) over those 2n+1 values.
+
+    F(s) = t / √π × (P(t) + P(−t)) / (P(t) − P(−t))
+
+At every sample P(−t) vanishes, so F equals the desired t/√π.
+The expression is even in t, hence rational in s. The degree is n
+after cancellation. On t = jy the denominator vanishes where P(jy)
+is real. Its phase rises from zero toward (n+½)π. The code bisects
+the complementary phase at (i+½)π for i from 0 to n−1. Each pair
+contributes atan2(2y Re b, y²−|b|²), at most 2 atan(|b|/y). Their
+sum including the DC term is below π/2 at the chosen upper bound.
+
+At each root the pole rate is q = a+y². Differentiating the phase gives
+a positive slope D. Since F on that axis is y cot(arg P(jy))/√π and
+ds/dy = −2y, the residue is −2y²/(√π D). A parallel resistor and
+inductor give R s/(s+q), so R = 2y²/(√π q D), L = R/q before scaling
+by S. Both are positive. The existing DC resistor supplies F(0).
+
+### Checks on ohmx-box
+
+For h from 0.25 to 25 MHz in 0.25 MHz steps and 1,001 logarithmic
+frequencies per band, maximum sampled total resistance and reactance
+errors against the square root were 0.838% and 0.901% for five branches,
+0.038% and 0.041% for nine (rounded up). The test reconstructs the
+impedance of stamped branches at the interpolation nodes. The native
+50 Mbps example above moved by up to 0.659 mV at DATA_0 versus #325.
+
+Against the independent filament calculation for a 0.3 × 0.0152 mm
+centred strip with 0.2152 mm plane spacing and half-space plane loss in
+the candidate, resistance error at 10 MHz went from −11.07% to −11.09%.
+At 200 MHz it went from +6.19% to +6.14%. This known failure remains.
+
+A separate check on ohmx-box tried treating the entire strip as one
+uniform sheet, setting its diffusion time to 1/a to preserve both
+asymptotes. With finite return foils the 0.1 × 0.0152 mm centred trace
+at 50 MHz went from −1.36% to −13.75% against the filament reference.
+The 0.2 × 0.035 mm trace at 10 MHz went from −0.79% to −13.47%.
+A one-dimensional sheet cannot represent lateral current redistribution.
+We did not adopt that replacement or tune a multiplier to these traces.
+
+### Why no crossover cutoff is needed
+
+The old 25 MHz limit came from the range of the comparison between two
+tables. For the direct interpolant, write r = |P(−t)/P(t)|. Substituting
+in F gives relative complex impedance error at most 2r/(1−r) for the
+smooth conductor including DC. Each factor has magnitude
+
+    |(t−b)/(t+b)| = |s−s_node| / |t+b|².
+
+Increasing a cannot increase this ratio. Indeed the derivative of
+ln|t+b| with respect to a is Re(1/(2tb)), nonnegative because both
+square roots have arguments between −π/4 and π/4. The DC node factor
+is at most one, including its limit at a = 0. At a = 0 the negative
+frequency nodes have unit magnitude ratios. The positive nodes each
+give |tanh((ln f − ln f_node)/4)|.
+
+Thus one product on log frequency bounds **every** nonnegative crossover.
+Each factor is at most one and changes at most 1/4 per unit log frequency.
+The product changes at most n/4, so add n/4 times half the grid step to
+the sampled maximum. The calculation in `tools/reference/loss.py` gives
+a whole-band relative complex impedance bound below **0.73%** for five
+branches and **0.049%** for nine, ignoring floating-point roundoff.
+For resistance alone multiply this bound by √2 since |t| ≤ √2 Re t.
+For reactance, keep the DC factor |(t−√a)/(t+√a)| = Im t/(Re t+√a)
+in the numerator of the error bound. Dividing by Im t again costs at
+most √2. This bounds the smooth strip equation only. Physical copper,
+the unshifted table and receiver voltages have separate errors.
+The 100,001-point grid controls the looseness of the bound. It never
+selects a circuit coefficient.

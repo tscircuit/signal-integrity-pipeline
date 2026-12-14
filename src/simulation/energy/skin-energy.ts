@@ -18,8 +18,8 @@ interface SkinEnergy {
 }
 
 /**
- * Causal skin loss, Z(s) = diag(a_i (z(s + w_i) - z(w_i))) + (S - diag(a)) z(s), with the unit Foster impedance
- * z(s) = sum(skin s / (s + rate)) ~ sqrt(s/pi). Row i's own share a_i is its conductor-wall Wheeler term (`strip`),
+ * Interpolate each smooth strip independently at DC and across its frequency band.
+ * Row i's own share a_i is its conductor-wall Wheeler term (`strip`),
  * shifted by its own crossover w_i = pi (R_dc,i / a_i)^2 (`skinCrossover`), so with the series R_dc it gives
  * sqrt(R_dc^2 + a_i^2 s/pi): DC and the conductor's skin loss are not counted twice. The remainder (plane walls and
  * every mutual term) uses the half-space network or a shared finite-sheet diffusion response. a_i is capped at S_ii - sum_j |S_ij| so
@@ -85,12 +85,17 @@ export function skinEnergy({
     if (rest[i] > 0 || terms[i].length) return stripStages.at(-1)![i]
     return after[i]
   })
+  const cache = new Map<number, LossPole[]>()
   const shifted = own.map((coefficient, i) => {
     const shift = skinCrossover({
       dcResistance: dc[i],
       skinResistance: coefficient,
     })
-    return crossoverPoles({ poles, shift })
+    const prior = cache.get(shift)
+    if (prior) return prior
+    const stagesForShift = crossoverPoles({ poles, shift })
+    cache.set(shift, stagesForShift)
+    return stagesForShift
   })
   const count = shifted[0]?.length ?? 0
   const nodes = stripStages.slice(0, -1)

@@ -19,7 +19,6 @@ test("uses a passive five-pole fit when the edge fits within its band", () => {
   const band = {
     riseSeconds: COVERED_RISE_SECONDS,
     lowestStimulusFrequencyHz: BAND_START_HZ,
-    maximumCrossoverRate: 0,
   }
   const poles = causalLossPoles(band)
   assert.equal(poles.length, 5)
