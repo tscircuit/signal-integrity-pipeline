@@ -164,6 +164,10 @@ Sweep results report conservative minima in
 To deduct receiver requirements, import `strobeBudget` from the package.
 Use the same channel from one run or each run of a corner sweep. Match
 the probe location and voltage guides to the receiver specification.
+Pass a single name or a list such as `probe: ["DATA_0_DIE", "DATA1_0_DIE"]`
+for lanes sharing the same strobe and timing requirements.
+Changing the drive pattern, voltage guides, probe set or accuracy setting
+between runs makes the combined budget unavailable with reason `coverage`.
 
 ```ts
 const timing = strobeBudget({
@@ -174,6 +178,11 @@ const timing = strobeBudget({
   uncertaintySeconds,
 })
 ```
+
+For an evaluated budget, `timing.limiting.setup`, `.hold` and `.voltage`
+identify the probe and zero-based index in `channels` for each minimum.
+`minimumDataMarginV` applies at the observed sampling edges. A proposed
+clock shift changes the sampling instants and needs a new voltage check.
 
 Read [signed slack and feasible clock shifts](docs/simulation-accuracy.md#strobe-budget)
 only when `timing.status === "evaluated"`. All three inputs are required.
@@ -409,7 +418,7 @@ flowchart TD
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
   s6 -->|"Capture and rail checks, optional sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
-  out -->|"Optional receiver requirements"| budget["Strobe slack and clock shift interval or unavailable reason"]
+  out -->|"Match inputs and intersect lane timing requirements"| budget["Strobe slack, limiting lanes and shift interval or unavailable reason"]
   out -->|"After all three sweep runs"| compare["Compare common probes and check resolution and rail ranges before combining margins"]
 ```
 

@@ -781,12 +781,92 @@ An evaluated budget reports `resolution: "unchecked"` for single-resolution
 runs and `"stable"` only when every supplied capture passed its numerical
 check. Both describe simulated intervals. Neither qualifies the hardware.
 
-`strobeBudget` accepts the same probe on corresponding channels from one
+`strobeBudget` accepts one probe or a list on corresponding channels from one
 or more inspections. Use the same board, receiver, pattern and reference
-levels throughout. Matching names and IDs alone cannot prove these are
-equivalent. Apply device slew and voltage derating before supplying setup
+levels throughout. The channel view records `timingInputsSha256` over
+the ordered JSON encoding of the accuracy setting, driver states and
+stimuli (including aggressors, inversion, offsets and expanded bits),
+and every probe name, signal and reference identifier and voltage guide.
+Different hashes return `coverage`. This deliberately rejects reordered
+inputs and extra probes too. The hash excludes measured waveforms and
+the selected vendor column so corresponding corner results can differ.
+It cannot verify identical layout, device models or physical supplies.
+Keep those fixed when comparing corners.
+
+On ohmx-box the 20 ns, 800 Mbps synthetic fixture with seeds 37 and 38
+previously gave 574 ps before and 624 ps after the clock across the two
+different sequences with zero deductions. Each run is useful separately.
+Their combination does not test the same traffic at different corners.
+
+Apply device slew and voltage derating before supplying setup
 and hold times. This calculation supports finite nonnegative requirements
 only. Use the reference point where the requirements were specified.
+
+For a shared clock, list all required data probes from one simultaneous
+channel simulation per corner. Each lane must use the same clock probe,
+period, edge coverage and clock qualification. Empty, repeated or missing
+names return `coverage`. Use the same setup, hold and uncertainty for every
+lane. Each side takes its own minimum over lanes, runs and checked trials.
+For different per-lane requirements, intersect the individual shift
+intervals after applying each lane's requirements.
+
+On ohmx-box, switching two lanes together on the synthetic 8 mm fixture
+at 800 Mbps gave 553/610 ps before/after on DQ0 and 550/613 ps on DQ1.
+A clock shared by both had 550 ps before and 610 ps after, rounded to
+whole picoseconds. The run used 20 ns, seeds 37 and 38, typical buffers,
+ideal die rails and standard resolution, with zero deductions. These
+times exclude device requirements and uncertainty.
+
+Repeat with `SI_NATIVE_TESTS=1 bun test tests/pipeline/strobe-budget/byte.test.tsx`
+and the local vendor files. Eight data lanes (seeds 37 through 44) shared
+one differential strobe. The TX data balls M3, M4, N1, N2, N3, N4, P3, P4
+map to RX E3, F7, F2, F8, H3, H8, G2, H7 in the vendor pin tables.
+Pad positions are synthetic. The extra data traces are spaced 0.45 mm
+centre to centre and the ground via moves to clear the new pads.
+
+On the #349 extraction baseline the byte took 64 seconds on ohmx-box.
+DQ3 limited both sides at 430/602 ps. Reading DQ0 alone in that same run
+gave 510/612 ps. This difference measures the consequence of selecting
+one lane. It cannot isolate crosstalk from pin parasitics or bit history.
+The fixture has no data vias, package supply bounce, training or random
+jitter. This short typical run gives no bound on untested sequences.
+
+The three entries of `limiting` point to the input `channelIndex` (from
+zero) and `probe` that attained each minimum. Ties select the first run
+then the first requested probe. In checked mode this identifies the run
+containing the limiting numerical trial. `minimumDataMarginV` is the
+smallest signed distance to the relevant logic guide at the measured
+clock crossings, before any phase adjustment. It gives no guarantee
+about voltage at a shifted sampling instant. A missing or nonfinite
+minimum withholds the budget.
+
+The same synthetic byte on ohmx-box produced 14 qualified strobe
+crossings per lane per run. DQ3 limited all three quantities here.
+That agreement is specific to this short pattern.
+
+| IBIS column | Before (ps) | After (ps) | Data margin at clock (mV) |
+| --- | ---: | ---: | ---: |
+| Minimum | 408 | 595 | 241 |
+| Typical | 430 | 602 | 304 |
+| Maximum | 418 | 600 | 288 |
+
+To reproduce, run the following from the project root with Bun, ngspice
+and local vendor files. All three runs use standard resolution, so the
+combined result is unchecked. Zero deductions expose available time.
+
+```ts
+import { solveDdrStrobe } from "./tests/fixtures/solve-ddr-strobe"
+import { strobeBudget } from "./src"
+
+const channels = []
+for (const corner of ["minimum", "typical", "maximum"] as const) {
+  channels.push(await solveDdrStrobe({ lanes: 8, slowStrobe: false, corner }))
+}
+const probe = ["DATA_0_DIE", ...Array.from({length: 7}, (_, i) => `DATA${i + 1}_0_DIE`)]
+console.log(strobeBudget({
+  channels, probe, setupSeconds: 0, holdSeconds: 0, uncertaintySeconds: 0,
+}))
+```
 
 Let B and A be the minimum observed time before and after a qualified
 clock crossing across all included edges and runs. For checked captures
