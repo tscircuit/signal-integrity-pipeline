@@ -13,6 +13,7 @@ export function captureBoard(input: Board): Board {
     captureDrivers: input.captureDrivers,
     disabledAggressorPorts: snapshot(input.disabledAggressorPorts),
     supplyImpedance: snapshot(input.supplyImpedance),
+    viaCoaxDiameterMm: snapshot(input.viaCoaxDiameterMm),
     materials: snapshot(input.materials),
     ibisSources: captureIbisSources(input.ibisSources),
   })

@@ -332,6 +332,10 @@ describe("oblique route", () => {
 
   test("adds capacitance at connected annular via pads", () => {
     const transitions = routeTransitions({
+      viaCoaxDiameterMm: {
+        pcb_via_0: { barrel: 0.6 },
+        pcb_via_1: { barrel: 0.6 },
+      },
       circuit,
       scope,
       geometry,
@@ -412,8 +416,27 @@ describe("via-in-pad route", () => {
     )
   })
 
+  test("a blind via without a crossed plane requires a declared coax diameter", () => {
+    assert.throws(
+      () =>
+        routeTransitions({
+          circuit: viaCircuit,
+          scope: viaScope,
+          geometry: viaGeometry,
+          endpoint: ({ wire }) => wire.layer,
+          groundPort: "source_net_0",
+        }),
+      /viaCoaxDiameterMm.*pcb_via_.*barrel/,
+    )
+  })
+
   test("connects surface pad capacitance through the vias", () => {
+    // Synthetic equal coax diameters isolate the connected pad capacitance.
     const viaTransitions = routeTransitions({
+      viaCoaxDiameterMm: {
+        pcb_via_0: { barrel: 0.6 },
+        pcb_via_1: { barrel: 0.6 },
+      },
       circuit: viaCircuit,
       scope: viaScope,
       geometry: viaGeometry,
@@ -455,6 +478,10 @@ test("connects rotated pill pad capacitance through the vias", async () => {
   })
   const geometry = extractCopperGeometry({ circuit, copperScope: scope })
   const transitions = routeTransitions({
+    viaCoaxDiameterMm: {
+      pcb_via_0: { barrel: 0.6 },
+      pcb_via_1: { barrel: 0.6 },
+    },
     circuit,
     scope,
     geometry,

@@ -1,4 +1,4 @@
-import type { CircuitJson, SourcePort } from "circuit-json"
+import type { CircuitJson, PcbVia, SourcePort } from "circuit-json"
 import type { Dielectric } from "./dielectric"
 import type { Experiment } from "./experiment"
 import type { Modeling } from "./modeling"
@@ -16,6 +16,13 @@ export interface Board {
   readonly disabledAggressorPorts?: readonly SourcePort["source_port_id"][]
   readonly ibisCorner?: Modeling["ibisCorner"]
   readonly supplyImpedance?: Modeling["supplyImpedance"]
+  /** Equivalent outer diameters for spans with no measured circular opening, keyed by pcb_via_id. */
+  readonly viaCoaxDiameterMm?: Readonly<
+    Record<
+      PcbVia["pcb_via_id"],
+      Readonly<{ barrel?: number; bottomStub?: number; topStub?: number }>
+    >
+  >
   readonly materials?: Partial<Dielectric>
   readonly experiments?: readonly Experiment[]
 }
