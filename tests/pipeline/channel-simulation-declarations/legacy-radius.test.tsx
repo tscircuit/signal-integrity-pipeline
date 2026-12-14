@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { loadInput } from "../../../site/channel-inspector/input"
 import { Diagnostic } from "../../../src"
 import { listChannelSimulations } from "../../../src/pipeline/channel-simulation-declarations"
 import { DaisyChainFixture } from "../../fixtures/daisy-chain-fixture"
@@ -17,6 +18,14 @@ test("a private Workbench radius requires an explicit migration", async () => {
       return { ...record, workbench_scope_distance_mm: 4 }
     return record
   })
+  await assert.rejects(
+    loadInput({
+      source: new File([JSON.stringify(legacy)], "legacy.circuit.json"),
+      signal: new AbortController().signal,
+      onStatus: () => {},
+    }),
+    { code: "simulation_scope" },
+  )
   assert.throws(
     () => listChannelSimulations(legacy),
     (error) => {
