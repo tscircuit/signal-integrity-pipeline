@@ -37,6 +37,8 @@ export type DomainName =
  */
 export type DiagnosticCode =
   | 'alpha_bad' | 'k_err'
+export const diagnosticDomains = ["alpha","kernel"] as const
+export const diagnosticCodes = ["alpha_bad","k_err"] as const
 `
 
 /** A minimal repo that passes every rule. */
@@ -183,7 +185,7 @@ export const a = 1
   const gen = GENERATED.replace(
     `'alpha_bad' | 'k_err'`,
     `'alpha_bad' | 'alpha_worse' | 'k_err'`,
-  )
+  ).replace('"alpha_bad","k_err"', '"alpha_bad","alpha_worse","k_err"')
   assert.deepEqual(
     lines(
       check(
@@ -402,7 +404,10 @@ export const b = a
     "src/modules.generated.ts": GENERATED.replace(
       `'alpha' | 'kernel'`,
       `'alpha' | 'beta' | 'kernel'`,
-    ).replace(`'alpha_bad' | 'k_err'`, `'alpha_bad' | 'beta_bad' | 'k_err'`),
+    )
+      .replace('"alpha","kernel"', '"alpha","beta","kernel"')
+      .replace(`'alpha_bad' | 'k_err'`, `'alpha_bad' | 'beta_bad' | 'k_err'`)
+      .replace('"alpha_bad","k_err"', '"alpha_bad","beta_bad","k_err"'),
   })
   assert.deepEqual(lines(check(root)), [
     "S3 alpha: import cycle among {alpha, beta}: alpha -> beta, beta -> alpha",
@@ -434,7 +439,7 @@ export { writeFile }
     "src/modules.generated.ts": GENERATED.replace(
       `'alpha' | 'kernel'`,
       `'adapters' | 'alpha' | 'kernel'`,
-    ),
+    ).replace('"alpha","kernel"', '"adapters","alpha","kernel"'),
     "src/node.ts": `import { tmpdir } from 'node:os'\nexport { tmpdir }\n`,
     "tools/exemptions.json": JSON.stringify({
       legacy: { expires: "2026-12-07", paths: ["src/node.ts"] },
@@ -476,7 +481,7 @@ test("S6: stale modules.generated.ts fails; --write regenerates, keeps seeded co
   const seeded = GENERATED.replace(
     `'alpha_bad' | 'k_err'`,
     `'alpha_bad' | 'k_err' | 'seeded_today'`,
-  )
+  ).replace('"alpha_bad","k_err"', '"alpha_bad","k_err","seeded_today"')
   const tuple = `import { diagnostics } from '../kernel'
 export const fail = diagnostics('alpha', ['alpha_bad', 'alpha_new'] as const)
 export const a = 1
@@ -503,6 +508,9 @@ await assert.rejects(p(), { code: 'alpha_new' })
     GENERATED.replace(
       `'alpha_bad' | 'k_err'`,
       `'alpha_bad' | 'alpha_new' | 'k_err' | 'seeded_today'`,
+    ).replace(
+      '"alpha_bad","k_err"',
+      '"alpha_bad","alpha_new","k_err","seeded_today"',
     ),
   )
   assert.deepEqual([...parseModulesGenerated(written).codes].sort(), [

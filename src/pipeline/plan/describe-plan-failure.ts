@@ -34,7 +34,7 @@ export function describePlanFailure({
     issue?.code === "simulation_timing" ||
     issue?.code === "ibis_asset_missing"
   )
-    return issue.message.slice(issue.code.length + 2)
+    return issue.text
   if (path) {
     const { fromSourcePortId, toSourcePortId, legLabel } = path
     const fromPart = findPinPart({ sourcePortId: fromSourcePortId, db })?.name
@@ -54,7 +54,7 @@ export function describePlanFailure({
     return `${names[0]} has no board pad to drive ${driver?.legLabel || "the signal"}.`
   }
   if (issue?.code === "channel_fanout") {
-    if ("rejections" in issue) return issue.message.slice(issue.code.length + 2)
+    if ("rejections" in issue) return issue.text
     if (issue.hint) return issue.hint
   }
   if (issue?.code === "channel_fanout" && fault.sourceTraceIds.size) {

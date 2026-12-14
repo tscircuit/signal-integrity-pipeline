@@ -820,6 +820,13 @@ const union = (items: string[]): string => {
   return lines.join("\n")
 }
 
+/** Emit short runtime lists inline and wrap longer lists at element boundaries. */
+function runtimeList(items: string[]): string {
+  const inline = JSON.stringify(items)
+  if (inline.length <= 75) return inline
+  return JSON.stringify(items, null, 2)
+}
+
 /**
  * DomainName = module dirs. DiagnosticCode = codes already in the existing file (seeded from today's
  * raised codes; never dropped) ∪ every literal in a module's diagnostics tuple. Sorted, deterministic.
@@ -851,6 +858,8 @@ ${union(domains)}
  */
 export type DiagnosticCode =
 ${union(all)}
+export const diagnosticDomains = ${runtimeList(domains)} as const
+export const diagnosticCodes = ${runtimeList(all)} as const
 `
 }
 

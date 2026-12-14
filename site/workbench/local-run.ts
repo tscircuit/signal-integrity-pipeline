@@ -32,6 +32,7 @@ export interface LogEntry {
   level: "Info" | "OK" | "Warning" | "Error"
   time: number
   targets?: string[]
+  code?: string
 }
 
 export interface ProbeChannel {
@@ -247,6 +248,7 @@ export async function runLocalSimulation({
         stage: "Board",
         level: issue.is_fatal ? "Error" : "Warning",
         message: issue.message,
+        code: issue.error_type,
         targets: [
           issue.pcb_trace_id,
           ...issue.pcb_port_ids.flatMap((id) => {
@@ -325,17 +327,16 @@ export async function runLocalSimulation({
       }),
     }
   } catch (cause) {
-    const message = signal.aborted
-      ? "Stopped by the user."
-      : (cause as Error).message
+    const issue = Diagnostic.from(cause)
+    let message = String(cause)
+    if (cause instanceof Error) message = cause.message
+    if (signal.aborted) message = "Stopped by the user."
     log({
       stage,
       level: signal.aborted ? "Warning" : "Error",
       message,
-      targets:
-        cause instanceof Diagnostic
-          ? cause.subjects.map(({ id }) => id)
-          : undefined,
+      code: issue?.code,
+      targets: issue?.subjects.map(({ id }) => id),
     })
     throw cause
   }

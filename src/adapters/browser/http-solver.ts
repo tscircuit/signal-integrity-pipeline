@@ -1,3 +1,4 @@
+import { Diagnostic } from "../../kernel"
 import {
   DEFAULT_MAX_CONCURRENT_RUNS,
   type RunSolver,
@@ -31,11 +32,18 @@ export function createHttpSolver({
       body: JSON.stringify(request),
       signal: fetchSignal,
     })
-    const result = (await response.json()) as SolverResult & { error?: string }
+    const result = (await response.json()) as SolverResult & {
+      error?: string
+      diagnostic?: unknown
+    }
     if (!response.ok) {
-      const message =
-        result?.error ?? `Local backend returned HTTP ${response.status}`
-      fail("native_solver", message)
+      const diagnostic = Diagnostic.from(result?.diagnostic)
+      if (diagnostic) throw diagnostic
+      let message = `Local backend returned HTTP ${response.status}`
+      if (typeof result?.error === "string") message = result.error
+      fail("native_solver", message, {
+        upstream: { source: "http", code: response.status },
+      })
     }
     if (
       !result ||

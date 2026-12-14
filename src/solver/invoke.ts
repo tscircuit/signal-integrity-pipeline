@@ -61,13 +61,16 @@ export async function invoke<const O extends string>({
     fail(
       "native_solver",
       `${request.solver}: exited ${result.exitCode}\n${result.stdout}\n${result.stderr}`,
+      { upstream: { source: request.solver, code: result.exitCode } },
     )
   for (const file of request.outputFiles) {
     if (
       !Object.hasOwn(result.files, file) ||
       typeof result.files[file] !== "string"
     ) {
-      fail("native_output", `${request.solver}: missing ${file}`)
+      fail("native_output", `${request.solver}: missing ${file}`, {
+        subjects: [{ kind: "artifact", id: file }],
+      })
     }
   }
   const merged: Record<string, string> = { ...supplied, ...result.files }

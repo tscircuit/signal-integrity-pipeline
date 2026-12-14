@@ -60,7 +60,14 @@ export async function runNativeRequest({
       signal?.throwIfAborted()
       const detail = error as ExecFileException
       const logs = `\n${detail.stdout ?? ""}\n${detail.stderr ?? ""}`
-      fail("native_solver", `${request.solver}: ${detail.message}${logs}`)
+      const code = detail.code ?? detail.signal
+      let upstream
+      if (code != null) upstream = { source: request.solver, code }
+      fail("native_solver", `${request.solver}: ${detail.message}${logs}`, {
+        cause: error,
+        subjects: [{ kind: "solver", id: request.solver }],
+        upstream,
+      })
     } finally {
       await closed
     }

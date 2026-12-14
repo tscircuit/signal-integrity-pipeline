@@ -5,6 +5,8 @@ import { createServer, get } from "node:http"
 import type { AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { Diagnostic } from "../../src"
+import { createHttpSolver } from "../../src/adapters/browser"
 import { detectLocalSolvers } from "../../src/adapters/detect-local-solvers"
 import {
   createSolverMiddleware,
@@ -263,4 +265,37 @@ test("admits a routed DDR-sized deck above the old 16 MiB body limit", async () 
     200,
   )
   assert.equal(calls, 1)
+})
+
+test("browser receives the solver's original typed diagnostic over HTTP", async () => {
+  const original = new Diagnostic(
+    "solver",
+    "native_output",
+    "channel_short: unrelated",
+    {
+      subjects: [{ kind: "artifact", id: "waveform.raw" }],
+      artifacts: ["ngspice.stderr.log"],
+      hint: "Check the waveform path.",
+      upstream: { source: "ngspice", code: 7 },
+      cause: new Error("local only"),
+    },
+  )
+  const url = await server({
+    runSolver: async () => {
+      throw original
+    },
+  })
+  const run = createHttpSolver({
+    fetch: (path, options) => fetch(url + path, options),
+  })
+  await assert.rejects(
+    run({ ...request, solver: "ngspice" }),
+    (error: unknown) => {
+      assert(error instanceof Diagnostic)
+      assert.deepEqual(error.toJSON(), original.toJSON())
+      assert.equal(error.message, original.message)
+      assert.equal(error.cause, undefined)
+      return true
+    },
+  )
 })

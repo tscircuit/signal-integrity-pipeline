@@ -37,6 +37,35 @@ const { channelSimulations, files } = solver.getOutput()
 for (const run of channelSimulations) console.table(run.measurements)
 ```
 
+### Handling errors
+
+Use `Diagnostic.from` on the caught value. It works across the package and
+its Node adapter, including separate bundled copies and JSON messages.
+
+```ts
+import { Diagnostic } from "@tscircuit/signal-integrity-pipeline"
+
+try {
+  await solver.solveAsync()
+} catch (error) {
+  const issue = Diagnostic.from(error)
+  if (!issue) throw error
+  if (issue.code === "native_solver" && issue.upstream?.code === "ENOENT") {
+    console.error("Install ngspice or check its executable path.")
+  } else {
+    console.error(issue.domain, issue.code, issue.text, issue.subjects)
+  }
+  // Stop here. A failed solve has no complete output.
+}
+```
+
+Use `code` for decisions and `subjects` for exact IDs. The displayed message
+and the debugger's `solver.error` can change wording. The local HTTP service
+sends a structured `diagnostic` alongside its display string when available.
+JSON omits the stack and original cause. Text and artifact paths can still
+contain local details. Unknown records, cancellation and ordinary exceptions
+can fall outside this contract. Preserve them for the caller.
+
 To compare all three vendor columns, run this instead of a single solve.
 
 ```ts
@@ -279,7 +308,7 @@ flowchart LR
   assets --> workbench
   workbench["SI Workbench · routed stages 1–6"] --> transient
   debugger --> transient["ChannelTransientAnalysisSolver · stepAsync"]
-  transient <-->|"POST /api/run-solver · HTTP RunSolver"| queue["Vite middleware · bounded queue"]
+  transient <-->|"POST /api/run-solver · result or diagnostic"| queue["Vite middleware · bounded queue"]
   queue <-->|"isolated temp dir · OMP_NUM_THREADS=1"| native["Local ngspice on PATH"]
   disconnect["HTTP client disconnects"] --> queue
   queue --> cancelled["Withdraw queued run or terminate active ngspice"]

@@ -27,6 +27,7 @@ const run = async (executable, args, cwd) => {
   } catch (error) {
     throw Error(
       `${executable} ${args.join(" ")}\n${error.stdout ?? ""}\n${error.stderr ?? error.message}`,
+      { cause: error },
     )
   }
 }
@@ -119,6 +120,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {
   RoutedPipelineSolver,
+  Diagnostic,
   ChannelTransientAnalysisSolver,
   stackupFromCircuitJson,
   transmittedBits,
@@ -136,6 +138,10 @@ const solver = new RoutedPipelineSolver({
 })
 solver.solve()
 assert.deepEqual(solver.getOutput().channelSimulations, [])
+await assert.rejects(
+  createNativeSolver()({solver:'ngspice',files:{'../bad':'x'},args:[],outputFiles:[]}),
+  (error) => Diagnostic.from(error)?.code === 'file_path',
+)
 const publicFunctions = [
   ChannelTransientAnalysisSolver,
   stackupFromCircuitJson,
@@ -220,7 +226,7 @@ void simulate
     await run(bun, ["smoke.mjs"], consumer)
     console.log("Packed Bun contract: passed")
   } catch (error) {
-    if (error.message.includes("ENOENT"))
+    if (error.cause?.code === "ENOENT")
       console.log("Packed Bun smoke: skipped (set BUN to the executable)")
     else throw error
   }
