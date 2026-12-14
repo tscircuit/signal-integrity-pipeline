@@ -29,10 +29,10 @@ The internal `ChannelNetlistSolver` uses the planner's lowered experiment for ti
 flowchart LR
   source["Board · Circuit JSON and IBIS sources"] --> plan["pipeline: channel planning, package admission and declared aggressor states"]
   plan --> manifest["Transient channel simulation plan manifest"]
-  plan -->|"Experiments"| sections["board: scoped copper, shared direction groups and reference planes"]
+  plan -->|"Experiments"| sections["board: scoped copper, straight sections and reference planes"]
   sections -->|"Copper"| fields["rlgc: quasi-TEM cross-sections and pair screening"]
   fields -->|"Rlgc"| netlist["simulation + buffers: ideal source groups, electrical nodes, compiled IBIS buffers and probes"]
-  netlist -->|"Netlist"| network["simulation: coupled ladders, via corrections and integrated crossing samples, one deck"]
+  netlist -->|"Netlist"| network["simulation: coupled ladders, shared direction groups for oblique and crossing samples, via corrections, one deck"]
   network -->|"Deck"| transient["simulation: independent ngspice transients in bounded batches"]
   transient -->|"Capture"| output["pipeline: planning-order captures and the sealed artifact ledger"]
   plan -->|"no channel simulations"| output
