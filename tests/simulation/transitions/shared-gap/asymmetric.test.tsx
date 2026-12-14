@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { Fragment } from "react"
 import { sharedGap } from "../../../../src/simulation/transitions/shared-gap"
 import { renderCoreBoard } from "../../../support/core-render"
 
@@ -30,19 +31,27 @@ test.todo(
           schematicDisabled
         >
           {["S0", "S1", "S2", "S3", "GND"].map((name) => (
-            <net name={name} />
+            <Fragment key={name}>
+              <net name={name} />
+            </Fragment>
           ))}
-          {positions.map(([x, y, drill], i) => (
-            <via
-              name={`V${i}`}
-              pcbX={x}
-              pcbY={y}
-              layers={["top", "inner1", "inner2", "bottom"]}
-              holeDiameter={drill}
-              outerDiameter={drill + 0.14}
-              connectsTo={i < 4 ? `net.S${i}` : "net.GND"}
-            />
-          ))}
+          {positions.map(([x, y, drill], i) => {
+            let net = "net.GND"
+            if (i < 4) net = `net.S${i}`
+            return (
+              <Fragment key={x}>
+                <via
+                  name={`V${i}`}
+                  pcbX={x}
+                  pcbY={y}
+                  layers={["top", "inner1", "inner2", "bottom"]}
+                  holeDiameter={drill}
+                  outerDiameter={drill + 0.14}
+                  connectsTo={net}
+                />
+              </Fragment>
+            )
+          })}
         </board>
       ),
     })
