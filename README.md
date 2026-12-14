@@ -148,7 +148,7 @@ console.table(extremes.map(({ name, peak, constantPattern }) => ({
 ```
 
 For [angled trace pairs](docs/simulation-accuracy.md#angled-traces), the solver
-uses closest spacing and limits the length counted against each trace.
+samples the changing separation and limits the length counted against each trace.
 It models electric coupling only for these pairs.
 
 The [400 Mbps DDR3 coupon](docs/simulation-accuracy.md#high-rate-two-trace-ddr3-experiment)
