@@ -1,5 +1,30 @@
 # Reproducing the loss tables
 
+## What can I check with a calculator?
+
+At 1 GHz the [skin depth of a good conductor](https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/05%3A_Extraordinary_Transmission_Line_Effects/5.02%3A_Frequency-Dependent_Characteristics)
+is δ = 1/√(π f μ σ). Use [vacuum permeability](https://physics.nist.gov/cuu/pdf/all.pdf)
+μ ≈ 4π × 10⁻⁷ H/m for nonmagnetic copper. Conductivity σ = 58 million
+S/m is the pipeline's assumed material value. Actual foil varies.
+
+* The current density falls to 1/e of its surface value in **2.09 µm**.
+* A smooth, thick copper surface has resistance 1/(σδ) = **8.250 mΩ
+  per square**. A square means equal length and width with uniform current
+  across that width on one face. A real trace also has edges and a return.
+* Quadruple the frequency and the skin depth halves, doubling the resistance.
+  At 1 GHz the unshifted five- and nine-pole tables give 7.875 and 8.255 mΩ
+  per square. Neither value is a measured trace resistance.
+
+A SPICE resistor alone cannot follow that square-root law. Each pole adds a
+parallel resistor and inductor with a time constant 1/(2πp) seconds. Their
+series sum approximates the curve. The dimensionless weights depend on
+which band and how many branches we choose. No individual weight is a
+material property. The dielectric uses separate resistor-capacitor branches.
+For example, 1 pF with assumed loss tangent 0.02 gives a target conductance
+2π f C tanδ = 125.7 µS at 1 GHz.
+
+## Regeneration
+
 Run from the repository root. This is offline tooling. The pipeline reads
 rounded coefficients and incurs no optimization cost.
 
@@ -62,6 +87,27 @@ errors for a smaller worst error. The 1% and 5% targets are numerical
 budgets. The grids, bands and pole counts are engineering choices. There
 is no continuous error proof, out-of-band guarantee or receiver accuracy
 bound. The shifted comparison inherits any errors in the nine-pole model.
+
+## Where the comparison fails
+
+The conductor model interpolates between DC resistance and high-frequency
+skin loss. Write S for the resistance coefficient in Ω/√Hz and
+h = (Rdc/S)²/2 in Hz. The target impedance divided by S√f is
+√(2(h/f + j)). This interpolation matches both limits. It does not solve
+the current distribution in a rectangular trace.
+
+The table comparison above subtracts the fitted value at the real shift.
+It can agree even when **both** tables miss that value. Adding DC back and
+checking total resistance against the square root on the same shifted grid
+gives **7.17%** maximum sampled error for five poles and **7.76%** for nine
+(rounded up). The 5% table comparison cannot bound this error.
+
+On ohmx-box, native ngspice with the standard TwoTraceBoard, 50 Mbps,
+40 ns, pattern 01 and 1 mm nearby scope gave a maximum DATA_0 change of
+0.629 mV between the original and regenerated five-pole tables. Forcing
+nine poles alone changed the regenerated result by 0.889 mV. These are
+linear interpolations on the union of sample times. This one short route
+cannot establish which waveform is physically closer.
 
 ## Assumption audit
 
