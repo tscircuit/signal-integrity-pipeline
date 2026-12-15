@@ -11,8 +11,8 @@ import { solveCopperExperiment } from "../../fixtures/transmission-line-rlgc"
 test("requires a declared or stackup mask thickness", async () => {
   const board = await renderRoutedCopper()
   const experiment = solveCopperExperiment(fixtureExperiment(board))
-  const unmasked = experiment.copper!
-  assert.equal(unmasked.maskThicknessMm, null)
+  // The JLCPCB preset stackup carries a mask; drop it to test the declaration.
+  const unmasked = { ...experiment.copper!, maskThicknessMm: null }
   const masked = { ...unmasked, maskThicknessMm: 0.031 }
   const { maskThicknessMm, ...fromStackup } = syntheticPhysics.materials
   assert.throws(
