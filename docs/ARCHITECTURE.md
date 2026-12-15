@@ -343,7 +343,7 @@ For frequency `f` in Hz, multiply the dielectric loss coefficient (F/m) by `2πf
 Multiply the skin resistance coefficient (Ω/m/√Hz) by `√f` for the high-frequency skin contribution in Ω/m.
 The calculation also returns the conductor-only skin coefficient, obtained with fixed reference planes.
 
-Interfaces in a half-space extend by the requested number of cross-section spans. Between two reference planes, padding is measured in the lateral field decay length (plane spacing divided by π). Each shielded region is limited to 3072 boundary panels before dense matrix allocation.
+Interfaces in a half-space extend by the requested number of cross-section spans. Between two reference planes, padding is measured in the lateral field decay length (plane spacing divided by π). The region keeps every planned panel; dense field memory grows with the square of the panel count.
 
 ```mermaid
 flowchart LR

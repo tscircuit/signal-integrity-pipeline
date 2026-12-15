@@ -125,7 +125,7 @@ The [loss fit](loss-fit.md) records the equations, numerical budgets,
 regeneration procedure and measured approximation errors.
 
 The mesh adapts to geometry. Integer cell rounding can leave a short segment
-unchanged. Finer meshes use more memory and can hit panel limits. Tighter
+unchanged. Finer meshes use more memory and time. Tighter
 tolerances may slow convergence. Both use Gear integration of order at most two.
 Solver tolerances control numerical iteration and do not bound receiver error.
 
