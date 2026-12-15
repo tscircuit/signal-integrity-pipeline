@@ -481,6 +481,7 @@ For a different export, the offline address/command scripts also require
 `ibisSwitchingCoefficientTolerance`. The Circuit JSON and DDR3 address/command
 debugger pages require the same object before loading the solver.
 The debugger and offline scripts require complete stackup data, including on example boards.
+The bundled AM3352 export lacks a stackup. Supply a complete export through `SI_DDR3_BOARD` for simulation.
 The sample is the only full-board Circuit JSON approved for this repository.
 Keep vendor IBIS files and other board exports in local, gitignored paths.
 
