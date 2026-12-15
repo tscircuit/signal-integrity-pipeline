@@ -2,6 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { Point, Polygon } from "@flatten-js/core"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { ChannelFixture } from "../../fixtures/channel-fixture"
 import { assertPlanDrawingSnapshot } from "../../fixtures/plan-drawing-snapshot"
@@ -31,6 +32,7 @@ test("preserves the clearance around an isolated signal via in a reference pour"
   const pour = db.pcb_copper_pour.getWhere({ layer: "bottom" })
   assert.ok(pour?.shape === "brep" && pour.brep_shape.inner_rings.length)
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { [inverterModelPath]: routedVisualIbis },
   })

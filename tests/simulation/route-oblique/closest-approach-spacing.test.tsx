@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import {
   channelCopperScope,
   extractCopperGeometry,
@@ -17,8 +18,10 @@ import { RoutedBoard } from "../../fixtures/routed-2d"
 import { fixtureExperiment } from "../../fixtures/routed-copper"
 import { renderCoreSignals } from "../../support/core-render"
 
-test("projects oblique wire pairs onto their closest-approach transverse spacing", async () => {
-  const circuit = await renderCoreSignals(<RoutedBoard oblique />)
+test("a diverging pair couples less than at constant closest spacing", async () => {
+  const circuit = await renderCoreSignals(
+    <RoutedBoard oblique spacingMm={0.3501} />,
+  )
   const db = cju(circuit)
   const component = db.source_component.getWhere({ name: "A" })
   const groundNet = db.source_net.getWhere({ name: "GND" })
@@ -46,8 +49,13 @@ test("projects oblique wire pairs onto their closest-approach transverse spacing
     railSourceIds: new Set(),
     distanceMm: 1,
   })
-  const geometry = extractCopperGeometry({ circuit, copperScope: scope })
+  const geometry = extractCopperGeometry({
+    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    circuit,
+    copperScope: scope,
+  })
   const materials: Dielectric = {
+    ...syntheticPhysics.materials,
     maskThicknessMm: 0.02,
     maskRelativePermittivity: 3.3,
     maskLossTangent: 0.025,
@@ -92,14 +100,14 @@ test("projects oblique wire pairs onto their closest-approach transverse spacing
   if (!firstWire || !secondWire || !referenceSlice) {
     throw new Error("Expected solved wire section for oblique encounter")
   }
-  const quantisedSpacingMm = Math.ceil(coupledRecord.distanceMm * 1000) / 1000
+  expect(coupledRecord.distanceMm).toBeCloseTo(0.3501, 12)
   const expectedSection = buildCrossSection({
     geometry,
     wireSection: {
       ...referenceSlice,
       wires: [
         { ...firstWire, lateralOffsetMm: 0 },
-        { ...secondWire, lateralOffsetMm: quantisedSpacingMm },
+        { ...secondWire, lateralOffsetMm: coupledRecord.distanceMm },
       ],
     },
     materials,
@@ -110,6 +118,22 @@ test("projects oblique wire pairs onto their closest-approach transverse spacing
   })[0][1]
   const expectedCapacitanceF =
     (expectedCapacitancePerM * coupledRecord.lengthMm) / 1000
-  expect(coupledRecord.capacitanceF).toBeCloseTo(expectedCapacitanceF, 18)
-  expect(coupledRecord.capacitanceF).toBeGreaterThan(2e-14)
-})
+  expect(coupledRecord.capacitanceF).toBeLessThan(expectedCapacitanceF)
+  // Fixed 12-panel field mesh, 16 integration subintervals per segment on ohmx-box.
+  const referenceF = 8.864873917828847e-15
+  const refined = routeOblique({
+    geometry,
+    extracted,
+    ladder,
+    scope,
+    materials,
+    refinement: 2,
+  })
+  const refinedF = refined.records.find(
+    (record) => record.capacitanceF !== undefined,
+  )!.capacitanceF!
+  expect(Math.abs(refinedF - referenceF)).toBeLessThan(
+    Math.abs(coupledRecord.capacitanceF! - referenceF),
+  )
+  expect(coupledRecord.capacitanceF! * 1e15).toBeCloseTo(referenceF * 1e15, 1)
+}, 30000)

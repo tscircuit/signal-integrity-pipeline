@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import {
   channelCopperScope,
   extractCopperGeometry,
@@ -32,7 +33,11 @@ test("coalesces aligned conductor projections", async () => {
     railSourceIds: new Set(),
     distanceMm: 1,
   })
-  const geometry = extractCopperGeometry({ circuit, copperScope: scope })
+  const geometry = extractCopperGeometry({
+    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    circuit,
+    copperScope: scope,
+  })
   const wireSection = geometry.sections.find(
     (section) =>
       section.wires.length === 2 &&
@@ -40,6 +45,7 @@ test("coalesces aligned conductor projections", async () => {
   )
   assert.ok(wireSection)
   const materials = {
+    ...syntheticPhysics.materials,
     maskThicknessMm: 0.02,
     maskRelativePermittivity: 3.3,
     maskLossTangent: 0.025,

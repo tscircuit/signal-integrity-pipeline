@@ -1,5 +1,6 @@
 import type { Point } from "circuit-json"
 import type { ReactElement } from "react"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import {
   type CircuitJson,
   CopperGeometryExtractionSolver,
@@ -18,6 +19,7 @@ const NEARBY_GAP_MM = 1
 /** Fastest edge the route ladder resolves, in seconds. */
 const RISE_SECONDS = 230e-12
 const MATERIALS: Dielectric = {
+  ...syntheticPhysics.materials,
   maskThicknessMm: 0.02,
   maskRelativePermittivity: 3.3,
   maskLossTangent: 0.025,

@@ -1,5 +1,6 @@
 import { setDefaultTimeout, test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import {
   causalLossPoles,
   causalLossResponse,
@@ -156,6 +157,7 @@ function conductorLoss(strips: readonly ConductorLossStrip[]): string[] {
       crossSection: {
         conductors: [
           {
+            conductivitySm: syntheticPhysics.materials.copperConductivitySm,
             conductorId: "s",
             xMm: 0,
             zMm: (b - t) / 2,
@@ -163,7 +165,16 @@ function conductorLoss(strips: readonly ConductorLossStrip[]): string[] {
             thicknessMm: t,
           },
         ],
-        planes: [{ zMm: 0 }, { zMm: b }],
+        planes: [
+          {
+            conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+            zMm: 0,
+          },
+          {
+            conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+            zMm: b,
+          },
+        ],
         dielectricLayers: [
           {
             zMm: 0,

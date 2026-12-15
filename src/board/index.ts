@@ -26,6 +26,7 @@ export { sourceNetMembers } from "./connectivity/source-net-members"
 /** @internal */
 export { sourcePinTies } from "./connectivity/source-pin-ties"
 export { findViaAntipads } from "./copper/find-via-antipads"
+export { getDirectionKey } from "./copper/get-direction-key"
 export { getWirePoint } from "./copper/get-wire-point"
 export { CopperGeometryExtractionSolver } from "./copper-geometry-extraction"
 export { CopperGeometryExtractionStage } from "./copper-geometry-extraction-stage"
@@ -78,6 +79,8 @@ export {
   planColors,
 } from "./plan-visual-types"
 export { recordSchema } from "./record-schema"
+/** @internal */
+export { roundLayerPosition } from "./round-layer-position"
 export {
   getPointBounds,
   type RouteFrame,
@@ -124,7 +127,6 @@ export {
 export {
   type CopperLayer,
   type DielectricLayer,
-  defaultCopperConductivitySm,
   stackupFromCircuitJson,
 } from "./stackup"
 export { type SubcircuitTree, subcircuitTree } from "./subcircuit"

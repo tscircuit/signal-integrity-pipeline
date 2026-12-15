@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { renderSignals } from "../../fixtures/signal-render"
 import { inverterModelPath } from "../../fixtures/two-trace-plan-input"
@@ -8,6 +9,7 @@ import { inverterModelPath } from "../../fixtures/two-trace-plan-input"
 test("shows which IBIS file to supply in the printed plan", async () => {
   const circuitJson = await renderSignals({ tree: <TwoTraceBoard /> })
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: {},
   })

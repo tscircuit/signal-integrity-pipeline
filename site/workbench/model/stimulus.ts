@@ -13,10 +13,6 @@ export type ChannelEdit = Pick<
   SimulationPcbDriverReceiverChannel,
   "pattern" | "bit_rate_bps" | "offset_ms" | "seed" | "driver_disabled"
 >
-type TransientWithRadius = SimulationPcbTransientChannelSimulation & {
-  workbench_scope_distance_mm?: number
-}
-
 /** The editable simulation-wide controls and optional individual channels. */
 export interface StimulusEdit {
   name?: string
@@ -36,10 +32,7 @@ export function stimulusRadius({
   simulation?: SimulationPcbTransientChannelSimulation
   defaultMm: number
 }): number {
-  return (
-    (simulation as Readonly<TransientWithRadius> | undefined)
-      ?.workbench_scope_distance_mm ?? defaultMm
-  )
+  return simulation?.nearby_copper_inclusion_distance ?? defaultMm
 }
 
 /** Store the effective radius with an exported simulation so reopening preserves its scope. */
@@ -49,10 +42,10 @@ export function withStimulusRadius({
 }: {
   simulation: SimulationPcbTransientChannelSimulation
   defaultMm: number
-}): TransientWithRadius {
+}): SimulationPcbTransientChannelSimulation {
   return {
     ...simulation,
-    workbench_scope_distance_mm: stimulusRadius({ simulation, defaultMm }),
+    nearby_copper_inclusion_distance: stimulusRadius({ simulation, defaultMm }),
   }
 }
 
@@ -71,14 +64,14 @@ export function editStimulus({
   if (!current) throw new Error("Choose a transient simulation.")
   if (!Number.isFinite(edit.rateBps) || edit.rateBps <= 0)
     throw new Error("Simulation bit rate must be positive.")
-  const next: TransientWithRadius = {
+  const next: SimulationPcbTransientChannelSimulation = {
     ...current,
     name: edit.name?.trim() || undefined,
     bit_rate_bps: edit.rateBps,
     duration_ms: edit.durationMs,
     aggressor_disabled: edit.aggressorsDisabled,
     aggressor_pattern: edit.aggressorPattern?.trim() || undefined,
-    workbench_scope_distance_mm: validateNearbyGapMm(edit.radiusMm),
+    nearby_copper_inclusion_distance: validateNearbyGapMm(edit.radiusMm),
   }
   if (
     !next.name &&
@@ -147,13 +140,13 @@ export function editScopeRadius({
   id: string
   radiusMm: number
 }): CircuitJson {
-  const workbench_scope_distance_mm = validateNearbyGapMm(radiusMm)
+  const nearby_copper_inclusion_distance = validateNearbyGapMm(radiusMm)
   return circuit.map((record) => {
     if (
       record.type !== "simulation_pcb_transient_channel_simulation" ||
       record.simulation_pcb_transient_channel_simulation_id !== id
     )
       return record
-    return { ...record, workbench_scope_distance_mm }
+    return { ...record, nearby_copper_inclusion_distance }
   })
 }

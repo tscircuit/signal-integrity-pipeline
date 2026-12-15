@@ -27,18 +27,26 @@ export function allotObliqueLengths({
       faced[firstWire.wireIndex][secondWire.sourceTraceId] ?? 0
     const secondFacedMm =
       faced[secondWire.wireIndex][firstWire.sourceTraceId] ?? 0
-    const lengthMm = Math.max(
-      0,
-      Math.min(
-        lengthLimitMm,
-        firstWire.longitudinalMaxMm -
-          firstWire.longitudinalMinMm -
-          firstFacedMm,
-        secondWire.longitudinalMaxMm -
-          secondWire.longitudinalMinMm -
-          secondFacedMm,
-      ),
+    const lengthMm = Math.min(
+      lengthLimitMm,
+      firstWire.longitudinalMaxMm - firstWire.longitudinalMinMm - firstFacedMm,
+      secondWire.longitudinalMaxMm -
+        secondWire.longitudinalMinMm -
+        secondFacedMm,
     )
+    // One relative spacing per operand in (end - start) - faced. A
+    // remainder this small cannot reliably distinguish unused copper.
+    const spacingMm =
+      Number.EPSILON *
+      Math.max(
+        Math.abs(firstWire.longitudinalMaxMm) +
+          Math.abs(firstWire.longitudinalMinMm) +
+          firstFacedMm,
+        Math.abs(secondWire.longitudinalMaxMm) +
+          Math.abs(secondWire.longitudinalMinMm) +
+          secondFacedMm,
+      )
+    if (lengthMm <= spacingMm) continue
     lengthsMm[index] = lengthMm
     faced[firstWire.wireIndex][secondWire.sourceTraceId] =
       firstFacedMm + lengthMm

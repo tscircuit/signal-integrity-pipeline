@@ -12,8 +12,10 @@ export function getReferenceCoverage({
   geometry: ReferenceGeometry
   wire: TraceWire
 }): LongitudinalInterval[] {
+  const limitMm = geometry.referenceEdgeLimitMm
+  if (limitMm === undefined) return []
   const { surfaces } = getWireReferenceSurfaces({ geometry, wire })
   return surfaces.flatMap(({ pour, verticalGapMm }) =>
-    getEdgeCoverage({ wire, pour, verticalGapMm }),
+    getEdgeCoverage({ limitMm, wire, pour, verticalGapMm }),
   )
 }

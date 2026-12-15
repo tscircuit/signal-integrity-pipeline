@@ -14,6 +14,11 @@ export interface StrobeTiming {
   missedBits: number[]
   /** Smallest signed data margin sampled at a swing-qualified clock crossing. */
   minimumDataMarginV?: number
+  /** Delays from commanded edges, including package and buffer latency. */
+  minimumClockDelaySeconds?: number
+  maximumClockDelaySeconds?: number
+  /** Largest within-capture delay range, excluding shifts between corners. */
+  peakToPeakClockDelaySeconds?: number
   truncatedAfter?: true
   minimumBeforeSeconds?: number
   minimumAfterSeconds?: number
@@ -62,32 +67,55 @@ export function strobeTiming({
   }
   if (clockGuides?.differential)
     result.differentialThresholdV = clockGuides.high
+  let earliest = Infinity
+  let latest = -Infinity
   let observedTail = Infinity
   let cursor = 1
+  let phase = 0
   // A 01 clock starts low. The first launched edge is on data bit one.
   for (let bit = 1; repeat || bit < bits.length; bit++) {
     const launch = offset + (bit + 0.5) * period
-    if (launch + period > times.at(-1)! + slack) break
-    result.completeEdges++
+    const start = launch + phase
+    let end = start + period
+    if (Math.max(launch + period, end) > times.at(-1)! + slack) break
+    // The next rising command bounds the search for the first rising edge.
+    const first = bit === 1 && clockGuides !== undefined
+    if (first) end = launch + 2 * period
     let edge = -1
     let at = 0
     while (cursor < times.length) {
       const a = clock[cursor - 1]
       const b = clock[cursor]
+      // Linear interpolation has infinitely many crossing times on this
+      // segment. Choosing either endpoint can invent setup or hold time.
+      if (
+        a === midpoint &&
+        b === midpoint &&
+        times[cursor] > start &&
+        times[cursor - 1] < end
+      )
+        edge = -2
       if (a < midpoint !== b < midpoint) {
         const t =
           times[cursor - 1] +
           ((times[cursor] - times[cursor - 1]) * (midpoint - a)) / (b - a)
-        if (t >= launch + period - slack) break
-        if (t >= launch - slack) {
+        if (t >= end - slack) break
+        if (t >= start - slack) {
+          // Lock once. Adjacent search windows meet halfway between predicted
+          // crossings, so small variations can straddle a transmit boundary.
+          if (first && edge === -1 && b > a) {
+            phase = t - launch - period / 2
+            end = t + period / 2
+          }
           if (edge !== -1 || b > a !== (bit % 2 === 1)) edge = -2
           else edge = cursor
           at = t
         }
       }
-      if (times[cursor] >= launch + period) break
+      if (times[cursor] >= end) break
       cursor++
     }
+    result.completeEdges++
     // Follow the received swing to each band, stopping at the next
     // midpoint recrossing even if it falls outside the launch interval.
     if (edge > 0 && clockGuides) {
@@ -119,6 +147,9 @@ export function strobeTiming({
       result.ambiguousEdges++
       continue
     }
+    const delay = at - launch
+    earliest = Math.min(earliest, delay)
+    latest = Math.max(latest, delay)
     const one = bits[bit % bits.length] === "1"
     let limit = low
     let sign = -1
@@ -180,6 +211,12 @@ export function strobeTiming({
   if (!result.completeEdges) return undefined
   if (!clockGuides) return result
   if (result.ambiguousEdges) delete result.minimumDataMarginV
+  else {
+    result.minimumClockDelaySeconds = earliest
+    result.maximumClockDelaySeconds = latest
+    if (result.completeEdges > 1)
+      result.peakToPeakClockDelaySeconds = latest - earliest
+  }
   if (result.ambiguousEdges || result.missedEdges) {
     delete result.minimumBeforeSeconds
     delete result.minimumAfterSeconds

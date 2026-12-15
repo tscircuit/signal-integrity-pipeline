@@ -5,8 +5,12 @@ import { fail } from "./diagnostics"
 import { roundLayerPosition } from "./round-layer-position"
 import type { CircuitJson } from "./schema"
 
-/** Conductivity used for copper layers without a declared value, in siemens per metre. */
-export const defaultCopperConductivitySm = 5.8e7
+/** Geometry can be inspected before the caller supplies electrical properties. */
+type DeclaredStackup = Omit<Stackup, "copperLayers"> & {
+  copperLayers: (Omit<CopperLayer, "conductivitySm"> & {
+    conductivitySm?: number
+  })[]
+}
 
 /** A copper layer in the extracted stackup. */
 export type CopperLayer = Stackup["copperLayers"][number]
@@ -15,16 +19,16 @@ export type CopperLayer = Stackup["copperLayers"][number]
 export type DielectricLayer = Stackup["dielectrics"][number]
 
 /** Public. Circuit JSON is top→bottom; solver z=0 is the upper face of bottom copper. */
-export function stackupFromCircuitJson(circuit: CircuitJson): Stackup {
+export function stackupFromCircuitJson(circuit: CircuitJson): DeclaredStackup {
   const db = cju([...circuit])
   const boards = db.pcb_board.list()
   const records = db.pcb_stackup.list()
-  // Plain Error (no code), exactly as before the module split.
   if (!records.length) {
     const boardId = boards[0]?.pcb_board_id ?? "(missing pcb_board)"
     const instruction =
       'Set fabricatorPreset (e.g. "jlcpcb_standard") on <board>'
-    throw new Error(
+    fail(
+      "stackup",
       `Board ${boardId} has no pcb_stackup. ${instruction} so the JLC stackup template is resolved into Circuit JSON.`,
     )
   }
@@ -59,7 +63,7 @@ export function stackupFromCircuitJson(circuit: CircuitJson): Stackup {
       "stackup",
       "Physical stack must start and end with copper (outside soldermask is ignored)",
     )
-  const copperLayers: CopperLayer[] = []
+  const copperLayers: DeclaredStackup["copperLayers"] = []
   const dielectrics: DielectricLayer[] = []
   let z = -copper.at(-1)!.thickness
   for (const layer of [...layers].reverse()) {
@@ -71,8 +75,7 @@ export function stackupFromCircuitJson(circuit: CircuitJson): Stackup {
         name: layer.layer,
         zMinMm,
         zMaxMm,
-        conductivitySm:
-          layer.electrical_conductivity_s_per_m ?? defaultCopperConductivitySm,
+        conductivitySm: layer.electrical_conductivity_s_per_m,
       })
       continue
     }

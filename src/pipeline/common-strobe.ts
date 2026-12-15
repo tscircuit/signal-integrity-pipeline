@@ -21,17 +21,32 @@ export function commonStrobe(
       trial.missedEdges ||
       trial.minimumDataMarginV === undefined ||
       trial.minimumBeforeSeconds === undefined ||
-      trial.minimumAfterSeconds === undefined
+      trial.minimumAfterSeconds === undefined ||
+      !Number.isFinite(trial.minimumDataMarginV) ||
+      !Number.isFinite(trial.minimumBeforeSeconds) ||
+      !Number.isFinite(trial.minimumAfterSeconds)
     )
       return undefined
     margin = Math.min(margin, trial.minimumDataMarginV)
     before = Math.min(before, trial.minimumBeforeSeconds)
     after = Math.min(after, trial.minimumAfterSeconds)
   }
-  return {
+  const result = {
     ...first,
     minimumDataMarginV: margin,
     minimumBeforeSeconds: before,
     minimumAfterSeconds: after,
   }
+  for (const key of [
+    "minimumClockDelaySeconds",
+    "maximumClockDelaySeconds",
+    "peakToPeakClockDelaySeconds",
+  ] as const) {
+    const values = trials.flatMap((trial) => trial?.[key] ?? [])
+    if (values.length !== trials.length) delete result[key]
+    else if (key === "minimumClockDelaySeconds")
+      result[key] = Math.min(...values)
+    else result[key] = Math.max(...values)
+  }
+  return result
 }

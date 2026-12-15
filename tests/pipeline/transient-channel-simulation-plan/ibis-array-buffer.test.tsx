@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
 import { renderCoreSignals } from "../../support/core-render"
@@ -9,6 +10,7 @@ test("a referenced ArrayBuffer fails the shared IBIS input type check", async ()
   const circuitJson = await renderCoreSignals(<TwoTraceBoard />)
   const bytes = new TextEncoder().encode(routedVisualIbis)
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: {
       "models/sn74lvc1g04.ibs": bytes.buffer as unknown as Uint8Array,

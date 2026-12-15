@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { TransmissionLineRlgcSolver } from "../../../src/rlgc"
 import { renderTransmissionLineExperiment } from "../../fixtures/transmission-line-rlgc"
 
-test("reuses canonical pair geometry", async () => {
+test("solves a pair once without a redundant cache lookup", async () => {
   const solver = new TransmissionLineRlgcSolver(
     await renderTransmissionLineExperiment(),
   )
@@ -13,5 +13,5 @@ test("reuses canonical pair geometry", async () => {
   solver.solve()
   const result = solver.getOutput()
   assert.equal(result.rlgc!.crossSectionSolutions.length, 1)
-  assert.equal(solver.stats.cacheHitCount, 1)
+  assert.equal(solver.stats.cacheHitCount, 0)
 })

@@ -45,7 +45,9 @@ test("keeps vendor parasitics and rejects disabling an output-only driver", asyn
   const [compiled] = compileBuffers({
     validated: validated.value,
     plans: declarations.experiments,
-    define: modelRunDefinition,
+    define: (
+      args: Pick<Parameters<typeof modelRunDefinition>[0], "model" | "plan">,
+    ) => modelRunDefinition({ ...args, corner: "typical" }),
   })
   for (const model of compiled) {
     assert.equal(model.metadata.packagePolicy, "vendor")

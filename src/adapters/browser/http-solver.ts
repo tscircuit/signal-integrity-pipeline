@@ -1,3 +1,4 @@
+import { Diagnostic } from "../../kernel"
 import {
   DEFAULT_MAX_CONCURRENT_RUNS,
   type RunSolver,
@@ -31,11 +32,18 @@ export function createHttpSolver({
       body: JSON.stringify(request),
       signal: fetchSignal,
     })
-    const result = (await response.json()) as SolverResult & { error?: string }
+    const result = (await response.json()) as SolverResult & {
+      error?: string
+      diagnostic?: unknown
+    }
     if (!response.ok) {
-      const message =
-        result?.error ?? `Local backend returned HTTP ${response.status}`
-      fail("native_solver", message)
+      const diagnostic = Diagnostic.from(result?.diagnostic)
+      if (diagnostic) throw diagnostic
+      let message = `Local backend returned HTTP ${response.status}`
+      if (typeof result?.error === "string") message = result.error
+      fail("native_solver", message, {
+        upstream: { source: "http", code: response.status },
+      })
     }
     if (
       !result ||
@@ -44,10 +52,16 @@ export function createHttpSolver({
       !result.files ||
       typeof result.files !== "object" ||
       Array.isArray(result.files) ||
-      Object.values(result.files).some((body) => typeof body !== "string") ||
-      (result.exitCode !== undefined && result.exitCode !== 0)
+      Object.values(result.files).some((body) => typeof body !== "string")
     )
       fail("native_solver", "Invalid local backend solver result")
+    if (result.exitCode !== undefined && result.exitCode !== 0) {
+      if (!Number.isInteger(result.exitCode))
+        fail("native_solver", "Invalid solver exit code")
+      fail("native_solver", `ngspice exited ${result.exitCode}`, {
+        upstream: { source: request.solver, code: result.exitCode },
+      })
+    }
     for (const path of request.outputFiles) {
       if (Object.hasOwn(result.files, path)) continue
       fail("native_solver", `Local backend omitted ${path}`)

@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import { routeTransitions } from "../../../src/simulation"
 import { copperExperiment } from "../../fixtures/copper-geometry-board"
@@ -16,9 +17,15 @@ test("a second symmetric ground stitch reduces loop inductance and shares the re
     })
     const db = cju([...circuit])
     const { scope } = copperExperiment({ circuit })
-    const geometry = extractCopperGeometry({ circuit, copperScope: scope })
-    const { records, lines } = routeTransitions({
+    const geometry = extractCopperGeometry({
+      referenceEdgeLimitMm: 2,
+      copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
       circuit,
+      copperScope: scope,
+    })
+    const { records, lines, warnings } = routeTransitions({
+      circuit,
+      fastestEdgeSeconds: stitches.length * 1.5e-12,
       scope,
       geometry,
       endpoint: ({ wire }) => wire.layer,
@@ -29,7 +36,16 @@ test("a second symmetric ground stitch reduces loop inductance and shares the re
     assert.ok(via.nearestGroundVia)
     assert.ok(Number(via.returnInductanceH) > 0)
     assert.ok(lines.some((line) => line.startsWith("RVT0skin8 ")))
-    const shares = via.returnStitches as { currentFraction: number }[]
+    // 0.6 mm takes about 2 ps in vacuum. Bracket it with 1.5 and 3 ps edges.
+    assert.equal(
+      warnings.some((w) => w.includes("vacuum transit")),
+      stitches.length === 1,
+    )
+    const shares = via.returnStitches as {
+      currentFraction: number
+      vacuumTransitSeconds: number
+    }[]
+    assert.equal(shares[0].vacuumTransitSeconds, 0.6 / 299_792_458_000)
     assert.equal(shares.length, stitches.length)
     for (const share of shares)
       assert.ok(Math.abs(share.currentFraction - 1 / stitches.length) < 1e-9)

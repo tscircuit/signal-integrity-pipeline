@@ -19,7 +19,7 @@ export function edgeDurationSeconds(pin: InspectedPin): number {
       `${pin.port}: input-only pin has no IBIS output edge duration`,
     )
 
-  const corner = pin.corner ?? "typical"
+  const corner = pin.corner
   const durationsSeconds: number[] = []
   for (const waveform of pin.buffer.waveforms) {
     const samples: typeof waveform.data = []

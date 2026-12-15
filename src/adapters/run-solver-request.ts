@@ -36,8 +36,9 @@ export async function runSolverRequest({
     const failure = error as HttpError
     writeErrorResponse({
       response,
-      status: failure.status ?? 502,
-      message: failure.message,
+      status: failure?.status ?? 502,
+      message: failure?.message ?? "Solver failed",
+      cause: error,
     })
   } finally {
     response.off("close", disconnect)

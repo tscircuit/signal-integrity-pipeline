@@ -17,12 +17,12 @@ export function modelRunDefinition({
   model,
   packageRails,
   parallelRailPins,
-  corner = "typical",
+  corner,
   plan,
 }: {
   packageRails?: boolean
   parallelRailPins?: Modeling["parallelRailPins"]
-  corner?: IbisModelDefinition["corner"]
+  corner: IbisModelDefinition["corner"]
   model: PipelineIbisModel
   plan: Pick<
     Declarations["experiments"][number],

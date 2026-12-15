@@ -1,4 +1,5 @@
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import {
   type CircuitJson,
   channelCopperScope,
@@ -101,6 +102,7 @@ export function fixtureExperiment({
   copperScope: Scope
 }): Experiment {
   return {
+    materials: syntheticPhysics.materials,
     id: "test",
     name: "Test",
     circuitJson,
@@ -109,7 +111,7 @@ export function fixtureExperiment({
     requiredSourcePortIds: [],
     receiverPaths: [],
     traceContacts: [],
-    modeling: {},
+    modeling: { ibisCorner: "typical" },
     controls: {},
     timing: { fastestEdgeSeconds: 1e-9, refinement: 1 },
     warnings: [],

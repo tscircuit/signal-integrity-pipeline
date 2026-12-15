@@ -13,7 +13,7 @@ test("roughness changes routed skin elements without changing the DC network", a
       input: {
         ...root.inputProblem,
         accuracy: "refined",
-        materials: { copperRoughnessRmsUm },
+        materials: { ...materials, copperRoughnessRmsUm },
       },
       context: root.context,
     })
