@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../../src/board"
 import { roundWireCoordinate } from "../../../../src/board/copper/round-wire-coordinate"
 import {
@@ -21,6 +22,7 @@ test("rounds a slightly negative boundary to unsigned zero", async () => {
     ),
   })
   const { wires } = extractCopperGeometry({
+    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
     circuit,
     copperScope: copperExperiment({ circuit }).scope,
   })

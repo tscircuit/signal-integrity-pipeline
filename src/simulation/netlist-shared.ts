@@ -4,9 +4,6 @@ const SPICE_SIGNIFICANT_DIGITS = 17
 /** One second contains this many milliseconds. */
 const MILLISECONDS_PER_SECOND = 1000
 
-/** Without a declared duty cycle, a square pulse stays high for half the period. */
-const DEFAULT_DUTY_CYCLE = 0.5
-
 interface ElectricalValue {
   input: unknown
   label: string
@@ -40,5 +37,4 @@ export {
   type SpiceTerminalPair,
   DC_SPICE_DEVICES,
   MILLISECONDS_PER_SECOND,
-  DEFAULT_DUTY_CYCLE,
 }

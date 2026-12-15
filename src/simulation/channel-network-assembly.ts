@@ -27,11 +27,14 @@ import { branchSaves } from "./branch-saves"
 import { createRouteEndpoint } from "./create-route-endpoint"
 import { planeDiffusion } from "./energy/plane-diffusion"
 import { finite } from "./finite"
+import { IdealContacts } from "./ideal-contacts"
 import { lowestStimulusFrequencyHz } from "./lowest-stimulus-frequency-hz"
+import { dieBypass } from "./netlist/die-bypass"
 import { dieProbes } from "./netlist/die-probes"
 import { namespaceSpice } from "./netlist/namespace-spice"
 import { spiceWords } from "./netlist/spice-words"
 import { offsetPoint } from "./offset-point"
+import { requireReturnPath } from "./require-return-path"
 import { type RouteContactKey, routeContactKey } from "./route-contact-key"
 import type { RouteLadder } from "./route-ladder"
 import { routeLadderSteps } from "./route-ladder-steps"
@@ -42,12 +45,6 @@ import { routedNode } from "./routed-node"
 import { routedRequest } from "./routed-request"
 import { spiceSubcircuitHeader } from "./spice-header"
 import { findClosestWirePoints } from "./wire-proximity"
-
-/** Small series resistance joins aliases without creating an ideal-voltage loop (ohms). */
-const JOIN_RESISTANCE = "1e-6"
-
-/** Weak DC anchor for otherwise floating neighbouring copper (ohms). */
-const BIAS_RESISTANCE = "1e9"
 
 /** Original routed deck tolerances, also used by direct assembly without a plan. */
 export const standardSpiceOptions = {
@@ -117,13 +114,17 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       throw new Error(`Experiment ${id} is missing timing.durationSeconds`)
     if (stepSeconds === undefined)
       throw new Error(`Experiment ${id} is missing timing.maxStepSeconds`)
-    const { models } = channelNetlist
     const { materials } = extracted
     const probes = [...channelNetlist.probes]
     const circuit = cloneCircuitJson(this.input.circuitJson)
+    const models = dieBypass({
+      circuit,
+      models: channelNetlist.models,
+      feed: this.input.modeling.supplyImpedance,
+    })
     const db = cju(circuit)
     const ports = db.pcb_port.list()
-    const aliases: string[] = []
+    const aliases = new IdealContacts()
     const known = new Map<RouteContactKey, string>()
     for (const port of ports) {
       for (const layer of port.layers) {
@@ -144,9 +145,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         })
         const previous = known.get(id)
         if (previous && previous !== portNode) {
-          aliases.push(
-            `RALIAS${aliases.length} ${previous} ${portNode} ${JOIN_RESISTANCE}`,
-          )
+          aliases.join({ from: previous, to: portNode })
           continue
         }
         known.set(id, portNode)
@@ -157,10 +156,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       for (const join of wire.joins ?? []) {
         const from = endpoint({ wire, point: join.fromPoint })
         const to = endpoint({ wire, point: join.toPoint })
-        if (from !== to)
-          aliases.push(
-            `RJOIN${aliases.length} ${from} ${to} ${JOIN_RESISTANCE}`,
-          )
+        aliases.join({ from, to })
       }
     }
     // Refined runs and independent square sources always use the wide loss fit.
@@ -199,6 +195,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
     const ladder = result.value
     this.ladder = ladder
     const oblique = routeOblique({
+      refinement,
       geometry,
       extracted,
       ladder,
@@ -207,6 +204,8 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       panels,
     })
     const transitions = routeTransitions({
+      viaCoaxDiameterMm: this.input.viaCoaxDiameterMm,
+      fastestEdgeSeconds,
       refinement,
       circuit,
       scope,
@@ -214,6 +213,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       endpoint,
       groundPort: channelNetlist.groundSourcePortId,
     })
+    requireReturnPath(transitions.records)
     const options = db.simulation_experiment.get(id)?.spice_options
     const reltol = finite({
       input: options?.reltol ?? standardSpiceOptions.reltol,
@@ -234,7 +234,8 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       positive: true,
     })
     const convergence = `klu reltol=${reltol.toExponential()} abstol=${abstol} vntol=${vntol.toExponential()}`
-    const integration = `method=gear maxord=${GEAR_MAX_ORDER} pivrel=${PIVOT_TOLERANCE}`
+    // Begin DC initialization with conductance stepping, without permanent shunts.
+    const integration = `noopiter method=gear maxord=${GEAR_MAX_ORDER} pivrel=${PIVOT_TOLERANCE}`
     const stackupLabel = `Circuit JSON pcb_stackup (${geometry.stackup.copperLayers.length} copper layers)`
     const lines = [
       `Routed quasi-TEM coupled 2D extraction; ${stackupLabel}`,
@@ -267,26 +268,13 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       )
     }
     for (const collection of [
-      aliases,
+      aliases.lines,
       ladder.lines,
       oblique.lines,
       transitions.lines,
     ]) {
       for (const line of collection) lines.push(line)
     }
-    const routeNodes = [...ladder.wireNodes.values()].flatMap((records) =>
-      records.map((record) => record.node),
-    )
-    const modelNodes = models.flatMap((model) => {
-      return Object.values(model.spicePinMapping).map((port) =>
-        routedNode({ nodeMap: channelNetlist.nodeMap, id: port }),
-      )
-    })
-    const biasNodes = [...new Set([...routeNodes, ...modelNodes])].filter(
-      (node) => node !== "0",
-    )
-    for (const [i, node] of biasNodes.entries())
-      lines.push(`RBIAS${i} ${node} 0 ${BIAS_RESISTANCE}`)
     for (const probe of probes.filter((probe) => probe.referenceNode !== "0")) {
       const terminals = [
         ["P", probe.signalNode, probe.signalSourceId],
@@ -305,15 +293,10 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         })
       }
     }
-    const corner = this.input.modeling.ibisCorner ?? "typical"
-    if (
-      this.input.modeling.supplyImpedance ||
-      db.simulation_voltage_source.list().length ||
-      this.input.modeling.ibisCorner !== undefined
+    const corner = this.input.modeling.ibisCorner
+    probes.push(
+      ...dieProbes({ netlist: channelNetlist, offset: probes.length }),
     )
-      probes.push(
-        ...dieProbes({ netlist: channelNetlist, offset: probes.length }),
-      )
     // Save probe nodes and behavioural-source branch dependencies.
     const probeNodes = probes.flatMap((probe) => [
       probe.signalNode,
@@ -363,7 +346,6 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
     })
     const { maskThicknessSource } = extracted
     const maskDescription = {
-      assumed: "assumed; absent from stackup",
       stackup: "stackup",
       explicit: "explicit material option",
     }[maskThicknessSource]
@@ -375,12 +357,9 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         stackupLabel,
         `mask thickness ${materials.maskThicknessMm} mm (${maskDescription}).`,
         `Mask er=${materials.maskRelativePermittivity}, tan(delta)=${materials.maskLossTangent}`,
-        `and laminate tan(delta)=${materials.laminateLossTangent}; explicit assumptions, not measured material data.`,
+        `and laminate tan(delta)=${materials.laminateLossTangent}; permittivities declared at ${materials.permittivityFrequencyHz} Hz by caller.`,
       ].join(" "),
-      [
-        "Numerical DC anchors: 1 Gohm per coarse route node;",
-        "removes open-neighbour common-mode singularities without substituting a vendor load.",
-      ].join(" "),
+      "No artificial DC shunts. Open copper may lack a defined DC operating point. Coincident contacts and union joins are ideal shorts.",
       [
         "Coplanar pours are not discretized into finite strip conductors;",
         "actual pours supply vertical references only.",
@@ -390,14 +369,14 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         "Absent copper-layer volume is filled with nearest laminate;",
         materials.copperRoughnessRmsUm
           ? `Hammerstad-Jensen loss on all foil walls at ${materials.copperRoughnessRmsUm} um RMS, smooth barrels.`
-          : "Smooth copper assumed.",
+          : "Smooth copper declared.",
         "Etch trapezoids and bend excess capacitance omitted.",
       ].join(" "),
       [
-        "Oblique corrections apply selected-net to scoped-neighbour encounters within the same/adjacent layers;",
+        "Oblique corrections apply selected-net to scoped-neighbour encounters across all layers without an intervening local reference;",
         "neighbour-to-neighbour oblique coupling is omitted.",
         "Added pair C uses existing isolated self C, a weak-coupling approximation.",
-        "Placement is at the nearest ladder node; spacing is rounded outward to 1 um.",
+        "Placement is at the nearest ladder node; spacing varies over the allotted length.",
       ].join(" "),
       [
         "Oblique surrogate blocked by an intervening local infinite reference plane is recorded as shielded,",
@@ -411,17 +390,13 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         "not a complete board/PDN simulation.",
       ].join(" "),
     ]
-    if (ladder.cellPlaneTimes)
-      warnings.push(
-        "Reference diffusion is local to coupled skin groups. Null cell times use a half-space when return surfaces differ or are unknown.",
-      )
-    if (planeDiffusionSeconds || ladder.cellPlaneTimes?.some((t) => t !== null))
+    if (planeDiffusionSeconds || ladder.cellPlaneTimes)
       warnings.push(
         "Finite foil diffusion uses the shared skin remainder, including mutual terms. DC return spreading is approximated by the high-frequency current footprint.",
       )
     else
       warnings.push(
-        "Reference foil uses the half-space skin model. Standard mode or nonuniform reference diffusion times omit finite sheet resistance.",
+        "Reference foil uses the half-space skin model. Standard mode omits finite sheet resistance.",
       )
     // The full loss basis is fitted through 5 GHz. Use the same two-bandwidth guard as pole selection.
     const fitLimitHz = 5e9
@@ -458,6 +433,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         refinement,
         panels,
         spiceOptions: { reltol, abstol, vntol },
+        operatingPoint: "noopiter",
         currentToleranceA: abstol,
         cellsPerRise,
         stepSeconds,

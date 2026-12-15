@@ -6,6 +6,7 @@ import { isDeeplyFrozen } from "./is-deeply-frozen"
 export function captureInput(input: Experiment): Experiment {
   const captured = {
     ...input,
+    materials: snapshot(input.materials),
     requiredSourcePortIds: snapshot(input.requiredSourcePortIds),
   }
   if (!isDeeplyFrozen(input.circuitJson))

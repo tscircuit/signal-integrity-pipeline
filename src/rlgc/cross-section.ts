@@ -1,4 +1,3 @@
-import { defaultCopperConductivitySm } from "../board"
 import type { CrossSection } from "../model"
 import { assertMatrixPassive } from "./assert-matrix-passive"
 import { calculateSkinCoefficients } from "./calculate-skin-coefficients"
@@ -119,7 +118,7 @@ export function calculateRlgc({
   ])
     assertMatrixPassive({ matrix })
   for (const [i, c] of crossSection.conductors.entries()) {
-    const conductivity = c.conductivitySm ?? defaultCopperConductivitySm
+    const conductivity = c.conductivitySm
     dcResistanceOhmsPerMeter[i][i] =
       SQUARE_MILLIMETERS_PER_SQUARE_METER /
       (conductivity * c.widthMm * c.thicknessMm)

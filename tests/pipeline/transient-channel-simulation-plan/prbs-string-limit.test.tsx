@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { simulation } from "@tscircuit/core"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
 import { Inverter, Reference } from "../../fixtures/signal-parts"
@@ -45,6 +46,7 @@ test("rejects a PRBS string that exceeds the runtime representation", async () =
     expectedErrors: ["pcb_port_not_connected_error"],
   })
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { [inverterModelPath]: routedVisualIbis },
   })

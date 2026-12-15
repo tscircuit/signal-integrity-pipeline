@@ -29,7 +29,10 @@ test("keeps dielectric above a lower edge projected to its copper underside", as
       />
     ),
   })
-  const copperGeometry = solveCopperExperiment(copperExperiment({ circuit }))
+  const copperGeometry = solveCopperExperiment({
+    ...copperExperiment({ circuit }),
+    referenceEdgeLimitMm: 2,
+  })
   const { copper: geometry } = copperGeometry
   assert.ok(geometry)
   const referenceCopper = geometry.stackup.copperLayers.find(

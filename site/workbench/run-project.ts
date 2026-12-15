@@ -15,7 +15,7 @@ export function captureNodes(runs: SimulationRun[]): ResultNode[] {
   }))
 }
 
-/** Resolve solver diagnostics to source ports, copper records, or visible qualified names. */
+/** Resolve solver diagnostics to source ports and copper records by exact identifier. */
 export function diagnosticNode({
   root,
   entry,
@@ -29,13 +29,8 @@ export function diagnosticNode({
     if (!node.port && !node.copper) continue
     if (
       entry.targets?.includes(node.id) ||
-      (node.copper &&
-        (entry.targets?.includes(node.copper.id) ||
-          entry.message.includes(node.copper.id))) ||
-      (node.port &&
-        (entry.targets?.includes(node.port) ||
-          entry.message.includes(node.port))) ||
-      (node.label.includes(".") && entry.message.includes(node.label))
+      (node.copper && entry.targets?.includes(node.copper.id)) ||
+      (node.port && entry.targets?.includes(node.port))
     )
       return node.id
   }

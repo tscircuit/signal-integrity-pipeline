@@ -39,6 +39,7 @@ test("editing the stimulus updates only the active simulation and its channel", 
   const editedSimulation =
     updated.simulation_pcb_transient_channel_simulation.get(id)
   if (!editedSimulation) throw new Error("Expected the edited simulation.")
+  expect(editedSimulation.nearby_copper_inclusion_distance).toBe(2)
   expect(editedSimulation.aggressor_pattern).toBe("clock")
   expect(
     stimulusRadius({

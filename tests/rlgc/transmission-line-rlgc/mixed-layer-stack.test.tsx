@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { buildCrossSection } from "../../../src/rlgc"
 import {
   CopperTrace,
@@ -42,9 +43,10 @@ test("uses the same board dielectric stack for a mixed-layer section and its inn
       </>
     ),
   })
-  const { copper: geometry } = solveCopperExperiment(
-    copperExperiment({ circuit }),
-  )
+  const { copper: geometry } = solveCopperExperiment({
+    ...copperExperiment({ circuit }),
+    referenceEdgeLimitMm: 2,
+  })
   assert.ok(geometry)
   const wireSection = geometry.sections.find(
     ({ wires }) =>
@@ -53,6 +55,7 @@ test("uses the same board dielectric stack for a mixed-layer section and its inn
   )
   assert(wireSection)
   const materials = {
+    ...syntheticPhysics.materials,
     maskThicknessMm: 0.02,
     maskRelativePermittivity: 3.3,
     maskLossTangent: 0.025,

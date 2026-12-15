@@ -1,7 +1,4 @@
-import {
-  ADJACENT_LAYER_OFFSET,
-  type CopperProximity,
-} from "./channel-copper-scope-with-bounds-shared"
+import type { CopperProximity } from "./channel-copper-scope-with-bounds-shared"
 import type { CopperBox } from "./copper-box"
 
 /** Euclidean distance between bounding boxes is a lower bound on copper distance. */
@@ -14,11 +11,6 @@ export function isNearby({
 }): boolean {
   const { channelBoxes, nearbyGapMm } = proximity
   return channelBoxes.some((channelBox) => {
-    const adjacentLayers =
-      candidate.firstLayer <= channelBox.lastLayer + ADJACENT_LAYER_OFFSET &&
-      channelBox.firstLayer <= candidate.lastLayer + ADJACENT_LAYER_OFFSET
-    if (!adjacentLayers) return false
-
     const xGap = Math.max(
       0,
       channelBox.xy.xmin - candidate.xy.xmax,

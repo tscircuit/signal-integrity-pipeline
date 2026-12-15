@@ -1,14 +1,31 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { buildRegionPanels } from "../../../src/rlgc/cross-section-mesh"
 import { partitionCrossSection } from "../../../src/rlgc/cross-section-regions"
 
 test("splits both conductor sidewalls at a dielectric boundary", () => {
   const [{ region }] = partitionCrossSection({
     conductors: [
-      { conductorId: "s", xMm: 0, zMm: 0.8, widthMm: 1, thicknessMm: 0.4 },
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductorId: "s",
+        xMm: 0,
+        zMm: 0.8,
+        widthMm: 1,
+        thicknessMm: 0.4,
+      },
     ],
-    planes: [{ zMm: 0 }, { zMm: 2 }],
+    planes: [
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        zMm: 0,
+      },
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        zMm: 2,
+      },
+    ],
     dielectricLayers: [
       { zMm: 0, thicknessMm: 1, relativePermittivity: 4, lossTangent: 0.02 },
       { zMm: 1, thicknessMm: 1, relativePermittivity: 3, lossTangent: 0.01 },

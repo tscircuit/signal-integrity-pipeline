@@ -6,4 +6,10 @@ export interface DiagnosticInit {
   artifacts?: readonly string[]
   /** One actionable sentence. */
   hint?: string
+  /** Machine-readable cause at an external boundary. */
+  upstream?: {
+    source: "ngspice" | "ibis-to-spice" | "http"
+    code: string | number
+  }
+  cause?: unknown
 }

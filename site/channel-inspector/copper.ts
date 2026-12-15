@@ -141,7 +141,9 @@ export function categorizeCopper({
     channelSourceIds: new Set(channelBySource.keys()),
     referenceSourceIds,
     railSourceIds: rails,
-    distanceMm: validateNearbyGapMm(distanceMm),
+    distanceMm: validateNearbyGapMm(
+      simulation.nearby_copper_inclusion_distance ?? distanceMm,
+    ),
   })
   const selectedTraces = new Set(scope.channelPcbTraceIds)
   const keptTraces = new Set(scope.extractedPcbTraceIds)

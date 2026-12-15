@@ -2,12 +2,6 @@ import { fail } from "./diagnostics"
 import { type Matrix, sum, symmetrize } from "./linalg"
 import { reciprocityResidual } from "./reciprocity-residual"
 
-/** Maximum allowed relative transpose mismatch by default. */
-const DEFAULT_RECIPROCITY_TOLERANCE = 0.02
-
-/** Minimum Cholesky pivot relative to the largest matrix entry. */
-const MIN_RELATIVE_CHOLESKY_PIVOT = 1e-12
-
 /** The symmetrized matrix, measured reciprocity mismatch and Cholesky factor. */
 export interface MatrixCheck {
   matrix: Matrix
@@ -22,7 +16,7 @@ export interface MatrixCheck {
 export function validateMatrix({
   a,
   name,
-  tolerance = DEFAULT_RECIPROCITY_TOLERANCE,
+  tolerance = 0,
 }: {
   a: Matrix
   name: string
@@ -30,7 +24,8 @@ export function validateMatrix({
 }): MatrixCheck {
   const n = a.length
   const residual = reciprocityResidual({ a, name })
-  const norm = Math.max(...a.flat().map(Math.abs))
+  if (!Number.isFinite(tolerance) || tolerance < 0)
+    fail("reciprocity", `${name}: invalid reciprocity tolerance`)
   if (residual > tolerance)
     fail("reciprocity", `${name}: residual ${residual} > ${tolerance}`)
   const m = symmetrize(a)
@@ -42,7 +37,7 @@ export function validateMatrix({
         l[i][j] = v / l[j][j]
         continue
       }
-      if (v <= norm * MIN_RELATIVE_CHOLESKY_PIVOT)
+      if (!Number.isFinite(v) || v <= 0)
         fail("passivity", `${name}: nonpositive Cholesky pivot ${v}`)
       l[i][j] = Math.sqrt(v)
     }

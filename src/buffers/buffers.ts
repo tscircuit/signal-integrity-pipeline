@@ -5,6 +5,7 @@ import type {
   ModelRunDefinition,
   ValidatedIbisSources,
 } from "./types"
+import { withIbisDiagnostic } from "./with-ibis-diagnostic"
 
 /**
  * Convert the IBIS components in plan order using their validated source bytes.
@@ -43,12 +44,18 @@ export function compileBuffers<
           },
         },
       }
-      const result = converter.convertIbisModelToSpice(
-        source.bytes,
-        input.definition,
-        input.run,
-        { sourceLabel: source.evidence.ibisModelAsset.project_relative_path },
-      )
+      const result = withIbisDiagnostic({
+        modelId: model.pipelineId,
+        read: () =>
+          converter.convertIbisModelToSpice(
+            source.bytes,
+            input.definition,
+            input.run,
+            {
+              sourceLabel: source.evidence.ibisModelAsset.project_relative_path,
+            },
+          ),
+      })
       return {
         ...result,
         source: thinIbisSwitchingBreakpoints({

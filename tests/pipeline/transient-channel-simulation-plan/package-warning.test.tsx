@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { sha256 } from "../../../src/kernel"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
@@ -44,6 +45,7 @@ test("records the corrected package model and source hash in the plan manifest",
     .replace("[Package]", "[Package Model] Fixture\n[Package]")
     .replace("[End]", matrix)
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson: await renderCoreSignals(<TwoTraceBoard />),
     ibisSources: { [inverterModelPath]: ibis },
   })
