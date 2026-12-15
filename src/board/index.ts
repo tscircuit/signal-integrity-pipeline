@@ -15,8 +15,6 @@ export {
 /** @internal */
 export { crossesDifferentialLegs } from "./connectivity/crosses-differential-legs"
 /** @internal */
-export { getTraceMembers } from "./connectivity/get-trace-members"
-/** @internal */
 export { hasBuiltInPassiveModel } from "./connectivity/has-built-in-passive-model"
 /** @internal */
 export {
@@ -29,11 +27,7 @@ export { sourceNetMembers } from "./connectivity/source-net-members"
 export { sourcePinTies } from "./connectivity/source-pin-ties"
 export { findViaAntipads } from "./copper/find-via-antipads"
 export { getDirectionKey } from "./copper/get-direction-key"
-/** @internal */
-export { getViaMembers } from "./copper/get-via-members"
 export { getWirePoint } from "./copper/get-wire-point"
-/** @internal */
-export { readCopperVia } from "./copper/read-copper-via"
 export { CopperGeometryExtractionSolver } from "./copper-geometry-extraction"
 export { CopperGeometryExtractionStage } from "./copper-geometry-extraction-stage"
 export { stepCopperGeometryExtraction } from "./copper-geometry-extraction-steps"
