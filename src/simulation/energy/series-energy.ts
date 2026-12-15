@@ -1,9 +1,5 @@
 import type { RouteEnergy } from "../route-energy"
-import { MIN_RESISTIVE_COUPLING } from "./min-resistive-coupling"
 import { spiceCoefficient } from "./spice-coefficient"
-
-/** Ignore inductive couplings below this magnitude. */
-const MIN_INDUCTIVE_COUPLING = 1e-24
 
 /** Coupled series matrix: normalized reciprocal R multiport or mutually coupled inductors. */
 export function seriesEnergy({
@@ -29,12 +25,8 @@ export function seriesEnergy({
       continue
     }
     const resistance = matrix.rows[i].get(i) ?? 0
-    const terms = matrix.entries(i).filter(([j, r]) => {
-      return (
-        j !== i &&
-        before[j] !== after[j] &&
-        Math.abs(r) >= MIN_RESISTIVE_COUPLING
-      )
+    const terms = matrix.entries(i).filter(([j]) => {
+      return j !== i && before[j] !== after[j]
     })
     if (!terms.length) {
       lines.push(
@@ -62,12 +54,7 @@ export function seriesEnergy({
   for (let i = 0; i < before.length; i++) {
     if (before[i] === after[i]) continue
     for (const [j, mutual] of matrix.entries(i)) {
-      if (
-        j <= i ||
-        before[j] === after[j] ||
-        !(Math.abs(mutual) > MIN_INDUCTIVE_COUPLING)
-      )
-        continue
+      if (j <= i || before[j] === after[j]) continue
       const self = (matrix.rows[i].get(i) ?? 0) * (matrix.rows[j].get(j) ?? 0)
       lines.push(
         `K${tag}${i}_${j} L${tag}${i} L${tag}${j} ${spiceCoefficient(mutual / Math.sqrt(self))}`,

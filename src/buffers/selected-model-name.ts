@@ -13,7 +13,9 @@ export function selectedModelName({
   const { model, component, pin, port } = binding
   const physical = component.pins[pin]
   if (!physical)
-    fail("ibis_pin_missing", `${port}: physical IBIS pin ${pin} is missing`)
+    fail("ibis_pin_missing", `${port}: physical IBIS pin ${pin} is missing`, {
+      subjects: [{ kind: "record", id: port }],
+    })
   if (NON_SIGNAL_MODELS.includes(physical.model.toLowerCase())) return undefined
 
   // IBIS 7.2 §5 [Pin] names either a [Model] or a [Model Selector].
@@ -24,6 +26,7 @@ export function selectedModelName({
     fail(
       "ibis_model_choice",
       `${port}: choose an IBIS model from ${choices.join(", ")}`,
+      { subjects: [{ kind: "record", id: port }] },
     )
   return name
 }

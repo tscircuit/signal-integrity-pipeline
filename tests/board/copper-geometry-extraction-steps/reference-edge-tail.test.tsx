@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import {
   CopperTrace,
@@ -27,6 +28,8 @@ test("rejects a wire tail beyond the reference edge distance", async () => {
   assert.throws(
     () =>
       extractCopperGeometry({
+        referenceEdgeLimitMm: 2,
+        copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
         circuit,
         copperScope: copperExperiment({ circuit }).scope,
       }),

@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { ChannelFixture } from "../../fixtures/channel-fixture"
 import { assertPlanDrawingSnapshot } from "../../fixtures/plan-drawing-snapshot"
@@ -24,6 +25,7 @@ test("preserves existing copper when a receiver path is incomplete", async () =>
     return record
   })
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { [inverterModelPath]: routedVisualIbis },
   })

@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { simulation } from "@tscircuit/core"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { assertPlanDrawingSnapshot } from "../../fixtures/plan-drawing-snapshot"
 import {
@@ -37,6 +38,7 @@ test("keeps paths from separate declarations with the same display label apart",
     expectedErrors: ["pcb_trace_missing_error", "pcb_port_not_connected_error"],
   })
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: {
       "models/sn65hvd72.ibs": differentialIbis,

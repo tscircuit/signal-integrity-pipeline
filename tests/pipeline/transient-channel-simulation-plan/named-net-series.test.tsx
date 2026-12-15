@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { ChannelFixture } from "../../fixtures/channel-fixture"
 import { resolvePlanTraces } from "../../fixtures/plan-pcb-snapshot"
@@ -12,6 +13,7 @@ test("redundant named nets do not short routed series segments", async () => {
     expectedErrors: ["pcb_trace_missing_error", "pcb_port_not_connected_error"],
   })
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { "models/sn74lvc1g04.ibs": routedVisualIbis },
   })

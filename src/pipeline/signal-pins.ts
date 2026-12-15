@@ -31,7 +31,7 @@ export function inspectSignalPins({
   driverReceiverChannels,
 }: {
   circuit: CircuitJson
-  corner?: IbisCorner
+  corner: IbisCorner
   sources: IbisSources
   driverReceiverChannels: SimulationPcbDriverReceiverChannel[]
 }): SignalPins {

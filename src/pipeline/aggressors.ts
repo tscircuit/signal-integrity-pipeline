@@ -7,6 +7,7 @@ import type {
 } from "../board"
 import { type InspectedPin, pinCapabilities } from "../buffers"
 import { aggressorName } from "./aggressor-name"
+import { fail } from "./diagnostics"
 import type { SignalPins } from "./signal-pins"
 import { prbsPatterns } from "./timing"
 
@@ -40,8 +41,10 @@ export function planAggressors({
       return true
     if (!pinCapabilities(pin).disable) {
       const name = aggressorName({ db, pin })
-      throw new Error(
+      fail(
+        "ibis_state",
         `${name}: IBIS model "${pin.buffer.name}" has no disabled state. Set aggressorPattern to drive the aggressors.`,
+        { subjects: [{ kind: "record", id: pin.port }] },
       )
     }
     aggressors.set(pin.port, null)
@@ -51,8 +54,14 @@ export function planAggressors({
   const pattern = channelSimulation.aggressor_pattern?.trim()
   if (!pattern) {
     const names = enabled.map((pin) => aggressorName({ db, pin }))
-    throw new Error(
+    fail(
+      "stimulus_missing",
       `Aggressors ${names.join(", ")} need a declared state. Set aggressorPattern or aggressorDisabled.`,
+      {
+        subjects: enabled
+          .map((pin) => pin.port)
+          .map((id) => ({ kind: "record", id })),
+      },
     )
   }
   const prbs = prbsPatterns.get(pattern)

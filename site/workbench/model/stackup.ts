@@ -80,6 +80,11 @@ export function stackupImpedance({
   const plane = stack.copperLayers.find(({ name }) => name === reference)
   if (!conductor || !plane || conductor === plane)
     throw new Error("Choose a different reference plane for this signal layer.")
+  if (
+    plane.conductivitySm === undefined ||
+    conductor.conductivitySm === undefined
+  )
+    throw new Error("Declare signal and reference conductivity in the stackup.")
   if (!(widthMm > 0)) throw new Error("Trace width must be positive.")
   const material = db.pcb_stackup
     .getWhere({})!

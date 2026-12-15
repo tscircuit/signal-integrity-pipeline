@@ -1,4 +1,5 @@
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import { createHttpSolver } from "../../src/adapters/browser"
 import {
   type CircuitJson,
@@ -7,7 +8,7 @@ import {
 } from "../../src/board"
 import type { IbisSources } from "../../src/buffers"
 import { Diagnostic } from "../../src/kernel"
-import type { Capture, Deck } from "../../src/model"
+import type { Board, Capture, Deck } from "../../src/model"
 import {
   RoutedPipelineSolver,
   routedStages,
@@ -32,6 +33,7 @@ export interface LogEntry {
   level: "Info" | "OK" | "Warning" | "Error"
   time: number
   targets?: string[]
+  code?: string
 }
 
 export interface ProbeChannel {
@@ -138,6 +140,8 @@ export function plannedAggressors({
   simulation: ChannelSimulation
 }): PlannedAggressor[] {
   const planner = new TransientChannelSimulationPlanSolver({
+    // Topology preview only. Actual simulation requires user declarations.
+    ...syntheticPhysics,
     ...localProblem({ input, simulation }),
     nearbyGapMm: stimulusRadius({
       simulation,
@@ -216,6 +220,15 @@ export interface StageProgress {
 }
 
 interface RunOptions {
+  physics: Pick<
+    Board,
+    | "materials"
+    | "ibisCorner"
+    | "supplyImpedance"
+    | "viaCoaxDiameterMm"
+    | "referenceEdgeLimitMm"
+    | "ibisSwitchingCoefficientTolerance"
+  >
   input: InspectorInput
   simulation: ChannelSimulation
   signal: AbortSignal
@@ -225,6 +238,7 @@ interface RunOptions {
 
 /** Step through all real routed stages, yielding to Chrome between batches. */
 export async function runLocalSimulation({
+  physics,
   input,
   simulation,
   signal,
@@ -242,24 +256,17 @@ export async function runLocalSimulation({
       message: status.version ?? "Local ngspice available",
     })
     const db = cju([...input.circuit])
-    for (const issue of db.pcb_trace_error.list()) {
-      log({
-        stage: "Board",
-        level: issue.is_fatal ? "Error" : "Warning",
-        message: issue.message,
-        targets: [
-          issue.pcb_trace_id,
-          ...issue.pcb_port_ids.flatMap((id) => {
-            const port = db.pcb_port.get(id)?.source_port_id
-            return port ? [port] : []
-          }),
-        ],
-      })
-    }
     const problem = localProblem({ input, simulation })
     const solver = new RoutedPipelineSolver({
       input: {
         ...problem,
+        ibisSwitchingCoefficientTolerance:
+          physics.ibisSwitchingCoefficientTolerance,
+        viaCoaxDiameterMm: physics.viaCoaxDiameterMm,
+        referenceEdgeLimitMm: physics.referenceEdgeLimitMm,
+        materials: physics.materials,
+        ibisCorner: physics.ibisCorner,
+        supplyImpedance: physics.supplyImpedance,
         captureDrivers: true,
         nearbyGapMm: stimulusRadius({
           simulation,
@@ -271,6 +278,26 @@ export async function runLocalSimulation({
         progress: (message) => log({ stage, level: "Info", message }),
       },
     })
+    for (const issue of solver.boardIssues) {
+      const targets: string[] = []
+      if (issue.type === "pcb_trace_error") {
+        targets.push(
+          issue.pcb_trace_id,
+          ...issue.pcb_port_ids.flatMap((id) => {
+            const port = db.pcb_port.get(id)?.source_port_id
+            if (port) return [port]
+            return []
+          }),
+        )
+      }
+      let code: string
+      let level: LogEntry["level"] = "Warning"
+      if ("error_type" in issue) {
+        code = issue.error_type
+        if (!("is_fatal" in issue) || issue.is_fatal !== false) level = "Error"
+      } else code = issue.warning_type
+      log({ stage: "Board", level, message: issue.message, code, targets })
+    }
     let budget = performance.now() + 16
     for (const [index, { solverName }] of routedStages.entries()) {
       stage = solverName
@@ -325,17 +352,16 @@ export async function runLocalSimulation({
       }),
     }
   } catch (cause) {
-    const message = signal.aborted
-      ? "Stopped by the user."
-      : (cause as Error).message
+    const issue = Diagnostic.from(cause)
+    let message = String(cause)
+    if (cause instanceof Error) message = cause.message
+    if (signal.aborted) message = "Stopped by the user."
     log({
       stage,
       level: signal.aborted ? "Warning" : "Error",
       message,
-      targets:
-        cause instanceof Diagnostic
-          ? cause.subjects.map(({ id }) => id)
-          : undefined,
+      code: issue?.code,
+      targets: issue?.subjects.map(({ id }) => id),
     })
     throw cause
   }

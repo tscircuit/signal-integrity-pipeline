@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { cloneCircuitJson } from "../../../src/board"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { circuitNodes } from "../../../src/simulation"
@@ -15,6 +16,7 @@ test("a named net reports its bypassed traces as a short", async () => {
   assert.throws(
     () => {
       const solver = new TransientChannelSimulationPlanSolver({
+        ...syntheticPhysics,
         circuitJson,
         ibisSources: { "models/sn74lvc1g04.ibs": routedVisualIbis },
       })

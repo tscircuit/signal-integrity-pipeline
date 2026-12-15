@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
 import { inverterModelPath } from "../../fixtures/two-trace-plan-input"
@@ -18,6 +19,7 @@ test("explicit supply references preserve the voltage screen and override the de
       `[Voltage Range] 3.3 3.0 3.6\n${reference}`,
     )
     const solver = new TransientChannelSimulationPlanSolver({
+      ...syntheticPhysics,
       circuitJson,
       ibisSources: { [inverterModelPath]: model },
       nearbyGapMm: 1,

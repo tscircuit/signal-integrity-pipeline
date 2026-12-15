@@ -1,5 +1,6 @@
 import { beforeAll, describe, setDefaultTimeout, test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import type { CopperPoint, TraceWire } from "../../src/board"
 import type { CrossSection, Rlgc } from "../../src/model"
 import {
@@ -177,6 +178,7 @@ function straightLine({
     lateralOffsetMm: conductor.xMm,
   }))
   const extracted: Rlgc = {
+    foilConductivitySm: syntheticPhysics.materials.copperConductivitySm,
     solvedWireSections: [
       {
         wires,
@@ -192,6 +194,7 @@ function straightLine({
     maskThicknessSource: "explicit",
     panelsPerEdge: 12,
     materials: {
+      ...syntheticPhysics.materials,
       maskThicknessMm: 0,
       maskRelativePermittivity: 1,
       maskLossTangent: 0,
@@ -222,6 +225,7 @@ function straightLine({
 const stripline: CrossSection = {
   conductors: [
     {
+      conductivitySm: syntheticPhysics.materials.copperConductivitySm,
       conductorId: "s",
       xMm: 0,
       zMm: 0.4825,
@@ -229,7 +233,10 @@ const stripline: CrossSection = {
       thicknessMm: 0.035,
     },
   ],
-  planes: [{ zMm: 0 }, { zMm: 1 }],
+  planes: [
+    { conductivitySm: syntheticPhysics.materials.copperConductivitySm, zMm: 0 },
+    { conductivitySm: syntheticPhysics.materials.copperConductivitySm, zMm: 1 },
+  ],
   dielectricLayers: [
     {
       zMm: 0,
@@ -242,13 +249,16 @@ const stripline: CrossSection = {
 /** Inhomogeneous microstrip pair (h = 0.5 mm, er = 4 below, air above): distinct even and odd velocities. */
 const microstripPair: CrossSection = {
   conductors: [-0.375, 0.375].map((x, i) => ({
+    conductivitySm: syntheticPhysics.materials.copperConductivitySm,
     conductorId: `m${i}`,
     xMm: x,
     zMm: 0.5,
     widthMm: 0.5,
     thicknessMm: 0.035,
   })),
-  planes: [{ zMm: 0 }],
+  planes: [
+    { conductivitySm: syntheticPhysics.materials.copperConductivitySm, zMm: 0 },
+  ],
   dielectricLayers: [
     {
       zMm: 0,
@@ -725,6 +735,7 @@ test.skipIf(skipNativeTests)(settledDivider, async () => {
   const section: CrossSection = {
     conductors: [
       {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
         conductorId: "s",
         xMm: 0,
         zMm: 0.491,
@@ -732,7 +743,16 @@ test.skipIf(skipNativeTests)(settledDivider, async () => {
         thicknessMm: 0.018,
       },
     ],
-    planes: [{ zMm: 0 }, { zMm: 1 }],
+    planes: [
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        zMm: 0,
+      },
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        zMm: 1,
+      },
+    ],
     dielectricLayers: [
       {
         zMm: 0,
@@ -1033,6 +1053,7 @@ test.skipIf(skipNativeTests)(ladderAttenuation, async () => {
   const section: CrossSection = {
     conductors: [
       {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
         conductorId: "s",
         xMm: 0,
         zMm: 0.1,
@@ -1040,7 +1061,16 @@ test.skipIf(skipNativeTests)(ladderAttenuation, async () => {
         thicknessMm: 0.0152,
       },
     ],
-    planes: [{ zMm: 0 }, { zMm: 0.2152 }],
+    planes: [
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        zMm: 0,
+      },
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        zMm: 0.2152,
+      },
+    ],
     dielectricLayers: [
       {
         zMm: 0,
@@ -1072,13 +1102,23 @@ async function pairAttenuation({
 }): Promise<AttenuationComparison> {
   const section: CrossSection = {
     conductors: conductors.map(([x, w, t], i) => ({
+      conductivitySm: syntheticPhysics.materials.copperConductivitySm,
       conductorId: `c${i}`,
       xMm: x,
       zMm: (0.2152 - t) / 2,
       widthMm: w,
       thicknessMm: t,
     })),
-    planes: [{ zMm: 0 }, { zMm: 0.2152 }],
+    planes: [
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        zMm: 0,
+      },
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        zMm: 0.2152,
+      },
+    ],
     dielectricLayers: [
       {
         zMm: 0,

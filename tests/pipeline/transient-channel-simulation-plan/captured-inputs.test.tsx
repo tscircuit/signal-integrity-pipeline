@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { simulation } from "@tscircuit/core"
 import React from "react"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import type { CircuitJson } from "../../../src/board"
 import { sha256 } from "../../../src/kernel"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
@@ -41,7 +42,12 @@ function renderTwoChannelSimulations(
 test("all channel simulations and the manifest use the same captured inputs", async () => {
   const circuitJson = await renderTwoChannelSimulations("ALT")
   const ibisSources = { [inverterModelPath]: routedVisualIbis }
-  const input = { circuitJson, ibisSources, nearbyGapMm: 1 }
+  const input = {
+    ...syntheticPhysics,
+    circuitJson,
+    ibisSources,
+    nearbyGapMm: 1,
+  }
   const solver = new TransientChannelSimulationPlanSolver(input)
   solver.step()
   assert.equal(solver.solved, false)

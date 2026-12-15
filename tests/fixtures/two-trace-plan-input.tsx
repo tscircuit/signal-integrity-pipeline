@@ -1,5 +1,6 @@
 import type React from "react"
 import { TwoTraceBoard } from "../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import type { Board } from "../../src/model"
 import { renderCoreSignals } from "../support/core-render"
 import { loadVendorModel, vendorModels } from "./vendor-models"
@@ -13,6 +14,7 @@ export async function renderTwoTracePlanInput({
   props?: React.ComponentProps<typeof TwoTraceBoard>
 } = {}): Promise<Board> {
   return {
+    ...syntheticPhysics,
     circuitJson: await renderCoreSignals(<TwoTraceBoard {...props} />),
     ibisSources: {
       [inverterModelPath]: await loadVendorModel(vendorModels.cmos),

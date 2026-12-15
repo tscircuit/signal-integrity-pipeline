@@ -13,8 +13,9 @@ import type {
   SourceTraceId,
 } from "../ids"
 import type { CircuitJson } from "../schema"
-import { type CopperBox, copperBox } from "./copper-box"
-import { copperLayers } from "./copper-layers"
+import { boardDiagonal } from "./board-diagonal"
+import type { CopperBox } from "./copper-box"
+
 import type { CopperScopeOptions } from "./copper-scope-options"
 import { expandedSourceIds } from "./expanded-source-ids"
 import { isNearby } from "./is-nearby"
@@ -39,7 +40,7 @@ interface ScopedPour {
 
 /**
  * Board-world XY is in mm (+X right, +Y top). Layers run top to bottom.
- * Conservative bounding boxes admit copper on the same or adjacent layers
+ * Conservative bounding boxes admit copper on every layer
  * within the caller's XY distance. The scope includes these signal nets in full.
  * The channel source IDs include both sides of each series passive.
  * Return and supply traces stay local. Reference barrels remain eligible board-wide.
@@ -53,18 +54,18 @@ export function channelCopperScopeWithBounds({
   channelSourceIds,
   referenceSourceIds,
   railSourceIds,
-  distanceMm: nearbyGapMm,
+  distanceMm,
 }: CopperScopeOptions): CopperScopeWithBounds {
+  const db = cju([...circuit])
+  const board = db.pcb_board.getWhere({})!
+  const nearbyGapMm = distanceMm ?? boardDiagonal(board)
   if (!Number.isFinite(nearbyGapMm) || nearbyGapMm < 0) {
     fail(
       "simulation_scope",
       "Copper scope distance must be finite and non-negative",
     )
   }
-  const db = cju([...circuit])
-  const board = db.pcb_board.getWhere({})!
-  const boardLayers = copperLayers(board)
-  const blindViasAllowed = board.allow_blind_and_buried_vias === true
+
   const traces = db.pcb_trace.list()
   const vias = db.pcb_via.list()
   const pours = db.pcb_copper_pour.list()
@@ -86,9 +87,7 @@ export function channelCopperScopeWithBounds({
     traces.map((trace) => [trace.pcb_trace_id, trace.source_trace_id]),
   )
   const associations = { sources, traceSources }
-  const boxes = new Map(
-    traces.map((trace) => traceBoxes({ trace, boardLayers })),
-  )
+  const boxes = new Map(traces.map((trace) => traceBoxes(trace)))
   const referenceAndRailSourceIds = new Set([
     ...railSourceIds,
     ...referenceSourceIds,
@@ -96,11 +95,7 @@ export function channelCopperScopeWithBounds({
   const signalPours = pours.flatMap((pour): ScopedPour[] => {
     const net = pour.source_net_id
     if (!net || referenceAndRailSourceIds.has(net)) return []
-    const box = copperBox({
-      xy: getPourPolygon(pour).box,
-      occupiedLayers: [pour.layer],
-      boardLayers,
-    })
+    const box = { xy: getPourPolygon(pour).box }
     return [{ net, box }]
   })
   const channelTraces = traces.filter((trace) => {
@@ -116,14 +111,14 @@ export function channelCopperScopeWithBounds({
     const sourcePortId = sourcePortIdByPcbPortId.get(pad.pcb_port_id)
     if (sourcePortId === undefined || !channelSourceIds.has(sourcePortId))
       continue
-    channelBoxes.push(padBox({ pad, boardLayers }))
+    channelBoxes.push(padBox(pad))
   }
   for (const via of vias) {
     if (
       !viaMembers({ via, associations }).some((id) => channelSourceIds.has(id))
     )
       continue
-    channelBoxes.push(viaBox({ via, boardLayers, blindViasAllowed }))
+    channelBoxes.push(viaBox(via))
   }
   for (const { net, box } of signalPours) {
     if (channelSourceIds.has(net)) channelBoxes.push(box)
@@ -149,7 +144,7 @@ export function channelCopperScopeWithBounds({
   for (const via of vias) {
     if (
       !isNearby({
-        candidate: viaBox({ via, boardLayers, blindViasAllowed }),
+        candidate: viaBox(via),
         proximity,
       })
     )
@@ -167,7 +162,7 @@ export function channelCopperScopeWithBounds({
     if (
       sourcePortId === undefined ||
       referenceAndRailSourceIds.has(sourcePortId) ||
-      !isNearby({ candidate: padBox({ pad, boardLayers }), proximity })
+      !isNearby({ candidate: padBox(pad), proximity })
     )
       continue
     nearbySourceIds.push(sourcePortId)

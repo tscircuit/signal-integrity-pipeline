@@ -18,6 +18,11 @@ test(
       scope,
       materials,
     })
+    const active = oblique.records.filter(
+      (record) => (record.lengthMm ?? 0) > 0,
+    )
+    expect(oblique.solves).toBeLessThanOrEqual(2 * 4 * active.length)
+    expect(oblique.lines.length).toBe(active.length)
     const coupling = tunedPairCoupling({
       copper: geometry,
       rlgc: extracted,

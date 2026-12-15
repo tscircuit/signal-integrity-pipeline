@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { expectPlanPcbSnapshot } from "../../fixtures/plan-pcb-snapshot"
 import { differentialIbis } from "../../fixtures/routed-visual-fixture"
@@ -12,6 +13,7 @@ test("routed differential terminations stay electrically distinct", async () => 
     expectedErrors: ["pcb_port_not_connected_error"],
   })
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { "models/sn65hvd72.ibs": differentialIbis },
   })

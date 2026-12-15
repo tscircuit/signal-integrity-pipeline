@@ -24,9 +24,15 @@ import { simulation } from "@tscircuit/core"
 import { RoutedPipelineSolver } from '@tscircuit/signal-integrity-pipeline'
 import { createNativeSolver, loadIbisSources } from '@tscircuit/signal-integrity-pipeline/node'
 
+// Illustrative inputs only. Replace them with the fabrication and foil data.
+const materials = {
+  copperConductivitySm: 58e6, copperRoughnessRmsUm: 0,
+  permittivityFrequencyHz: 1e9, laminateLossTangent: 0.02, maskThicknessMm: 0.02,
+  maskRelativePermittivity: 3.3, maskLossTangent: 0.025,
+}
 const solver = new RoutedPipelineSolver({
   input: {
-    circuitJson,
+    circuitJson, materials, ibisCorner: 'typical', supplyImpedance: 'ideal',
     ibisSources: await loadIbisSources({ circuitJson, baseDir: '.' }),
     accuracy: 'standard', // Use 'refined' to check numerical sensitivity.
   },
@@ -37,11 +43,155 @@ const { channelSimulations, files } = solver.getOutput()
 for (const run of channelSimulations) console.table(run.measurements)
 ```
 
+### Parallel execution of independent transmission lines
+
+Use this separate entry point for an existing flat lossless-line SPICE deck.
+The routed IBIS pipeline still solves coupled nets together. It already runs
+separate experiments concurrently.
+
+```ts
+import { readFile, writeFile } from "node:fs/promises"
+import { ChannelTransientAnalysisSolver } from "@tscircuit/signal-integrity-pipeline"
+import { createNativeSolver } from "@tscircuit/signal-integrity-pipeline/node"
+
+const result = await ChannelTransientAnalysisSolver.solveIndependent({
+  deck: await readFile("ddr126_write.cir", "utf8"),
+  runSolver: createNativeSolver({ maxConcurrentRuns: 10 }),
+  sampleStepSeconds: 5e-12,
+  relaxLineBreakpoints: false, // true opts into REL=2 independently of worker count
+})
+console.log(result.jobs.length, result.vectors.length)
+await writeFile("write.raw", result.toRaw())
+```
+
+```mermaid
+flowchart LR
+  input["Flat deck"] --> validate["Check supported elements and output commands"]
+  validate --> groups["Group terminals sharing an unknown potential"]
+  groups --> lines["Apply REL=2 to lossless lines only on explicit request"]
+  lines --> pool["Bounded ngspice processes"]
+  pool --> decode["Decode local binary or runner ASCII samples"]
+  decode --> grid["Check coverage and interpolate saved node voltages"]
+  grid --> output["Subtract differential pairs and emit real vectors"]
+  validate --> reject["Reject unsupported dependencies"]
+  pool --> abort["On failure cancel siblings and discard partial output"]
+```
+
+Only ground and literal grounded DC voltage sources may be shared between
+jobs. A resistor across clock legs, a shared feed impedance or a coupling
+capacitor keeps those devices together. The solver accepts scalar R/L/C,
+independent DC and piecewise linear voltage sources, lossless T lines with
+Z0 and TD, numeric parameters, saved node voltages and one zero-start
+transient. Each component needs a saved voltage. Subcircuits, behavioral
+sources, mutual inductors and unknown directives are rejected before launch.
+The DDR126 run/let/write control block is recognized only for differences
+of saved voltages. Commands are never executed. The caller chooses the file
+name and `toRaw()` writes ASCII data.
+
+The sample step must divide the run duration. It sets the output grid only.
+The transient step limits stay unchanged. With `relaxLineBreakpoints: true`,
+each lossless line gets `REL=2`, which can reduce runtime and shift crossings.
+Omit it or pass `false` to keep ngspice defaults. The result reports the
+chosen boolean. There is no automatic selection or retry. Linear interpolation can miss sub-grid peaks. Independent solves
+can take different adaptive steps from a monolithic run. Compare one worker
+and multiple workers using the same grid. See [verification](docs/independent-transients.md).
+
+### Required physical inputs
+
+Copper joins are ideal shorts. The pipeline adds no leakage resistors to
+ground. If a floating net needs a defined DC voltage, include its actual
+bias or termination in the circuit. See [DC connectivity](docs/simulation-accuracy.md#dc-connectivity).
+
+A single run needs `materials`, `ibisCorner` and `supplyImpedance`.
+The sweep supplies the corner itself. The [synthetic fixture](examples/synthetic-physics.ts)
+keeps historical tests reproducible. Its numbers do not characterize your board.
+
+| Input | Meaning |
+| --- | --- |
+| `copperConductivitySm` | Siemens per metre for plated barrels and any foil without its own stackup conductivity. Individual foil declarations win. |
+| `copperRoughnessRmsUm` | Root mean square foil roughness in micrometres. Zero explicitly selects smooth foil. Barrels remain smooth. Rough foil needs uniform foil conductivity. |
+| `permittivityFrequencyHz` | Frequency at which the stackup and mask permittivities apply, from the material data. Choose a common characterization point within the supported 10 MHz to 5 GHz band. |
+| `laminateLossTangent` | One loss tangent across all laminate layers. Relative permittivity comes from each stackup layer. |
+| `maskThicknessMm` | Omit only when the stackup declares the thickness. Zero means bare copper. An explicit thickness overrides the stackup. |
+| `maskRelativePermittivity`, `maskLossTangent` | One mask material on both faces. These values are unused at zero thickness. |
+| `supplyImpedance` | `"ideal"` adds no board feed. Inferred supplies alone clamp die voltages. A retained physical source still drives package rails. A series R/L object always enables package rails, even at zero R and L. |
+
+By default a signal needs copper directly above or below its centerline.
+An uncovered segment raises `stackup` with the trace ID. For an exploratory
+run, `referenceEdgeLimitMm` explicitly permits an [edge approximation](docs/simulation-accuracy.md#reference-coverage).
+It is independent of the nearby copper search radius.
+
+Square sources require a pulse width or duty cycle and positive edge times.
+The Workbench prompts for editable settings before a run. Only its topology preview
+uses the example directly. See [what changed and how to migrate](docs/simulation-accuracy.md#required-inputs).
+
+### Handling errors
+
+Use `Diagnostic.from` on the caught value. It works across the package and
+its Node adapter, including separate bundled copies and JSON messages.
+
+```ts
+import { Diagnostic } from "@tscircuit/signal-integrity-pipeline"
+
+try {
+  await solver.solveAsync()
+} catch (error) {
+  const issue = Diagnostic.from(error)
+  if (!issue) throw error
+  if (issue.code === "native_solver" && issue.upstream?.code === "ENOENT") {
+    console.error("Install ngspice or check its executable path.")
+  } else {
+    console.error(issue.domain, issue.code, issue.text, issue.subjects)
+  }
+  // Stop here. A failed solve has no complete output.
+}
+```
+
+For a via diameter error, use the `record` subject as the via ID and
+the `option` subject as the span (`barrel`, `topStub` or `bottomStub`).
+`via_diameter_required` means the equivalent diameter at
+`viaCoaxDiameterMm[viaId][span]` is missing or invalid. Obtain it from
+the geometry or an independent model. `via_diameter_unexpected` means
+remove that entry because the opening was measured or the stub is absent.
+
+Before solving, inspect `solver.boardIssues` for Circuit JSON records carrying
+`error_type` or `warning_type`. Each read returns a copy. For example, narrow
+on `issue.type === "pcb_trace_error"` to read `pcb_trace_id` and `pcb_port_ids`.
+The list covers the entire board, including unrelated routes. Check the
+original severity and scope when deciding whether to proceed. The pipeline
+does not automatically reject every board issue.
+
+Planning failures use the same contract. For example, `stimulus_missing`
+identifies the ports that need an aggressor state. `channel_model` can point
+to a port with no model. `simulation_scope` can identify an invalid option
+by name in `subjects`, including `nearbyGapMm` and
+`ibisSwitchingCoefficientTolerance`. The latter now throws a `Diagnostic`
+instead of a `RangeError`. Some board-wide failures have no subjects.
+
+During IBIS parsing and conversion, `issue.code === "ibis_model"` can carry
+`issue.upstream` with source `"ibis-to-spice"` and its original code, such as
+`"missing_corner"`. Reference errors keep their more specific pipeline codes.
+
+Use `code` for decisions and `subjects` for exact IDs. The displayed message
+and the debugger's `solver.error` can change wording. The local HTTP service
+sends a structured `diagnostic` alongside its display string when available.
+JSON omits the stack and original cause. Text and artifact paths can still
+contain local details. Unknown records, cancellation and ordinary exceptions
+can fall outside this contract. Preserve them for the caller.
+
+Custom `runSolver` implementations must reject on failure (preferably with
+a `Diagnostic`) or return a nonzero integer `exitCode`. A resolved result
+with no exit code signals success. The pipeline checks required files, raw
+vectors and time coverage. It retains stdout and stderr for inspection.
+ngspice echoes circuit titles, so log words cannot reliably indicate failure.
+A backend that reports success with complete data and a failure only in its
+logs will be treated as successful.
+
 To compare all three vendor columns, run this instead of a single solve.
 
 ```ts
 const { runs, extremes } = await RoutedPipelineSolver.sweepIbisCorners({
-  input: { circuitJson, ibisSources },
+  input: { circuitJson, ibisSources, materials, supplyImpedance: "ideal" },
   context: { runSolver: createNativeSolver(), progress: console.log },
 })
 console.table(extremes.map(({ name, peak, constantPattern }) => ({
@@ -49,6 +199,10 @@ console.table(extremes.map(({ name, peak, constantPattern }) => ({
   quietMarginV: constantPattern?.volts,
 })))
 ```
+
+For [angled trace pairs](docs/simulation-accuracy.md#angled-traces), the solver
+samples the changing separation and limits the length counted against each trace.
+It models electric coupling only for these pairs.
 
 The [400 Mbps DDR3 coupon](docs/simulation-accuracy.md#high-rate-two-trace-ddr3-experiment)
 shows how a single fixed sampling clock can have a narrower opening than
@@ -67,20 +221,52 @@ check](docs/simulation-accuracy.md#via-aperture-reference) found a 61%
 capacitance overestimate for a 0.3 mm opening in the old coax model.
 All modes now solve the field for through vias with round, centered
 plane openings. The discrepancy on that layered example falls to 2.0% in
-standard and 1.0% in refined. Shared slots retain a flagged approximation.
+standard and 1.0% in refined. For a missing or irregular
+opening, assembly requires an explicit [equivalent coax diameter](docs/simulation-accuracy.md#required-via-geometry)
+for that span. For example, `input.viaCoaxDiameterMm = { pcb_via_0: { barrel: diameterMm } }`
+uses a diameter you supply for the connected barrel. The error identifies
+the exact via and span. No value is needed for measured round openings.
+
+See the [loss equations, regeneration and assumption audit](docs/loss-fit.md).
+
+Signals crossing the same two ground pours with one reference at each
+end share a [magnetic field solve](docs/simulation-accuracy.md#shared-via-fields).
+Inspect `mutualInductances` on the via records for signed coupling.
+The model omits mutual capacitance and propagation along the planes.
+
+For [ground returns](docs/simulation-accuracy.md#which-vias-carry-return-current),
+a single stitch uses the exact round-cylinder gap solution. With multiple returns,
+the solver includes all eligible stitches in the extracted geometry and
+uses sine and cosine pairs to represent current crowding on each barrel.
+[The rotation test](docs/simulation-accuracy.md#rotation-check-for-multiple-return-vias)
+compares the result against an independent static field calculation. Large
+via fences cost more because storage grows quadratically and worst-case
+solve time grows cubically. Inspect `returnStitches[].vacuumTransitSeconds`
+against the edge time. The field assumes instantaneous current sharing.
+The stitch must land on the same copper pours referenced by the traces.
+A matching net name alone cannot establish a return path. An unresolved
+transfer raises `supply_reference` with the signal via ID.
+The magnetic calculation assumes infinite planes and round barrels.
 
 Use `standard` for quick comparisons. Set `input.accuracy` to `"refined"` for
 a denser field mesh and route ladder, half the maximum time step, tighter
 ngspice tolerances, the nine-pole loss fit and finite reference-foil loss
-when the reference layers in each coupled group share a diffusion time. Refined runs also retain
-weak neighbors whose combined coupling reaches the screening threshold. Both run once. Set `accuracy: "checked"` for three
-runs and read `channelSimulations[i].resolutionCheck` for the maximum voltage
-change from halving the step and refining the mesh separately. Check
-`resolutionCheck.probes[i].decisionChanged` even for sub-10 mV deviations.
+when the reference layers in each coupled group share a diffusion time.
+Refined and checked runs reject incompatible groups with `simulation_capability`.
+Standard uses infinite-thickness returns throughout. Both standard and refined run once.
+All modes solve each scoped parallel section together. Wide buses can
+require more memory and transient solve time. For checked mode, supply
+`accuracy: { mode: "checked", voltageV, timeSeconds }`. These are the largest
+numerical differences your decision can tolerate in volts and seconds.
+Both must be finite and nonnegative. The string `"checked"` alone is no
+longer accepted. This runs three simulations. Read `channelSimulations[i].resolutionCheck` for the maximum voltage
+change from halving the step and refining the mesh separately.
+`resolutionCheck.probes[i].maxSpreadV` includes differences between the two trials. Check
+`resolutionCheck.probes[i].decisionChanged` even for deviations below your voltage limit.
 Checked sweeps intersect timing openings and take the lowest center and
 quiet margins over all nine simulations. A sensitive or undersampled
 corner withholds those combined results. Individual captures remain available.
-A loss of more than 1% of one bit period between the widest individual
+A loss greater than `timeSeconds` between the widest individual
 opening and the shared opening in a resolution check also flags sensitivity.
 For a source-synchronous comparison, put one clock with `pattern="clock"`
 and `offset="0.5UI"` in the same simulation as its zero-offset data lanes.
@@ -88,7 +274,40 @@ Read `measurements[i].strobe` for the shortest valid time before and after
 received clock edges and `strobe.minimumDataMarginV` for the worst voltage
 margin at those crossings. A zero crossing alone gives no timing estimate.
 Sweep results report conservative minima in
-`extremes[i].commonStrobe` when all runs support them. Group only lanes that share that clock. See
+`extremes[i].commonStrobe` when all runs support them. Group only lanes that share that clock.
+
+To deduct receiver requirements, import `strobeBudget` from the package.
+Use the same channel from one run or each run of a corner sweep. Match
+the probe location and voltage guides to the receiver specification.
+Pass a single name or a list such as `probe: ["DATA_0_DIE", "DATA1_0_DIE"]`
+for lanes sharing the same strobe and timing requirements.
+Changing the drive pattern, voltage guides, probe set or accuracy setting
+between runs makes the combined budget unavailable with reason `coverage`.
+
+```ts
+const timing = strobeBudget({
+  channels: [channel],
+  probe: "DATA_0_DIE",
+  setupSeconds,
+  holdSeconds,
+  uncertaintySeconds,
+})
+```
+
+For an evaluated budget, `timing.limiting.setup`, `.hold` and `.voltage`
+identify the probe and zero-based index in `channels` for each minimum.
+`minimumDataMarginV` applies at the observed sampling edges. A proposed
+clock shift changes the sampling instants and needs a new voltage check.
+
+Read [signed slack and feasible clock shifts](docs/simulation-accuracy.md#strobe-budget)
+only when `timing.status === "evaluated"`. All three inputs are required.
+The calculation runs on existing captures and adds no simulation work.
+
+A [late first edge](docs/simulation-accuracy.md#longer-forwarded-clock-routes)
+sets the phase of subsequent search intervals if it arrives before the next
+rise is commanded. Use `strobe.peakToPeakClockDelaySeconds` for the observed
+[within-run delay range](docs/simulation-accuracy.md#observed-clock-delay-variation),
+including startup. See
 [assumptions and missing-edge handling](docs/simulation-accuracy.md#forwarded-clock).
 
 Check `measurements[i].railRange` on die rails. An excursion beyond the
@@ -96,8 +315,13 @@ vendor pullup-minus-pulldown voltage range sets `outsideRailRange` on the resolu
 corner summaries, suppressing combined timing. Missing ranges are untested.
 A stable numerical result can still exceed the modeled voltages.
 
+A missing return path stops deck assembly. Check the named via, both
+reference pours and the ground stitch connecting them. A ground stitch
+cannot model transfer to a power plane. Such paths are unsupported.
+
 Read `measurements` for voltage extrema, swing and optional scalar threshold
-entries. Inspect `margin.missedCenters` on driven receivers. A differential
+entries. Inspect `margin.missedCenters` and the zero-based bit indices in
+`margin.missedCenterBits` on driven receivers. A differential
 pair needs an ordered IBIS `[Diff Pin]` match with a positive `vdiff`
 for logic margins. Check [the 800 Mbps strobe example](docs/simulation-accuracy.md#differential-strobe)
 for its limits.
@@ -112,23 +336,29 @@ across comparable corners. Times include the delay from transmission.
 These are finite-pattern checks without clock recovery.
 A negative `margin.constantPatternMarginV` flags a quiet-line excursion even
 if it fell between bit centers. Ringing can add entries. Check `compiled.evidence.warnings` before using the receiver voltages.
-Supply rails default to ideal. To model droop, set `input.supplyImpedance`
+With `"ideal"` and inferred supplies alone, die rails are ideal. A retained voltage
+source or R/L feed selects package rails across the simulation.
+[Check rail mappings and package limits](docs/package-power.md) before
+interpreting droop. To model a board feed, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
 To isolate the package, set `{ resistanceOhms: 0, inductanceH: 0 }`.
 This holds the board supply ideal while allowing the die voltage to move.
+If you know the die supply network, use
+[`supplyImpedance.dieBypass`](docs/package-power.md#explicit-die-bypass)
+to specify its series resistance, inductance and capacitance once per
+shared die rail pair. Omitting it adds no die capacitor.
 For package-fed rails, map each physical power and ground pin to its own
 chip port. Additional pins with the same IBIS signal name and role on the
 same board net share the selected reference when it is unique. Unmapped
 balls contribute nothing. See [package assumptions](docs/simulation-accuracy.md#mapped-package-connections).
 Each inferred rail and identified DC supply gets the same feed and a
-`SUPPLY_i` board-side probe. Square-wave sources keep their specified waveform. Set `input.ibisCorner` to `"minimum"`, `"typical"` (default)
+`SUPPLY_i` board-side probe. Square-wave sources keep their specified waveform. Set `input.ibisCorner` to `"minimum"`, `"typical"`
 or `"maximum"` for one vendor model column across the board. Ground returns use an
 infinite-plane spreading estimate over the shared vertical span. A ground-to-power reference
-change has no solved return path and uses a flagged distance estimate. Slots, finite plane edges
+change has no solved return path and blocks receiver margins. Slots, finite plane edges
 and cavity modes remain outside the model. A completed capture alone cannot establish timing compliance.
 
-Set only known material values, for example `materials: { copperRoughnessRmsUm: 2 }`
-for 2 µm RMS foil. Other properties retain stackup or default values.
+Use the complete material declaration above for every run.
 
 See [simulation accuracy and known shortcuts](docs/simulation-accuracy.md)
 for exact settings, evidence fields and an example where refinement helped
@@ -163,10 +393,8 @@ Branched routes remain unsupported. Inline IBIS coupled package matrices are
 validated before the deck is built and lowered to a passive lumped package. Unlisted
 pins follow the IBIS [Pin]/[Package] hierarchy and merged rail bus rules;
 missing or invalid matrix definitions still fail.
-With only inferred ideal supplies, die POWER/GND references default to
-ideal bias. Retaining a physical source or specifying a feed releases
-converter rail clamps and keeps package R/L/C in the path. Those runs and
-explicit `ibisCorner` selections (including typical) include `_DIE` probes
+With inferred ideal supplies, the converter holds die POWER/GND at the selected bias. Retaining a physical source or specifying a feed releases
+converter rail clamps and keeps package R/L/C in the path. All runs include `_DIE` probes
 relative to internal pulldown or the opposite differential die pad (required for pairs), plus
 `DIE_RAIL_` supply probes. Unsuffixed receivers are board-pin measurements.
 The solver rejects reversed die supplies. Positive rails alone do not
@@ -177,6 +405,14 @@ simulations and eye diagrams directly under the board, including when it
 contains cached subcircuits. Core checks endpoint connectivity and routing,
 supplies preset via plating, and plans omitted pseudo-random binary sequence (PRBS) seeds by channel name.
 The pipeline reads the IBIS assets and validates the selected model capabilities.
+By default, planning searches up to the diagonal of the board bounding
+rectangle. This covers all in-board XY separations across all layers. An empty intervening layer does not shield a crossing.
+Large boards can cost more and newly included drivers can require declared
+stimulus. To limit that cost, set `nearbyGapMm` on the solver input.
+A simulation's `nearbyCopperInclusionDistance` takes priority. To reproduce
+the former default, set `nearbyGapMm: 32`. A shorter distance can exclude
+aggressors. Check sensitivity by expanding the distance.
+
 Aggressors are output-capable pins retained by the copper scope that do not
 drive a declared channel in the simulation. This includes bidirectional
 receivers. Declare their state on the simulation. Use `aggressorPattern="0"`
@@ -202,9 +438,10 @@ through the join. The converter preserves active sample times and rejects
 active overlap. See the [9 mA strobe experiment](docs/simulation-accuracy.md#slower-strobe-at-800-mbps)
 for the tolerances and timing impact.
 
-The compiler thins the piecewise-linear IBIS pullup and pulldown switching
-coefficients before ngspice runs. By default the interpolation error is at most
-0.001, or 0.1% of a unit coefficient. This is a dimensionless current multiplier.
+By default the compiler retains every IBIS pullup and pulldown switching knot.
+For faster experiments, explicitly set `ibisSwitchingCoefficientTolerance`.
+The examples use 0.001, or 0.1% of a unit coefficient. This bounds interpolation
+of the dimensionless current multiplier, not receiver voltage error.
 The compiler preserves endpoints, local extrema and the times where a hold starts
 or ends. Physical voltage sources and static IBIS tables are unchanged.
 Set `input.ibisSwitchingCoefficientTolerance` to a finite nonnegative value to
@@ -227,6 +464,13 @@ after about 4 minutes of extraction. Times grow on a busy machine.
 Set `IBIS_MODEL_DIR` to the examples' local vendor directory (default `models`).
 The DDR3 fixtures and offline examples use `examples/am3352-ddr3/board.circuit.json`
 by default. Set `SI_DDR3_BOARD` to an absolute path to use a different export.
+For a different export, the offline address/command scripts also require
+`SI_DDR3_PHYSICS` pointing to a local JSON object with `materials`,
+`ibisCorner` and `supplyImpedance`. Optional keys are `nearbyGapMm`,
+`viaCoaxDiameterMm`, `referenceEdgeLimitMm` and
+`ibisSwitchingCoefficientTolerance`. The Circuit JSON and DDR3 address/command
+debugger pages require the same object before loading the solver.
+The bundled TSX examples use synthetic regression inputs.
 The sample is the only full-board Circuit JSON approved for this repository.
 Keep vendor IBIS files and other board exports in local, gitignored paths.
 
@@ -244,18 +488,21 @@ To run the address and command simulation, place `sprm552c.ibs` and
 flowchart LR
   fixture["Cosmos TSX / uploaded Circuit JSON"] --> debugger["GenericSolverDebugger · routed stages 1–6"]
   assets["Local vendor IBIS files"] --> debugger
+  radius["Edit nearby_copper_inclusion_distance in mm"] --> workbench
+  radius --> download["Export the same simulation declaration"]
   start["SI Workbench · Home / Default / DDR"] --> workbench
   boardFile["AM3352 DDR3 sample board"] -->|"GET /api/local-boards/ddr3"| start
   boardFile -->|"GET /api/local-assets/ddr3-board.json"| debugger
   assets --> workbench
   workbench["SI Workbench · routed stages 1–6"] --> transient
   debugger --> transient["ChannelTransientAnalysisSolver · stepAsync"]
-  transient <-->|"POST /api/run-solver · HTTP RunSolver"| queue["Vite middleware · bounded queue"]
+  transient <-->|"POST /api/run-solver · result or diagnostic"| queue["Vite middleware · bounded queue"]
   queue <-->|"isolated temp dir · OMP_NUM_THREADS=1"| native["Local ngspice on PATH"]
   disconnect["HTTP client disconnects"] --> queue
   queue --> cancelled["Withdraw queued run or terminate active ngspice"]
+  capture --> arrival["Require a unique data midpoint crossing through to the target logic band for alignment"]
   transient --> capture["Actual waveform samples"]
-  capture --> timing["Check receiver bands and sample data voltage and timing at qualified clock edges"]
+  capture --> timing["Reject flat clock midpoints, check receiver bands, center searches on the first received clock edge and measure delay and data at qualified crossings"]
 ```
 
 The backend validates JSON bodies, checks same-origin loopback
@@ -283,6 +530,13 @@ transient and inspect waveforms and eye diagrams in the Oscilloscope. The
 Workbench also supports 2D and 3D copper inspection and edits to stackup,
 embedded IBIS models, and stimulus.
 
+The inspector, planner and exported simulation share
+`nearby_copper_inclusion_distance` in millimetres. For older Workbench
+exports, move the intended distance to this field and remove
+`workbench_scope_distance_mm`. If both are present, check which distance
+you intended. Planning stops with `simulation_scope` and the simulation ID
+until the legacy field is removed.
+
 External IBIS loading and board-wide design rule checks are future work. The
 pipeline rule for receivers that act as aggressors is pending.
 
@@ -293,17 +547,31 @@ flowchart TD
   local["Contained local files"] --> loader["Node adapter · loadIbisSources"]
   remote["Direct HTTPS .ibs URL"] -->|"allowRemote"| loader
   loader --> board
+  imports["Imported Circuit JSON"] --> physics["Supply a separate board physics object"] --> board
   sweep["Optional sequential IBIS sweep"] -->|"One board per vendor column"| board
-  board[/"Board · Circuit JSON and IBIS sources"/] --> s1["1. Admit each channel simulation and lower its declarations"]
+  board[/"Board · Circuit JSON, IBIS sources, corner, materials and supply choice"/] --> s1["1. Admit each channel simulation and lower its declarations"]
+  s1 -->|"Missing physical inputs"| inputError["Diagnostic with the missing option"]
+  s1 -->|"No search distance or usable dimensions"| gapError["simulation_scope · supply nearbyGapMm"]
   s1 --> manifest["Transient channel simulation plan manifest with ambiguous package pin warnings"]
+  s1 -->|"Legacy workbench_scope_distance_mm"| migrate["simulation_scope · reconcile the declared distance"]
   s1 -->|"Experiments"| s2["2. Extract scoped copper and wire sections"]
+  s2 -->|"Uncovered signal and no permitted edge"| noReference["stackup · trace ID and location"]
   s2 -->|"Copper"| s3["3. Calculate coupled RLGC matrices"]
+  s2 -->|"Angled wires"| angle["Allocate available length before solving nonzero capacitive contributions"]
+  angle -->|"Oblique coupling capacitors"| s5
   s3 -->|"Rlgc"| s4["4. Allocate SPICE nodes, group supply pins, check edge overlap and compile IBIS package rails"]
-  s4 -->|"Netlist"| s5["5. Group return losses, assemble coupled ladders and emit the SPICE deck"]
+  s5 -->|"Material frequency outside the loss fit"| fitError["simulation_capability · supply in-band material data"]
+  s5 -->|"Incompatible finite foils"| foilError["simulation_capability · check the reference stack"]
+  s5 -->|"Invalid energy pivot"| invalidEnergy["electrical_input · check extracted matrix"]
+  s4 -->|"Netlist"| s5["5. Solve shared via fields, project joint magnetic energy, group return losses, assemble coupled ladders and emit the SPICE deck"]
+  s5 -->|"Missing or irregular opening without a declared equivalent"| stop["Stop with via ID and required span"]
+  s5 -->|"Unresolved reference transfer"| unsupported["Stop with via ID"]
+  s5 -->|"Duplicate or unmapped die bypass"| bypassError["Stop with the option or port ID"]
   s5 -->|"Deck"| s6["6. Run bounded batches and admit complete probe vectors"]
   s6 <-->|"RunSolver"| ng{{"ngspice"}}
-  s6 -->|"Capture, die rail range checks, receiver margins, edge alignment and optional decision sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
+  s6 -->|"Capture and rail checks, optional sensitivity check"| out[/"Inspection and sealed artifact ledger"/]
   s1 -->|"no channel simulations"| out
+  out -->|"Match inputs and intersect lane timing requirements"| budget["Strobe slack, limiting lanes and shift interval or unavailable reason"]
   out -->|"After all three sweep runs"| compare["Compare common probes and check resolution and rail ranges before combining margins"]
 ```
 
@@ -338,9 +606,10 @@ flowchart LR
   s1 -->|"Copper"| s2
   s2 -->|"Rlgc"| s3
   s3 -->|"Netlist"| s4
+  s4 -->|"Unresolved reference transfer"| unsupported["Stop with via ID"]
   s4 -->|"Deck"| s5
   s5 <-->|"await RunSolver"| engine["local native ngspice"]
-  s5 -->|"Capture, die rail range checks, receiver margins, edge alignment and optional decision sensitivity check"| output["Inspection and sealed artifact ledger"]
+  s5 -->|"Capture and rail checks, optional sensitivity check"| output["Inspection and sealed artifact ledger"]
 ```
 
 ```mermaid
@@ -375,15 +644,19 @@ PRBS7 uses 127 unit intervals. Quiet channels use one unit interval from time
 zero. A default clock-only or short-literal capture shows the time trace. Set
 `duration` for a longer recording or to run PRBS15 or PRBS31. Explicit durations
 are used as supplied.
-IBIS defaults to the typical corner.
+Specify one IBIS corner or use the three-column sweep.
 
 ### 2D RLGC calculation
+
+Standard runs [sum weak neighbors](docs/simulation-accuracy.md#when-weak-neighbors-add-up)
+before dropping parallel coupling. Dense buses can require larger field solves.
 
 The 2D resistance, inductance, conductance and capacitance (RLGC) calculation takes rectangular conductors, reference planes and dielectric layers.
 It returns per-unit-length capacitance, inductance, DC resistance, and coefficients for dielectric and skin loss.
 
 ```mermaid
 flowchart LR
+  section["All scoped wires in each parallel section"] --> crossSection
   crossSection["Cross-section geometry"] --> panels["Plan and build boundary panels"]
   panels --> fields["Calculate electrostatic fields and loss coefficients"]
   fields --> matrices["Check reciprocity and passivity"]

@@ -18,6 +18,11 @@
 threshold: 85
 
 domain:
+  independent: sharing no unknown voltage or current with another solved circuit
+  job: one electrically connected set of devices sent to a solver process
+  device: a named circuit element with electrical terminals
+  linear: relating voltages and currents by superposition
+  cancellation: a request to stop active solver processes and skip queued work
   strobe: a clock edge received alongside data to mark when to sample it
   clock: a periodic signal used as a time reference
   ambiguous: having multiple possible transmitted edges for one observed crossing

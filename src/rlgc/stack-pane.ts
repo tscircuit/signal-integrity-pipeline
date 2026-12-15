@@ -3,6 +3,7 @@ import { routeCanvas, routeDisplayItems, routeText, routeTones } from "../board"
 import type { CrossSection, Dielectric } from "../model"
 import { bandArc } from "./band-arc"
 import type { RlgcMatrices } from "./cross-section"
+import { normalizeMutual } from "./normalize-mutual"
 import { paneCoordinate } from "./pane-coordinate"
 
 /**
@@ -116,21 +117,19 @@ export function stackPane({
           a,
           b,
           k: Math.max(
-            Math.abs(line.capacitanceFaradsPerMeter[i][j]) /
-              Math.sqrt(
-                line.capacitanceFaradsPerMeter[i][i] *
-                  line.capacitanceFaradsPerMeter[j][j],
-              ),
-            Math.abs(line.externalInductanceHenriesPerMeter[i][j]) /
-              Math.sqrt(
-                line.externalInductanceHenriesPerMeter[i][i] *
-                  line.externalInductanceHenriesPerMeter[j][j],
-              ),
+            normalizeMutual({
+              matrix: line.capacitanceFaradsPerMeter,
+              positions: [i, j],
+            }),
+            normalizeMutual({
+              matrix: line.externalInductanceHenriesPerMeter,
+              positions: [i, j],
+            }),
           ),
         }
       }),
     )
-    .filter((pair) => pair.k >= 0.005)
+    .filter((pair) => pair.k > 0)
     .sort((p, q) => q.k - p.k)
   for (const pair of routeDisplayItems({ items: pairs, limit: 60 })) {
     const [from, to] = [pair.a.xMm, pair.b.xMm]

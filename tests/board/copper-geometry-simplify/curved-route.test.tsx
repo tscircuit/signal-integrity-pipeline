@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import { measureChordDistanceMm } from "../../../src/board/copper/measure-chord-distance-mm"
 import {
@@ -20,6 +21,7 @@ test("reduces sampled curve points within one micrometre of the route", async ()
   const [trace] = cju(circuit).pcb_trace.list()
   assert(trace.route.length >= points.length + 2)
   const { wires } = extractCopperGeometry({
+    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
     circuit,
     copperScope: copperExperiment({ circuit }).scope,
   })
