@@ -8,6 +8,19 @@ This draft implements the pipeline entry of [RFC #28](https://github.com/tscircu
 
 ## How to use it?
 
+For a complete Circuit JSON board, pass `...simulationStackup(circuitJson)` into
+the solver input alongside IBIS sources, corner and supply model. The helper
+keeps every record and projects one shared `dielectric_characteristics[].frequency_hz`
+onto a copy of the stackup. Scalar laminate values need
+`dielectric_properties_frequency_hz`. A row may use nominal permittivity if
+applicable at that frequency. Values tagged at another frequency are excluded.
+
+Supply uniform copper conductivity and RMS roughness (mm), laminate loss,
+and symmetric mask thickness, permittivity and loss. Explicit zero thickness
+means bare copper. Missing data or an ambiguous frequency raises a diagnostic.
+A fabricator preset alone may lack loss and roughness. The example below
+shows how to provide materials directly instead.
+
 ```tsx
 import { simulation } from "@tscircuit/core"
 
@@ -601,7 +614,9 @@ flowchart LR
   s3["ChannelNetlistSolver<br/>Compile one IBIS model per step"]
   s4["ChannelNetworkAssemblySolver<br/>All planned channel simulations, one item per step"]
   s5["ChannelTransientAnalysisSolver<br/>Run a bounded batch per async step"]
-  board["Board"] --> s0
+  input["Circuit JSON"] -->|simulationStackup| board["Board"]
+  input -->|Missing or ambiguous material data| rejected["Diagnostic"]
+  board --> s0
   s0 -->|"Experiments"| s1
   s1 -->|"Copper"| s2
   s2 -->|"Rlgc"| s3

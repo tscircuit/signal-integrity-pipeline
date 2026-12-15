@@ -9,6 +9,7 @@ const ROOT = [
   "ChannelTransientAnalysisSolver",
   "Diagnostic",
   "RoutedPipelineSolver",
+  "simulationStackup",
   "stackupFromCircuitJson",
   "strobeBudget",
   "transmittedBits",

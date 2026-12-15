@@ -124,6 +124,7 @@ export {
   type SimulationPcbDriverReceiverChannel,
   type SimulationPcbTransientChannelSimulation,
 } from "./signals"
+export { simulationStackup } from "./simulation-stackup"
 export {
   type CopperLayer,
   type DielectricLayer,
