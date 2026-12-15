@@ -13,6 +13,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
+import { syntheticPhysics } from "../examples/synthetic-physics.ts"
 
 const exec = promisify(execFile)
 const root = fileURLToPath(new URL("../", import.meta.url))
@@ -27,6 +28,7 @@ const run = async (executable, args, cwd) => {
   } catch (error) {
     throw Error(
       `${executable} ${args.join(" ")}\n${error.stdout ?? ""}\n${error.stderr ?? error.message}`,
+      { cause: error },
     )
   }
 }
@@ -112,13 +114,14 @@ try {
   // A board without transient channel simulations admits nothing and never reaches the native capability.
   await writeFile(
     join(consumer, "input.json"),
-    JSON.stringify({ circuitJson: [], ibisSources: {} }),
+    JSON.stringify({ ...syntheticPhysics, circuitJson: [], ibisSources: {} }),
   )
   const smoke = `
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {
   RoutedPipelineSolver,
+  Diagnostic,
   ChannelTransientAnalysisSolver,
   stackupFromCircuitJson,
   transmittedBits,
@@ -136,6 +139,10 @@ const solver = new RoutedPipelineSolver({
 })
 solver.solve()
 assert.deepEqual(solver.getOutput().channelSimulations, [])
+await assert.rejects(
+  createNativeSolver()({solver:'ngspice',files:{'../bad':'x'},args:[],outputFiles:[]}),
+  (error) => Diagnostic.from(error)?.code === 'file_path',
+)
 const publicFunctions = [
   ChannelTransientAnalysisSolver,
   stackupFromCircuitJson,
@@ -185,7 +192,7 @@ const circuitJson: CircuitJson = [{
 /** Type-check the public pipeline against a host-supplied Circuit JSON type. */
 const simulate = async (circuitJson: CircuitJson): Promise<RoutedInspection> => {
   const ibisSources = await loadIbisSources({ circuitJson, baseDir: '.' })
-  const problem: Board = { circuitJson, ibisSources }
+  const problem: Board = { ...${JSON.stringify(syntheticPhysics)}, circuitJson, ibisSources }
   const solver = new RoutedPipelineSolver({ input: problem, context: { runSolver, progress: () => {} } })
   await solver.solveAsync()
   return solver.getOutput()
@@ -220,7 +227,7 @@ void simulate
     await run(bun, ["smoke.mjs"], consumer)
     console.log("Packed Bun contract: passed")
   } catch (error) {
-    if (error.message.includes("ENOENT"))
+    if (error.cause?.code === "ENOENT")
       console.log("Packed Bun smoke: skipped (set BUN to the executable)")
     else throw error
   }

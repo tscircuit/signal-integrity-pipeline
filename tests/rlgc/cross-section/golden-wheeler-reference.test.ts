@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import type { CrossSection } from "../../../src/model"
 import { calculateRlgc } from "../../../src/rlgc"
 import {
@@ -17,13 +18,19 @@ test("golden stage 3: skin resistance equals Wheeler's rule recomputed independe
   // the same smooth L(n), so a larger gap would be a units, constant or wall-direction error.
   const pair: CrossSection = {
     conductors: [-0.375, 0.375].map((x, i) => ({
+      conductivitySm: syntheticPhysics.materials.copperConductivitySm,
       conductorId: `m${i}`,
       xMm: x,
       zMm: 0.5,
       widthMm: 0.5,
       thicknessMm: 0.035,
     })),
-    planes: [{ zMm: 0 }],
+    planes: [
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        zMm: 0,
+      },
+    ],
     dielectricLayers: [
       {
         zMm: 0,

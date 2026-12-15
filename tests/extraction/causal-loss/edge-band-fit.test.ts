@@ -10,9 +10,8 @@ const FASTER_RISE_SECONDS = 250e-12
 /** The five-pole fit starts at 20 MHz and spans a frequency ratio of 125. */
 const BAND_START_HZ = 20e6
 const BAND_RATIO = 125
-/** Resolve errors between the fit samples and estimate dC/d ln(f). */
-const BAND_STEPS = 200
-const SLOPE_FREQUENCY_RATIO = 1.01
+/** Resolve peaks between the 201 fit samples. */
+const BAND_STEPS = 10_000
 /** Bound each response error against its analytic limit. */
 const RELATIVE_TOLERANCE = 0.05
 
@@ -20,7 +19,6 @@ test("uses a passive five-pole fit when the edge fits within its band", () => {
   const band = {
     riseSeconds: COVERED_RISE_SECONDS,
     lowestStimulusFrequencyHz: BAND_START_HZ,
-    maximumCrossoverRate: 0,
   }
   const poles = causalLossPoles(band)
   assert.equal(poles.length, 5)
@@ -39,13 +37,11 @@ test("uses a passive five-pole fit when the edge fits within its band", () => {
     const response = causalLossResponse({ frequency, poles })
     const skin = Math.sqrt(frequency)
     const conductance = response.dielectricReal / (2 * Math.PI * frequency)
-    const higher = causalLossResponse({
-      frequency: frequency * SLOPE_FREQUENCY_RATIO,
-      poles,
-    })
-    const slope =
-      (higher.dielectricCapacitance - response.dielectricCapacitance) /
-      Math.log(SLOPE_FREQUENCY_RATIO)
+    // Differentiate each Debye term exactly with respect to log frequency.
+    const slope = poles.reduce((sum, { rate, dielectric }) => {
+      const x = rate / (2 * Math.PI * frequency)
+      return sum - 2 * dielectric * (x / (1 + x * x)) ** 2
+    }, 0)
     assert.ok(Math.abs(response.skinReal / skin - 1) < RELATIVE_TOLERANCE)
     assert.ok(Math.abs(response.skinImaginary / skin - 1) < RELATIVE_TOLERANCE)
     assert.ok(

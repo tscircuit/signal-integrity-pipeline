@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { promisify } from "node:util"
+import type { DiagnosticInit } from "../kernel"
 import type { SolverRequest, SolverResult } from "../solver"
 import { contained } from "./contained"
 import { fail } from "./diagnostics"
@@ -38,16 +39,15 @@ export async function runNativeRequest({
       await writeFile(target, body, { signal })
     }
     signal?.throwIfAborted()
+    const env: NodeJS.ProcessEnv = { ...process.env, OMP_NUM_THREADS: "1" }
+    if (request.nativeBinaryRaw) delete env.SPICE_ASCIIRAWFILE
+    else env.SPICE_ASCIIRAWFILE = "1"
     const pending = exec(tools.ngspice ?? "ngspice", request.args, {
       cwd: directory,
       maxBuffer: Infinity,
       signal,
       killSignal: "SIGKILL",
-      env: {
-        ...process.env,
-        OMP_NUM_THREADS: "1",
-        SPICE_ASCIIRAWFILE: "1",
-      },
+      env,
     })
     // execFile can reject on abort before the process has exited.
     const closed = new Promise<void>((resolve) =>
@@ -60,7 +60,14 @@ export async function runNativeRequest({
       signal?.throwIfAborted()
       const detail = error as ExecFileException
       const logs = `\n${detail.stdout ?? ""}\n${detail.stderr ?? ""}`
-      fail("native_solver", `${request.solver}: ${detail.message}${logs}`)
+      const code = detail.code ?? detail.signal
+      let upstream: DiagnosticInit["upstream"]
+      if (code != null) upstream = { source: request.solver, code }
+      fail("native_solver", `${request.solver}: ${detail.message}${logs}`, {
+        cause: error,
+        subjects: [{ kind: "solver", id: request.solver }],
+        upstream,
+      })
     } finally {
       await closed
     }
@@ -69,9 +76,12 @@ export async function runNativeRequest({
     const root = await realpath(directory)
     for (const path of request.outputFiles) {
       try {
+        let encoding: BufferEncoding = "utf8"
+        if (request.nativeBinaryRaw && path === "waveform.raw")
+          encoding = "base64"
         files[path] = await readFile(
           contained({ root, path: await realpath(join(directory, path)) }),
-          { encoding: "utf8", signal },
+          { encoding, signal },
         )
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error

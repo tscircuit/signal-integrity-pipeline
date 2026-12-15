@@ -1,9 +1,9 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import type { IbisConversionMetadata } from "@tscircuit/ibis-to-spice"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { createNativeSolver } from "../../../src/adapters"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
-import { withIbisCorner } from "../../../src/pipeline/with-ibis-corner"
 import { DdrStrobe } from "../../fixtures/ddr-strobe"
 import { renderSignals } from "../../fixtures/signal-render"
 import {
@@ -30,7 +30,8 @@ test.skipIf(
     }
     const solver = new RoutedPipelineSolver({
       input: {
-        circuitJson: withIbisCorner({ circuitJson, ibisCorner: "typical" }),
+        ...syntheticPhysics,
+        circuitJson,
         ibisSources,
         accuracy: "standard",
         nearbyGapMm: 1,

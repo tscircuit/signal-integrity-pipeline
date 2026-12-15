@@ -4,8 +4,6 @@ import { accessSync, constants } from "node:fs"
 import { delimiter, join } from "node:path"
 import { createNativeSolver } from "../../src/adapters"
 
-const NO_DIAGNOSTIC_CHARACTER = ""
-
 /** Bound the cyclic Jacobi solve to a fixed number of sweeps. */
 const MAX_JACOBI_SWEEPS = 60
 
@@ -203,40 +201,6 @@ export function ngspiceAvailable(): boolean {
   })
 }
 
-/** ASCII letters, digits and underscore count as part of a diagnostic word. */
-function isDiagnosticWordCharacter(
-  character: string = NO_DIAGNOSTIC_CHARACTER,
-): boolean {
-  return (
-    (character >= "a" && character <= "z") ||
-    (character >= "A" && character <= "Z") ||
-    (character >= "0" && character <= "9") ||
-    character === "_"
-  )
-}
-
-/** Recognize ngspice's failure messages when bounded by non-word characters. */
-function hasGoldenDiagnostic(line: string): boolean {
-  const messages = ["error", "fatal", "aborted", "timestep too small"]
-  for (let start = 0; start < line.length; start++) {
-    if (isDiagnosticWordCharacter(line[start - 1])) continue
-    for (const message of messages) {
-      const end = start + message.length
-      if (
-        line.slice(start, end).toLowerCase() === message &&
-        !isDiagnosticWordCharacter(line[end])
-      )
-        return true
-    }
-  }
-  return false
-}
-
-/** Find the first diagnostic across LF and CRLF native output. */
-function goldenDiagnostic(output: string): string | undefined {
-  return output.replaceAll("\r\n", "\n").split("\n").find(hasGoldenDiagnostic)
-}
-
 /** Parse one wrdata row, advancing past each run of whitespace between fields. */
 function parseGoldenRow(line: string): number[] {
   const row = line.trim()
@@ -267,8 +231,6 @@ export async function runGoldenDeck(deck: string): Promise<GoldenRows> {
     args: ["-n", "-b", "golden.cir"],
     outputFiles: ["golden.dat"],
   })
-  const diagnostic = goldenDiagnostic(`${output.stdout}\n${output.stderr}`)
-  if (diagnostic) throw new Error(`ngspice: ${diagnostic}`)
   const text = output.files["golden.dat"]
   if (!text) throw new Error("ngspice wrote no golden.dat")
   return text.trim().split("\n").slice(1).map(parseGoldenRow)

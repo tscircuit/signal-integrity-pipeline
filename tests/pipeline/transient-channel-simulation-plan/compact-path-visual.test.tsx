@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { assertPlanDrawingSnapshot } from "../../fixtures/plan-drawing-snapshot"
 import { differentialIbis } from "../../fixtures/routed-visual-fixture"
@@ -12,6 +13,7 @@ test("summarizes a receiver path that exceeds the detailed row limit", async () 
     expectedErrors: ["pcb_trace_missing_error", "pcb_port_not_connected_error"],
   })
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { "models/sn65hvd72.ibs": differentialIbis },
   })

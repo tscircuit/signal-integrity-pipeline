@@ -1,9 +1,9 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { createNativeSolver } from "../../../src/adapters"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
-import { withIbisCorner } from "../../../src/pipeline/with-ibis-corner"
 import {
   loadVendorModel,
   vendorAvailable,
@@ -34,7 +34,8 @@ test.skipIf(
     }
     const solver = new RoutedPipelineSolver({
       input: {
-        circuitJson: withIbisCorner({ circuitJson, ibisCorner: "typical" }),
+        ...syntheticPhysics,
+        circuitJson,
         ibisSources,
         accuracy: "standard",
         nearbyGapMm: 1,

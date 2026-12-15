@@ -217,6 +217,7 @@ export function inspectBoardPins({
   ports: Iterable<InspectionBoard["pinMap"][string]>
 }): InspectedPins {
   return inspectPins({
+    corner: "typical",
     circuit: board.circuit,
     sources: { [deviceAsset]: text },
     ports: new Set(ports),

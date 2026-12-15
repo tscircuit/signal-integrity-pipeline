@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { DaisyChainFixture } from "../../fixtures/daisy-chain-fixture"
 import { expectPlanPcbSnapshot } from "../../fixtures/plan-pcb-snapshot"
@@ -11,6 +12,7 @@ test("a routed load past the declared receiver remains an extracted trace", asyn
     <DaisyChainFixture routeFinalLeg />,
   )
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { "models/sn74lvc1g04.ibs": routedVisualIbis },
   })

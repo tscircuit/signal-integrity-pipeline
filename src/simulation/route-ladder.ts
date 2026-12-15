@@ -9,8 +9,8 @@ interface RouteLadderNode {
 
 /** The stamped lines, per-wire nodes and cell statistics of a route ladder. */
 export interface RouteLadder {
-  /** Local sheet diffusion time by cell for mixed stacks. Null marks a half-space. */
-  cellPlaneTimes?: (number | null)[]
+  /** Local sheet diffusion time by cell for mixed stacks. */
+  cellPlaneTimes?: number[]
   lines: string[]
   cells: number
   maximumDelaySeconds: number

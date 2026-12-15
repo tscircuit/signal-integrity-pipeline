@@ -17,7 +17,7 @@ Each extracted trace keeps both physical contacts. The netlist stage checks thei
 Removing an extracted trace or series passive from the receiver graph must disconnect its two ends.
 An alternate path reports the physical contacts and distinguishes an entirely routed loop from a bypass through ideal wiring.
 `CopperGeometryExtractionSolver` models scoped traces, vias, reference pours, and pad contacts. It groups wires into sections with consistent nearby copper and reference surfaces.
-`TransmissionLineRlgcSolver` screens nearby wire pairs for coupling and calculates per-unit-length RLGC matrices for each coupled group.
+`TransmissionLineRlgcSolver` calculates joint per-unit-length RLGC matrices for each scoped parallel section.
 Planning validates the package matrices for the mapped pins and records any capacitance sign conversion and the source SHA-256. The package converter accepts scalar `[Pin]` and `[Package]` values and local lumped `[Define Package Model]` matrices with pipe comments. External `.pkg` lookup and distributed package sections are unsupported.
 
 The package uses one branch for each merged rail pin group. Multiple board pins in a group must already share a board node. Rail branches with zero DC resistance use the board bias. The die clamp biases a rail behind nonzero series resistance. Scalar shunt capacitance uses the buffer’s pulldown reference, and a coupled package with separate ground banks uses circuit ground for its shared matrix reference.
@@ -30,9 +30,9 @@ flowchart LR
   source["Board · Circuit JSON and IBIS sources"] --> plan["pipeline: channel planning, package admission and declared aggressor states"]
   plan --> manifest["Transient channel simulation plan manifest"]
   plan -->|"Experiments"| sections["board: scoped copper, straight sections and reference planes"]
-  sections -->|"Copper"| fields["rlgc: quasi-TEM cross-sections and pair screening"]
+  sections -->|"Copper"| fields["rlgc: joint quasi-TEM cross-sections"]
   fields -->|"Rlgc"| netlist["simulation + buffers: ideal source groups, electrical nodes, compiled IBIS buffers and probes"]
-  netlist -->|"Netlist"| network["simulation: coupled ladders, via and oblique corrections, one deck"]
+  netlist -->|"Netlist"| network["simulation: coupled ladders, shared direction groups for oblique and crossing samples, via corrections, one deck"]
   network -->|"Deck"| transient["simulation: independent ngspice transients in bounded batches"]
   transient -->|"Capture"| output["pipeline: planning-order captures and the sealed artifact ledger"]
   plan -->|"no channel simulations"| output
@@ -77,18 +77,22 @@ Core#5286 emits JLC preset plating (0.018 mm), preserving explicit imported stac
 ## Routed coupling
 
 `board` admits candidate nets within the scope radius. A simulation's
-`nearby_copper_inclusion_distance` sets it; otherwise the caller's
-`nearbyGapMm` does, which defaults to 32 mm.
-`extraction/route-coupling.ts` solves parallel pairs before assembling final
-cross-sections; either normalized mutual C or L at least 0.5% retains the pair.
-The selected scope and omitted pairs are recorded.
+`nearby_copper_inclusion_distance` takes precedence over `nearbyGapMm`.
+With neither specified, the farthest two points of a bounding rectangle
+are opposite corners. Use the diagonal of the outline bounds, or the
+declared width and height for rectangular boards without an outline.
+Missing dimensions require a caller distance. This assumes copper stays
+within the board. Layer adjacency and net association still apply.
+The search describes geometry and carries no electrical error guarantee.
+
+All modes calculate pair values from the joint section matrix.
+This includes shielding by other wires in the same section.
 
 ```mermaid
 flowchart LR
   board[Physical routed copper] --> cap[Board candidate-net admission and reference slicing]
-  cap --> pair[Extraction solved parallel pair screen]
-  pair --> field[Extraction retained 2D cross-sections]
-  field --> ladder[Simulation route-arc energy assembly]
+  cap --> joint[Solve full parallel section]
+  joint --> ladder[Simulation route-arc energy assembly]
   ladder --> native[Bounded native transient runs]
   native --> verdict[Candidate capture, unqualified]
 ```
@@ -125,7 +129,7 @@ flowchart LR
   s1["CopperGeometryExtractionSolver<br/>All planned channel simulations, one item per step"]
   s2["TransmissionLineRlgcSolver<br/>All planned channel simulations, one item per step"]
   s3["ChannelNetlistSolver<br/>Compile one IBIS model per step"]
-  s4["ChannelNetworkAssemblySolver<br/>All planned channel simulations, one item per step"]
+  s4["ChannelNetworkAssemblySolver<br/>Join coincident contacts with independent zero-volt constraints and assemble one deck at a time"]
   s5["ChannelTransientAnalysisSolver<br/>Run a bounded batch per async step"]
   board["Board"] --> s0
   s0 -->|"Experiments"| s1
@@ -190,12 +194,11 @@ found this is in PR #84.
 The ladder uses one pole set for both skin and dielectric loss. The five-pole
 fit spans 20 MHz to 2.5 GHz. It covers edges whose doubled bandwidth estimate
 (`2 × 0.35 / fastest rise time`) is at most 2.5 GHz, switching IBIS patterns
-whose longest bit run estimates a half-cycle of at most 25 ns, and conductor
-skin crossovers of at most 25 MHz. Repeating patterns count runs across the
+with a period of at most 50 ns and a longest hold of at most 25 ns. Repeating patterns count runs across the
 pattern boundary. The existing nine-pole fit is used outside these bounds and
 for independent square-wave sources. Both sets have positive Foster branch
 weights and negative real poles. The dielectric correction uses the selected
-set so each fit matches the field capacitance at 1 GHz.
+set so each fit matches the field capacitance at the declared material frequency.
 
 Each dielectric relaxation pole for a diagonally dominant shunt uses one
 series RC branch per terminal. The resistor voltage is the terminal voltage
@@ -340,7 +343,7 @@ For frequency `f` in Hz, multiply the dielectric loss coefficient (F/m) by `2πf
 Multiply the skin resistance coefficient (Ω/m/√Hz) by `√f` for the high-frequency skin contribution in Ω/m.
 The calculation also returns the conductor-only skin coefficient, obtained with fixed reference planes.
 
-Interfaces in a half-space extend by the requested number of cross-section spans. Between two reference planes, padding is measured in the lateral field decay length (plane spacing divided by π). Each shielded region is limited to 3072 boundary panels before dense matrix allocation.
+Interfaces in a half-space extend by the requested number of cross-section spans. Between two reference planes, padding is measured in the lateral field decay length (plane spacing divided by π). The region keeps every planned panel; dense field memory grows with the square of the panel count.
 
 ```mermaid
 flowchart LR

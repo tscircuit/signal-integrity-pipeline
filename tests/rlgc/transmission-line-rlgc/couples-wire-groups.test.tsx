@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import {
   channelCopperScope,
   getSourcePortConnectivityMapFromCircuitJson,
@@ -12,8 +13,9 @@ import { fixtureExperiment } from "../../fixtures/routed-copper"
 import { solveCopperExperiment } from "../../fixtures/transmission-line-rlgc"
 import { renderCoreSignals } from "../../support/core-render"
 
-test("screens pairs by electric and magnetic coupling", async () => {
+test("keeps weak neighbors and reports joint matrix entries at both mesh densities", async () => {
   const materials = {
+    ...syntheticPhysics.materials,
     maskThicknessMm: 0,
     maskRelativePermittivity: 1,
     maskLossTangent: 0,
@@ -24,55 +26,35 @@ test("screens pairs by electric and magnetic coupling", async () => {
       spacingMm: 5,
       thicknessMm: 0.4,
       refinement: 1,
-      groups: [[0], [1], [2]],
-      decisions: [false, false, false],
     },
     {
       spacingMm: 5,
       thicknessMm: 0.4,
       refinement: 2,
-      groups: [[0, 1, 2]],
-      decisions: [true, false, true],
     },
     {
       spacingMm: 16,
       thicknessMm: 0.4,
       refinement: 2,
-      groups: [[0], [1], [2]],
-      decisions: [false, false, false],
     },
     {
       spacingMm: 0.3,
       thicknessMm: 0.4,
-      groups: [[0, 1, 2]],
-      decisions: [true, true, true],
     },
     {
       spacingMm: 16,
       thicknessMm: 0.4,
-      groups: [[0], [1], [2]],
-      decisions: [false, false, false],
     },
     {
       spacingMm: 4,
       thicknessMm: 1.6,
-      groups: [[0, 1, 2]],
-      decisions: [true, true, true],
     },
     {
       spacingMm: 3,
       thicknessMm: 0.4,
-      groups: [[0, 1, 2]],
-      decisions: [true, false, true],
     },
   ]
-  for (const {
-    spacingMm,
-    thicknessMm,
-    groups,
-    decisions,
-    refinement = 1,
-  } of cases) {
+  for (const { spacingMm, thicknessMm, refinement = 1 } of cases) {
     const circuit = await renderCoreSignals(
       <ReturnAgreement spacingMm={spacingMm} thicknessMm={thicknessMm} />,
     )
@@ -113,11 +95,21 @@ test("screens pairs by electric and magnetic coupling", async () => {
     solver.solve()
     const { solvedWireSections, pairCouplings, crossSectionSolutions } =
       solver.getOutput().rlgc!
+    {
+      const c = solvedWireSections[0].rlgcMatrices.capacitanceFaradsPerMeter
+      for (const pair of pairCouplings) {
+        const [i, j] = pair.wireIndices
+        assert.equal(
+          pair.normalizedMutualCapacitance,
+          Math.abs(c[i][j]) / Math.sqrt(c[i][i] * c[j][j]),
+        )
+      }
+    }
     assert.deepEqual(
       solvedWireSections.map(({ wires }) =>
         wires.map(({ wireIndex }) => wireIndex),
       ),
-      groups,
+      [[0, 1, 2]],
     )
     assert.deepEqual(
       pairCouplings.map(({ wireIndices }) => wireIndices),
@@ -129,7 +121,7 @@ test("screens pairs by electric and magnetic coupling", async () => {
     )
     assert.deepEqual(
       pairCouplings.map(({ isCoupled }) => isCoupled),
-      decisions,
+      [true, true, true],
     )
     assert.deepEqual(
       new Set(

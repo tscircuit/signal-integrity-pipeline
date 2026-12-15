@@ -1,7 +1,6 @@
 import type { CircuitJsonUtilObjects } from "@tscircuit/circuit-json-util"
 import { getPinName } from "../../board"
 import type { Diagnostic } from "../../kernel"
-import { INVALID_NEARBY_GAP_MESSAGE } from "../validate-nearby-gap-mm"
 import { describeBypass } from "./describe-bypass"
 import { describePartOrPin } from "./describe-part-or-pin"
 import type { PlanFault } from "./fault"
@@ -12,21 +11,19 @@ import type { PlanTopology } from "./visual-topology"
 /** State the problem supported by the diagnostic's board and path evidence. */
 export function describePlanFailure({
   issue,
-  error,
   paths,
   topology,
   fault,
   db,
 }: {
   issue?: Diagnostic
-  error: unknown
   paths: readonly PlanPath[]
   topology?: PlanTopology
   fault: PlanFault
   db: CircuitJsonUtilObjects
 }): string {
-  if (error instanceof Error && error.cause === "nearbyGapMm")
-    return INVALID_NEARBY_GAP_MESSAGE
+  if (issue?.subjects.some((subject) => subject.kind === "option"))
+    return issue.text
   const path = fault.incompletePaths[0]
   if (issue?.code === "circuit_schema" || issue?.code === "ibis_asset")
     return issue.message
@@ -34,7 +31,7 @@ export function describePlanFailure({
     issue?.code === "simulation_timing" ||
     issue?.code === "ibis_asset_missing"
   )
-    return issue.message.slice(issue.code.length + 2)
+    return issue.text
   if (path) {
     const { fromSourcePortId, toSourcePortId, legLabel } = path
     const fromPart = findPinPart({ sourcePortId: fromSourcePortId, db })?.name
@@ -54,7 +51,7 @@ export function describePlanFailure({
     return `${names[0]} has no board pad to drive ${driver?.legLabel || "the signal"}.`
   }
   if (issue?.code === "channel_fanout") {
-    if ("rejections" in issue) return issue.message.slice(issue.code.length + 2)
+    if ("rejections" in issue) return issue.text
     if (issue.hint) return issue.hint
   }
   if (issue?.code === "channel_fanout" && fault.sourceTraceIds.size) {

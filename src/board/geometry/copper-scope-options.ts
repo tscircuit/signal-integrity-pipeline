@@ -9,5 +9,5 @@ export interface CopperScopeOptions {
   channelSourceIds: ReadonlySet<SourcePortId | SourceNetId>
   referenceSourceIds: ReadonlySet<SourcePortId | SourceNetId>
   railSourceIds: ReadonlySet<SourcePortId | SourceNetId>
-  distanceMm: number
+  distanceMm?: number
 }

@@ -21,6 +21,8 @@ const RAISED = [
   "circuit_schema",
   "converter_version",
   "electrical_input",
+  "via_diameter_required",
+  "via_diameter_unexpected",
   "file_path",
   "floating_source",
   "ibis_asset",

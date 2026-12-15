@@ -5,6 +5,7 @@ import type {
 import type { IbisSources } from "../buffers"
 import { safeId } from "../kernel"
 import { listChannelSimulations } from "./channel-simulation-declarations"
+import { fail } from "./diagnostics"
 import type { PreparedChannelSimulation } from "./prepared-channel-simulation"
 import { prepareChannelSimulation } from "./signals"
 import { validateNearbyGapMm } from "./validate-nearby-gap-mm"
@@ -29,8 +30,14 @@ export function prepareChannelSimulationById({
       simulationPcbTransientChannelSimulationId,
   )
   if (matches.length !== 1)
-    throw new Error(
+    fail(
+      "simulation_reference",
       `Expected exactly one transient channel simulation ${simulationPcbTransientChannelSimulationId}`,
+      {
+        subjects: [
+          { kind: "record", id: simulationPcbTransientChannelSimulationId },
+        ],
+      },
     )
   return prepareChannelSimulation({
     boardCircuitJson: circuit,

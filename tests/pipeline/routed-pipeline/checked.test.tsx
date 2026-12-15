@@ -16,7 +16,10 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
       },
     })
     const solver = new RoutedPipelineSolver({
-      input: { ...input, accuracy: "checked" },
+      input: {
+        ...input,
+        accuracy: { mode: "checked", voltageV: 0.01, timeSeconds: 100e-12 },
+      },
       context: { runSolver: createNativeSolver(), progress: () => undefined },
     })
     await solver.solveAsync()

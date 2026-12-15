@@ -21,7 +21,7 @@ export function experimentManifest({
     ({ id, name, warnings, modeling }) => ({
       simulationPcbTransientChannelSimulationId: id,
       name,
-      ibisCorner: modeling.ibisCorner ?? "typical",
+      ibisCorner: modeling.ibisCorner,
       warnings,
     }),
   )
@@ -39,6 +39,10 @@ export function experimentManifest({
       channelSimulations,
       models,
       accuracy,
+      ibisSwitchingCoefficientTolerance:
+        input.ibisSwitchingCoefficientTolerance ?? 0,
+      referenceEdgeLimitMm: input.referenceEdgeLimitMm,
+      viaCoaxDiameterMm: input.viaCoaxDiameterMm,
       materials,
       supplyImpedance,
     }),

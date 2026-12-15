@@ -38,10 +38,36 @@ test("uses continuous edge references from two separate pours", async () => {
       </>
     ),
   })
-  const solver = new CopperGeometryExtractionSolver(
-    copperExperiment({ circuit }),
+  const input = copperExperiment({ circuit })
+  assert.throws(() => new CopperGeometryExtractionSolver(input).solve(), {
+    code: "stackup",
+  })
+  assert.throws(
+    () =>
+      new CopperGeometryExtractionSolver({
+        ...input,
+        referenceEdgeLimitMm: 0.25,
+      }).solve(),
+    { code: "stackup" },
   )
+  assert.throws(
+    () =>
+      new CopperGeometryExtractionSolver({
+        ...input,
+        referenceEdgeLimitMm: NaN,
+      }).solve(),
+    { code: "simulation_scope" },
+  )
+  const solver = new CopperGeometryExtractionSolver({
+    ...input,
+    referenceEdgeLimitMm: 2,
+  })
   solver.solve()
+  assert.ok(
+    solver
+      .getOutput()
+      .copper!.warnings.some((w) => w.includes("Reference edge approximation")),
+  )
   const { sections } = solver.getOutput().copper!
   assert.deepEqual(
     sections.map(({ startMm, endMm }) => [startMm, endMm]),

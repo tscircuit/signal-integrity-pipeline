@@ -4,7 +4,7 @@ import { scopeFor, scopeTrace } from "../../../fixtures/copper-scope-board"
 import { ThroughHoleViaBoard } from "../../../fixtures/copper-scope-cases"
 import { renderCoreSignals } from "../../../support/core-render"
 
-test("through-hole barrels reach layers beyond their connected copper", async () => {
+test("either barrel span enters the XY candidate set", async () => {
   for (const allowBlindAndBuriedVias of [false, true]) {
     const circuit = await renderCoreSignals(
       <ThroughHoleViaBoard allowBlindAndBuriedVias={allowBlindAndBuriedVias} />,
@@ -14,12 +14,7 @@ test("through-hole barrels reach layers beyond their connected copper", async ()
     assert.deepEqual(via.layers, ["top", "inner1"])
     const neighbor = scopeTrace({ circuit, name: "NEIGHBOR" }).pcb_trace_id
     const scope = scopeFor({ circuit })
-    assert.equal(
-      scope.extractedPcbTraceIds.includes(neighbor),
-      !allowBlindAndBuriedVias,
-    )
-    const expectedVias = []
-    if (!allowBlindAndBuriedVias) expectedVias.push(via.pcb_via_id)
-    assert.deepEqual(scope.extractedPcbViaIds, expectedVias)
+    assert(scope.extractedPcbTraceIds.includes(neighbor))
+    assert.deepEqual(scope.extractedPcbViaIds, [via.pcb_via_id])
   }
 })

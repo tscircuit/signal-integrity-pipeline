@@ -1,4 +1,5 @@
 import { type ConnectivityMap, sourceNetMembers } from "../board"
+import { fail } from "./diagnostics"
 import type { MappedPackageRail } from "./ibis-package-bindings-shared"
 
 /** Reject mapped rail pins that would join distinct board nets at one package branch. */
@@ -30,8 +31,21 @@ export function validateMergedRailNets({
       railsByMatrixPinName.set(matrixPinName, rail)
     }
     if (!rail.netMembers.has(sourcePortIdByPackagePinName[packagePinName]))
-      throw new Error(
+      fail(
+        "supply_short",
         `${componentName}: merged package pins ${packagePinName} and ${rail.packagePinName} require the same board net`,
+        {
+          subjects: [
+            {
+              kind: "record",
+              id: sourcePortIdByPackagePinName[packagePinName],
+            },
+            {
+              kind: "record",
+              id: sourcePortIdByPackagePinName[rail.packagePinName],
+            },
+          ],
+        },
       )
   }
 }

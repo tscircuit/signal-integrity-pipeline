@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { assertPlanDrawingSnapshot } from "../../fixtures/plan-drawing-snapshot"
 import { differentialIbis } from "../../fixtures/routed-visual-fixture"
@@ -22,6 +23,7 @@ test("draws the whole board with the open differential leg diagnostic in red", a
     expectedErrors: ["pcb_trace_missing_error", "pcb_port_not_connected_error"],
   })
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { "models/sn65hvd72.ibs": differentialIbis },
   })

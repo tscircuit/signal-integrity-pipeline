@@ -32,13 +32,14 @@ export function prepareChannelSimulation(
     options
   const nearbyGapMm =
     channelSimulation.nearby_copper_inclusion_distance ?? options.nearbyGapMm
+  const ibisCorner = channelSimulation.ibis_corner ?? "typical"
   const { circuit, ...selection } = selectChannelSimulation(options)
   const inspection = {
     ...selection,
     circuit,
     sources,
     nearbyGapMm,
-    corner: channelSimulation.ibis_corner,
+    corner: ibisCorner,
   }
   const signalPins = inspectSignalPins(inspection)
   const scopedPins = scopeSignalPins({ ...inspection, signalPins })
@@ -64,6 +65,7 @@ export function prepareChannelSimulation(
   const traceContacts = prepareTraceContacts(scoped)
   const pruned = withUsedIbisModels(scoped)
   const supplied = prepareSignalSettings({
+    ibisCorner,
     pruned,
     signalPins,
     scopedPins,
