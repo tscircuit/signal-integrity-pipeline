@@ -1,11 +1,13 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import { routedVisualFixture } from "../../fixtures/routed-visual"
 
 test("carries explicit dielectric materials from planning to the RLGC artifact", async () => {
   const { root: fixture } = await routedVisualFixture()
   const materials = {
+    ...syntheticPhysics.materials,
     maskThicknessMm: 0,
     maskRelativePermittivity: 3.1,
     maskLossTangent: 0.02,

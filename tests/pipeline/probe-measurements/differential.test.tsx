@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { formatSpiceVectors } from "../../../src/observation"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import {
@@ -18,6 +19,7 @@ test("only the actual positive-minus-negative voltage gets differential logic gu
   })
   const solver = new RoutedPipelineSolver({
     input: {
+      ...syntheticPhysics,
       circuitJson,
       ibisSources: { "models/sn65hvd72.ibs": differentialIbis },
       nearbyGapMm: 1,

@@ -90,7 +90,10 @@ test.skipIf(!path || !models)(modelSelection, async () => {
   for (const distanceMm of [0, -1, NaN, Infinity]) {
     assert.throws(
       () => prepareChannelSimulations({ circuit: addr, sources, distanceMm }),
-      { message: "Copper search gap must be finite and positive (mm)." },
+      {
+        code: "simulation_scope",
+        subjects: [{ kind: "option", id: "nearbyGapMm" }],
+      },
     )
   }
   assert.deepEqual(

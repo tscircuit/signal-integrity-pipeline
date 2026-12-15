@@ -7,12 +7,14 @@ export function captureBoard(input: Board): Board {
   return Object.freeze({
     circuitJson: structuredClone(input.circuitJson),
     ibisCorner: input.ibisCorner,
-    accuracy: input.accuracy,
+    accuracy: snapshot(input.accuracy),
     nearbyGapMm: input.nearbyGapMm,
     ibisSwitchingCoefficientTolerance: input.ibisSwitchingCoefficientTolerance,
     captureDrivers: input.captureDrivers,
     disabledAggressorPorts: snapshot(input.disabledAggressorPorts),
     supplyImpedance: snapshot(input.supplyImpedance),
+    referenceEdgeLimitMm: input.referenceEdgeLimitMm,
+    viaCoaxDiameterMm: snapshot(input.viaCoaxDiameterMm),
     materials: snapshot(input.materials),
     ibisSources: captureIbisSources(input.ibisSources),
   })

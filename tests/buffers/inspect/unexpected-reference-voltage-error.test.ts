@@ -19,7 +19,7 @@ test("reference voltage lookup rethrows an unrelated IBIS error", async () => {
     },
   }
   assert.throws(
-    () => referenceVoltages({ buffer }),
+    () => referenceVoltages({ corner: "typical", buffer }),
     (error) => error === failure,
   )
 })

@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import type { CrossSection } from "../../../src/model"
 import { calculateRlgc } from "../../../src/rlgc"
 import { copper, DC_RESISTANCE_TOLERANCE } from "../../fixtures/rlgc-golden"
@@ -10,6 +11,7 @@ test("golden stage 3: DC resistance R = rho l / A", () => {
   const section: CrossSection = {
     conductors: [
       {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
         conductorId: "cu",
         xMm: -0.3,
         zMm: 0.4825,
@@ -25,7 +27,16 @@ test("golden stage 3: DC resistance R = rho l / A", () => {
         conductivitySm: 3.5e7,
       },
     ],
-    planes: [{ zMm: 0 }, { zMm: 1 }],
+    planes: [
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        zMm: 0,
+      },
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        zMm: 1,
+      },
+    ],
     dielectricLayers: [
       {
         zMm: 0,

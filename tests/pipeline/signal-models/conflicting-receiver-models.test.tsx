@@ -24,7 +24,8 @@ test("rejects two IBIS model selections for one receiver port", async () => {
   assert.throws(
     () => prepareChannelSimulations({ circuit, sources: receiverModelSources }),
     {
-      message: `Conflicting IBIS models for source port ${port}: "LVC1G04_IN_33" and "AlternateInput".`,
+      code: "ibis_model_choice",
+      subjects: [{ kind: "record", id: port }],
     },
   )
 })

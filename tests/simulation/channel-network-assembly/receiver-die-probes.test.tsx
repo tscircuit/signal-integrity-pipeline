@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import type { Probe } from "../../../src/model"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import { DaisyChainFixture } from "../../fixtures/daisy-chain-fixture"
@@ -28,6 +29,7 @@ async function assembledProbes({
   })
   const solver = new RoutedPipelineSolver({
     input: {
+      ...syntheticPhysics,
       circuitJson,
       ibisSources: { "models/sn74lvc1g04.ibs": ibis },
     },
@@ -52,13 +54,10 @@ test("probeAtReceiverDie records the receiver at its die under the pin probe's n
     probeAtReceiverDie: true,
     ibis: quietDriverIbis,
   })
-  assert.deepEqual(
-    pin.map((probe) => probe.name),
-    ["DATA_0"],
-  )
+  assert.equal(pin[0].name, "DATA_0")
   assert.deepEqual(
     die.map((probe) => probe.name),
-    ["DATA_0"],
+    pin.map((probe) => probe.name),
   )
   assert.equal(die[0].simulationVoltageProbeId, pin[0].simulationVoltageProbeId)
   assert.notEqual(die[0].signalNode, pin[0].signalNode)

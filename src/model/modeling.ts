@@ -10,8 +10,8 @@ export interface Modeling {
   parallelRailPins?: Readonly<
     Record<SourcePort["source_port_id"], readonly string[]>
   >
-  ibisCorner?: IbisCorner
-  /** Also record each receiver at its IBIS die pad. */
+  ibisCorner: IbisCorner
+  /** Record each receiver at its IBIS die pad instead of its PCB pin. */
   probeAtReceiverDie?: boolean
   /** Physical DC sources identified during planning across IBIS references. */
   dcRailSourceIds?: readonly string[]
@@ -20,6 +20,13 @@ export interface Modeling {
     readonly resistanceOhms: number
     readonly inductanceH: number
     readonly capacitanceF?: number
+    /** One caller-specified series RLC across each selected buffer's shared die rails. */
+    readonly dieBypass?: readonly {
+      readonly signal: NonNullable<Modeling["channelReference"]>
+      readonly capacitanceF: number
+      readonly resistanceOhms: number
+      readonly inductanceH: number
+    }[]
   }
   channelReference?:
     | {

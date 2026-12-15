@@ -7,8 +7,10 @@ import * as node from "../../src/adapters"
 // (Type-only exports are pinned by `bun run typecheck` of the consumer tests, not here.)
 const ROOT = [
   "ChannelTransientAnalysisSolver",
+  "Diagnostic",
   "RoutedPipelineSolver",
   "stackupFromCircuitJson",
+  "strobeBudget",
   "transmittedBits",
 ]
 const NODE = ["createNativeSolver", "loadIbisSources"]

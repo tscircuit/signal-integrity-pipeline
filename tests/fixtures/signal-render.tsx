@@ -1,4 +1,5 @@
 import type React from "react"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import type { CircuitJson } from "../../src/board"
 import type { IbisSources } from "../../src/buffers"
 import type { Experiment } from "../../src/model"
@@ -48,6 +49,7 @@ export function prepareChannelSimulations({
 }): PreparedChannelSimulation[] {
   return listChannelSimulations(circuit).map((channelSimulation) =>
     prepareChannelSimulationById({
+      ibisCorner: "typical",
       circuit,
       sources,
       simulationPcbTransientChannelSimulationId:
@@ -66,7 +68,7 @@ export function plannedExperiment({
   ibisSources: IbisSources
 }): Experiment {
   const root = new RoutedPipelineSolver({
-    input: { circuitJson, ibisSources },
+    input: { ...syntheticPhysics, circuitJson, ibisSources },
     context: {
       runSolver: async () => {
         throw new Error("channel planning needs no native solver")

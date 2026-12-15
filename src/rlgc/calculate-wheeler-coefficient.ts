@@ -1,6 +1,8 @@
-import { defaultCopperConductivitySm } from "../board"
 import { MILLIMETERS_PER_METER } from "./calculate-skin-coefficients-shared"
-import { VACUUM_PERMEABILITY_H_PER_M } from "./cross-section-types"
+import {
+  referenceConductivitySm,
+  VACUUM_PERMEABILITY_H_PER_M,
+} from "./cross-section-types"
 
 /** Wheeler resistance per sqrt(Hz) from inductances with walls receded by +step and -step. */
 export function calculateWheelerCoefficient({
@@ -19,7 +21,7 @@ export function calculateWheelerCoefficient({
   return (
     (gradient *
       Math.sqrt(
-        (Math.PI * VACUUM_PERMEABILITY_H_PER_M) / defaultCopperConductivitySm,
+        (Math.PI * VACUUM_PERMEABILITY_H_PER_M) / referenceConductivitySm,
       )) /
     VACUUM_PERMEABILITY_H_PER_M
   )

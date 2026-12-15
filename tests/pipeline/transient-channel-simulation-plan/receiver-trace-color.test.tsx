@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { DaisyChainFixture } from "../../fixtures/daisy-chain-fixture"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
@@ -12,6 +13,7 @@ test("draws a receiver pin in the color of the trace reaching it", async () => {
     expectedErrors: ["pcb_trace_missing_error", "pcb_port_not_connected_error"],
   })
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { [inverterModelPath]: routedVisualIbis },
   })

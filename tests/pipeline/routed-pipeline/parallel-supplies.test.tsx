@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import type { IbisConversionMetadata } from "@tscircuit/ibis-to-spice"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { createNativeSolver } from "../../../src/adapters"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import { DdrStrobe } from "../../fixtures/ddr-strobe"
@@ -10,7 +11,6 @@ import {
   vendorAvailable,
   vendorModels,
 } from "../../fixtures/vendor-models"
-import { withProbeAtReceiverDie } from "../../support/with-probe-at-receiver-die"
 
 test.skipIf(
   process.env.SI_NATIVE_TESTS !== "1" ||
@@ -21,7 +21,7 @@ test.skipIf(
   "parallel power and ground balls reach separate physical package branches",
   async () => {
     const circuitJson = await renderSignals({
-      tree: <DdrStrobe parallel />,
+      tree: <DdrStrobe parallel probeAtReceiverDie />,
       expectedErrors: ["pcb_port_not_connected_error"],
     })
     const ibisSources = {
@@ -30,7 +30,8 @@ test.skipIf(
     }
     const solver = new RoutedPipelineSolver({
       input: {
-        circuitJson: withProbeAtReceiverDie({ circuitJson }),
+        ...syntheticPhysics,
+        circuitJson,
         ibisSources,
         accuracy: "standard",
         ibisCorner: "typical",

@@ -2,6 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import type { SourceTrace } from "circuit-json"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import { RoutedPipelineSolver } from "../../src/pipeline"
 import { dieNodes } from "../../src/simulation/netlist/die-nodes"
 import { probesAtReceiverDie } from "../../src/simulation/netlist/probes-at-receiver-die"
@@ -39,14 +40,20 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(
       },
     }
     const solver = new RoutedPipelineSolver({
-      input: { circuitJson: circuit, ibisSources: sources },
+      input: {
+        ...syntheticPhysics,
+        circuitJson: circuit,
+        ibisSources: sources,
+      },
       context: port,
     })
     solver.solveUntilStage("ChannelTransientAnalysisSolver")
     const result = solver.experimentsAfter("ChannelNetworkAssemblySolver")[0]
       .deck!
     assert.equal(
-      result.probes.length,
+      result.probes.filter(
+        (p) => !p.simulationVoltageProbeId.startsWith("die_rail_"),
+      ).length,
       3,
       "differential receiver and both physical legs",
     )
@@ -57,9 +64,9 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(
     )
     const atDie = new RoutedPipelineSolver({
       input: {
+        ...syntheticPhysics,
         circuitJson: withProbeAtReceiverDie({ circuitJson: circuit }),
         ibisSources: sources,
-        ibisCorner: "typical",
       },
       context: port,
     })

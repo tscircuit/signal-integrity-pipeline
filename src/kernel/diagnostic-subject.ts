@@ -1,14 +1,17 @@
-/** What the diagnostic is about, so messages (#51, #52) can name records, not just say "failed". */
+export const subjectKinds = [
+  "record",
+  "lane",
+  "cell",
+  "experiment",
+  "probe",
+  "model",
+  "artifact",
+  "option",
+  "solver",
+] as const
+
+/** A record or input identified independently of display text. */
 export interface DiagnosticSubject {
-  kind:
-    | "record"
-    | "lane"
-    | "cell"
-    | "experiment"
-    | "probe"
-    | "model"
-    | "artifact"
-    | "option"
-    | "solver"
+  kind: (typeof subjectKinds)[number]
   id: string
 }

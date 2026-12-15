@@ -14,7 +14,7 @@ function endpoint({ wire, point }: Parameters<RouteEndpoint>[0]): string {
   return `n${wire.wireIndex}_${point.join("_")}`
 }
 
-test("keeps nine poles when the integrated conductor crossover is too high", async () => {
+test("keeps five poles across conductor crossovers for the same in-band input", async () => {
   const { circuitJson, copperScope } = await renderRoutedCopper()
   const fields = new TransmissionLineRlgcSolver({
     ...solveCopperExperiment(fixtureExperiment({ circuitJson, copperScope })),
@@ -47,5 +47,10 @@ test("keeps nine poles when the integrated conductor crossover is too high", asy
   })
   assert.ok(covered.lines.some((line) => line.startsWith("RARCQ4")))
   assert.ok(!covered.lines.some((line) => line.startsWith("RARCQ5")))
-  assert.ok(highCrossover.lines.some((line) => line.startsWith("RARCQ8")))
+  assert.ok(highCrossover.lines.some((line) => line.startsWith("RARCQ4")))
+  assert.ok(!highCrossover.lines.some((line) => line.startsWith("RARCQ5")))
+  assert.notDeepEqual(
+    covered.lines.filter((line) => line.startsWith("RARCQ")),
+    highCrossover.lines.filter((line) => line.startsWith("RARCQ")),
+  )
 })

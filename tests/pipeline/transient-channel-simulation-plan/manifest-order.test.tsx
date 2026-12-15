@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
 import { inverterModelPath } from "../../fixtures/two-trace-plan-input"
@@ -13,10 +14,12 @@ test("manifest bytes do not depend on the order of supplied model paths", async 
     ["models/unused.ibs", "| unused fixture"],
   ]
   const first = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: Object.fromEntries(entries),
   })
   const second = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: Object.fromEntries(entries.toReversed()),
   })

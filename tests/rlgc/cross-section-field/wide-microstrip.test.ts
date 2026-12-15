@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import type { CrossSection } from "../../../src/model"
 import { calculateCapacitanceMatrix, calculateRlgc } from "../../../src/rlgc"
 
@@ -7,6 +8,7 @@ test("layered/mask energy sensitivity and Wheeler loss approach the analytic par
   const crossSection: CrossSection = {
     conductors: [
       {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
         conductorId: "s",
         xMm: 0,
         zMm: 0.2,
@@ -14,7 +16,12 @@ test("layered/mask energy sensitivity and Wheeler loss approach the analytic par
         thicknessMm: 0.035,
       },
     ],
-    planes: [{ zMm: 0 }],
+    planes: [
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        zMm: 0,
+      },
+    ],
     dielectricLayers: [
       {
         zMm: 0,

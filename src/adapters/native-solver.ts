@@ -20,6 +20,9 @@ export function createNativeSolver({
   return Object.assign(
     (request: SolverRequest, signal?: AbortSignal) =>
       queue(() => runNativeRequest({ request, tools, signal }), signal),
-    { maxConcurrentRuns: maxConcurrentRuns ?? DEFAULT_MAX_CONCURRENT_RUNS },
+    {
+      nativeBinaryRaw: true as const,
+      maxConcurrentRuns: maxConcurrentRuns ?? DEFAULT_MAX_CONCURRENT_RUNS,
+    },
   )
 }

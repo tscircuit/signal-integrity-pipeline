@@ -3,6 +3,7 @@ import type {
   SimulationPcbDriverReceiverChannel,
   SimulationPcbTransientChannelSimulation,
 } from "../board"
+import { fail } from "./diagnostics"
 import type { ScopedSignalPins } from "./scoped-signal-pins"
 import type { SignalPins } from "./signal-pins"
 import { validateSignalGraph } from "./validate-signal-graph"
@@ -26,7 +27,9 @@ export function validateSignalPins({
     const pin = pins.get(port)
     if (!pin || driven.has(port) || pin.buffer.type !== "output") continue
     const drivers = `Signal "${name}" has two drivers: the listed driver and ${port} (IBIS model "${pin.buffer.name}").`
-    throw new Error(`${drivers} Exactly one pin drives a signal.`)
+    fail("channel_net", `${drivers} Exactly one pin drives a signal.`, {
+      subjects: [{ kind: "record", id: port }],
+    })
   }
   validateSignalGraph({
     circuit,

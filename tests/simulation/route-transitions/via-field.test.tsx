@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import { routeTransitions } from "../../../src/simulation"
 import { copperExperiment } from "../../fixtures/copper-geometry-board"
@@ -21,7 +22,12 @@ test("through-via field approaches independent quadratic element capacitance for
       innerPlanes,
     })
     const { scope } = copperExperiment({ circuit })
-    const geometry = extractCopperGeometry({ circuit, copperScope: scope })
+    const geometry = extractCopperGeometry({
+      referenceEdgeLimitMm: 2,
+      copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+      circuit,
+      copperScope: scope,
+    })
     const groundPort = cju([...circuit]).source_net.getWhere({
       name: "GND",
     })!.source_net_id

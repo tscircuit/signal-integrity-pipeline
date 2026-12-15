@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { createNativeSolver } from "../../../src/adapters"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import {
@@ -34,6 +35,7 @@ test.skipIf(
     }
     const solver = new RoutedPipelineSolver({
       input: {
+        ...syntheticPhysics,
         circuitJson: withProbeAtReceiverDie({ circuitJson }),
         ibisSources,
         accuracy: "standard",
@@ -44,20 +46,13 @@ test.skipIf(
     })
     await solver.solveAsync()
     const [channel] = solver.getOutput().channelSimulations
-    {
-      const timing = channel.measurements.find(
-        (m) => m.name === "DATA_0",
-      )?.strobe
-      assert.equal(timing?.clockProbe, "STROBE_0")
-      assert.equal(timing?.completeEdges, 14)
-      assert.equal(timing?.ambiguousEdges, 0)
-      assert.equal(timing?.missedEdges, 0)
-      for (const t of [
-        timing?.minimumBeforeSeconds,
-        timing?.minimumAfterSeconds,
-      ])
-        assert.ok(t && t > 1.17e-9 && t < 1.21e-9)
-    }
+    const timing = channel.measurements.find((m) => m.name === "DATA_0")?.strobe
+    assert.equal(timing?.clockProbe, "STROBE_0")
+    assert.equal(timing?.completeEdges, 14)
+    assert.equal(timing?.ambiguousEdges, 0)
+    assert.equal(timing?.missedEdges, 0)
+    for (const t of [timing?.minimumBeforeSeconds, timing?.minimumAfterSeconds])
+      assert.ok(t && t > 1.17e-9 && t < 1.21e-9)
   },
   120_000,
 )

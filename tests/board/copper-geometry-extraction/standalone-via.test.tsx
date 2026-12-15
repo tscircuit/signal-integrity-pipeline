@@ -37,7 +37,10 @@ test("connects a required bottom pad through a scoped standalone via", async () 
     required: ["Bottom"],
   })
   assert(input.scope.extractedPcbViaIds.includes(via.pcb_via_id))
-  const solver = new CopperGeometryExtractionSolver(input)
+  const solver = new CopperGeometryExtractionSolver({
+    ...input,
+    referenceEdgeLimitMm: 2,
+  })
   solver.solve()
   const geometry = solver.getOutput().copper!
   const contact = geometry.padContacts.find(({ layer }) => layer === "bottom")

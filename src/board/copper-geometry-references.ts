@@ -34,6 +34,7 @@ export function findWireReferences({
   const occupied: ReferenceSurface[] = []
   if (below) occupied.push(below.reference)
   if (above) occupied.push(above.reference)
-  if (occupied.length) return occupied
-  return findEdgeReference({ point, surfaces, signal, wire, interval })
+  const limitMm = geometry.referenceEdgeLimitMm
+  if (occupied.length || limitMm === undefined) return occupied
+  return findEdgeReference({ limitMm, point, surfaces, signal, wire, interval })
 }

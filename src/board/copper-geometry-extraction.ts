@@ -33,6 +33,8 @@ export class CopperGeometryExtractionSolver extends BaseSolver {
   override _step(): void {
     this.circuit ??= cloneCircuitJson(this.input.circuitJson)
     this.steps ??= stepCopperGeometryExtraction({
+      referenceEdgeLimitMm: this.input.referenceEdgeLimitMm,
+      copperConductivitySm: this.input.materials.copperConductivitySm,
       circuit: this.circuit,
       copperScope: this.input.scope,
     })

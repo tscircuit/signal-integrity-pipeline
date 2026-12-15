@@ -6,6 +6,8 @@ import {
   useRef,
   useState,
 } from "react"
+import { readPhysics } from "../../examples/read-physics"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import type {
   ChannelSimulation,
   InspectorInput,
@@ -113,6 +115,10 @@ export function useSimulation(): SimulationState {
     check,
     start: async ({ input, simulation, onCapture }) => {
       if (active.current) return
+      const declarations = window.prompt(
+        `Paste board physics JSON. Synthetic example only: ${JSON.stringify(syntheticPhysics)}`,
+      )
+      if (declarations === null) return
       const controller = new AbortController()
       active.current = controller
       setSolver("running")
@@ -120,7 +126,13 @@ export function useSimulation(): SimulationState {
       setCompleted(0)
       setSummary("")
       try {
+        const physics = readPhysics(declarations)
+        if (physics.nearbyGapMm !== undefined)
+          throw new Error(
+            "Use the Workbench copper radius control instead of nearbyGapMm in board physics.",
+          )
         const result = await runLocalSimulation({
+          physics,
           input,
           simulation,
           signal: controller.signal,
