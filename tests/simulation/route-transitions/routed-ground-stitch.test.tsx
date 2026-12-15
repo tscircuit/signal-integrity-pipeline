@@ -8,7 +8,7 @@ import { requireReturnPath } from "../../../src/simulation/require-return-path"
 import { copperExperiment } from "../../fixtures/copper-geometry-board"
 import { renderViaAntipadCoupon } from "../../fixtures/via-antipad-coupon"
 
-test("a via on a routed ground trace is not found as a return stitch", async () => {
+test("a via on a routed ground trace stitches a ground reference change", async () => {
   const circuit = await renderViaAntipadCoupon({
     topAntipadMm: 0.4,
     bottomAntipadMm: 0.4,
@@ -35,10 +35,8 @@ test("a via on a routed ground trace is not found as a return stitch", async () 
     groundPort: db.source_net.getWhere({ name: "GND" })!.source_net_id,
   })
   const via = records.find((record) => record.kind === "via")!
-  assert.equal(via.nearestGroundVia, null)
-  assert.equal(via.unresolvedReturn, true)
-  assert.throws(() => requireReturnPath(records), {
-    code: "supply_reference",
-    subjects: [{ kind: "record", id: via.id }],
-  })
+  assert.equal(via.nearestGroundVia, stitch.pcb_via_id)
+  assert.equal(via.unresolvedReturn, undefined)
+  assert.ok(Number(via.returnInductanceH) > 0)
+  assert.doesNotThrow(() => requireReturnPath(records))
 })

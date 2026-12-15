@@ -5,7 +5,10 @@ import {
   findPadContactWire,
   findWireReferences,
   getSourcePortConnectivityMapFromCircuitJson,
+  getTraceMembers,
+  getViaMembers,
   polygonContains,
+  readCopperVia,
   resolveRouteVias,
   type SourceNetId,
   type SourcePortId,
@@ -89,19 +92,17 @@ export function routeTransitions({
   const db = cju([...circuit])
   const connectivity = getSourcePortConnectivityMapFromCircuitJson(db.toArray())
   const ground = sourceNetMembers({ connectivity, memberId: groundPort })
-  const sources = db.source_trace.list()
+  const traceMembers = new Map(
+    db.source_trace
+      .list()
+      .map((trace) => [trace.source_trace_id, getTraceMembers(trace)]),
+  )
   const vias = db.pcb_via.list()
-  const groundVias = vias.filter((via) => {
-    if (via.source_net_id && ground.has(via.source_net_id)) return true
-    return sources.some((source) => {
-      if (source.source_trace_id !== via.source_trace_id) return false
-      const ids = [
-        ...source.connected_source_port_ids,
-        ...(source.connected_source_net_ids ?? []),
-      ]
-      return ids.some((id) => ground.has(id))
-    })
-  })
+  const groundVias = vias.filter((via) =>
+    getViaMembers({ db, via: readCopperVia(via), traceMembers }).some((id) =>
+      ground.has(id),
+    ),
+  )
   const traces = db.pcb_trace.list()
   for (const trace of traces) {
     const traceId = trace.pcb_trace_id
