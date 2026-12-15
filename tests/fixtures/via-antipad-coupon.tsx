@@ -3,11 +3,15 @@ import type { CircuitJson } from "../../src/board"
 import { renderCoreBoard } from "../support/core-render"
 import { CopperTrace } from "./copper-geometry-board"
 
-/** A six-layer, 1 mm coupon with one 0.20 mm pad / 0.10 mm drill through via. */
+/**
+ * A six-layer, 1 mm coupon with one 0.20 mm pad / 0.10 mm drill through via.
+ * `stitches` places GND vias; `routedStitches` routes a GND trace through one.
+ */
 export function renderViaAntipadCoupon({
   topAntipadMm,
   bottomAntipadMm,
   stitches = [],
+  routedStitches = [],
   innerPlanes = false,
   adjacent = false,
   powerReference = false,
@@ -15,6 +19,7 @@ export function renderViaAntipadCoupon({
   topAntipadMm: number
   bottomAntipadMm: number
   stitches?: number[]
+  routedStitches?: number[]
   innerPlanes?: boolean
   adjacent?: boolean
   powerReference?: boolean
@@ -58,6 +63,20 @@ export function renderViaAntipadCoupon({
               holeDiameter={0.1}
               outerDiameter={0.2}
               connectsTo="net.GND"
+            />
+          </Fragment>
+        ))}
+        {routedStitches.map((y, index) => (
+          <Fragment key={y}>
+            <CopperTrace
+              name={`S${index + 1}`}
+              net="net.GND"
+              startX={-1}
+              endX={1}
+              startY={y}
+              endLayer="bottom"
+              width={0.1}
+              points={[{ x: 1, y: 0, via: true, toLayer: "bottom" }]}
             />
           </Fragment>
         ))}
