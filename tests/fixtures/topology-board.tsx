@@ -1,6 +1,7 @@
 import { Circuit, simulation } from "@tscircuit/core"
 import type { PcbDriverReceiverChannelProps } from "@tscircuit/props"
 import type { JSX, ReactNode } from "react"
+import { syntheticStackup } from "../../examples/synthetic-stackup"
 import type {
   CircuitJson,
   SimulationPcbDriverReceiverChannel,
@@ -86,7 +87,7 @@ async function renderTopologyBoard(children: ReactNode): Promise<CircuitJson> {
     </board>,
   )
   await circuit.renderUntilSettled()
-  return circuit.getCircuitJson()
+  return syntheticStackup({ circuitJson: circuit.getCircuitJson() })
 }
 
 /** Emit the channel while leaving strict routing checks to the test. */

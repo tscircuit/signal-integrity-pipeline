@@ -345,19 +345,15 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       )
     })
     const { maskThicknessSource } = extracted
-    const maskDescription = {
-      stackup: "stackup",
-      explicit: "explicit material option",
-    }[maskThicknessSource]
     const warnings = [
       ...extracted.warnings,
       ...transitions.warnings,
       ...models.flatMap((model) => model.warnings),
       [
         stackupLabel,
-        `mask thickness ${materials.maskThicknessMm} mm (${maskDescription}).`,
+        `mask thickness ${materials.maskThicknessMm} mm (${maskThicknessSource}).`,
         `Mask er=${materials.maskRelativePermittivity}, tan(delta)=${materials.maskLossTangent}`,
-        `and laminate tan(delta)=${materials.laminateLossTangent}; permittivities declared at ${materials.permittivityFrequencyHz} Hz by caller.`,
+        `and laminate tan(delta)=${materials.laminateLossTangent}; permittivities declared at ${materials.permittivityFrequencyHz} Hz in pcb_stackup.`,
       ].join(" "),
       "No artificial DC shunts. Open copper may lack a defined DC operating point. Coincident contacts and union joins are ideal shorts.",
       [

@@ -1,4 +1,4 @@
-import type { Board } from "../model"
+import type { Dielectric } from "../model"
 import { fail } from "./diagnostics"
 import { type CircuitJson, validateCircuitRecords } from "./schema"
 import { stackupFrequency } from "./stackup-frequency"
@@ -6,7 +6,7 @@ import { stackupLayer } from "./stackup-layer"
 import { uniformValue } from "./uniform-value"
 
 /** The selected layer geometry and the corresponding electrical inputs. */
-export type SimulationStackup = Pick<Board, "circuitJson" | "materials">
+type SimulationStackup = { circuitJson: CircuitJson; materials: Dielectric }
 
 /** Read one complete material profile from the board without changing caller records. */
 export function simulationStackup(circuitJson: CircuitJson): SimulationStackup {

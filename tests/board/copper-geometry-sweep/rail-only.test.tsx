@@ -1,6 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
+import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import {
   CopperTrace,
@@ -23,7 +23,7 @@ test("keeps nearby rail copper without emitting rail-only sections", async () =>
   })
   assert.equal(copperScope.nearbyRailPcbTraceIds.length, 1)
   const { wires, sections } = extractCopperGeometry({
-    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope,
   })

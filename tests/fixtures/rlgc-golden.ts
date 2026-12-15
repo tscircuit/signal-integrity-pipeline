@@ -1,4 +1,4 @@
-import { syntheticPhysics } from "../../examples/synthetic-physics"
+import { syntheticMaterials } from "../../examples/synthetic-physics"
 import type { Matrix } from "../../src/kernel"
 import type { CrossSection } from "../../src/model"
 import { calculateCapacitanceMatrix } from "../../src/rlgc"
@@ -58,7 +58,7 @@ export function centred({
   const section: CrossSection = {
     conductors: [
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         conductorId: "s",
         xMm: 0,
         zMm: (b - t) / 2,
@@ -68,11 +68,11 @@ export function centred({
     ],
     planes: [
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         zMm: 0,
       },
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         zMm: b,
       },
     ],
@@ -178,11 +178,11 @@ export function recededInductance({
         planes: section.planes.map((p) => {
           if (p.zMm < section.conductors[0].zMm)
             return {
-              conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+              conductivitySm: syntheticMaterials.copperConductivitySm,
               zMm: p.zMm - offsetMm,
             }
           return {
-            conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+            conductivitySm: syntheticMaterials.copperConductivitySm,
             zMm: p.zMm + offsetMm,
           }
         }),

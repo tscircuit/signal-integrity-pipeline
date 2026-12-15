@@ -1,5 +1,6 @@
 import type React from "react"
 import { syntheticPhysics } from "../../examples/synthetic-physics"
+import { syntheticStackup } from "../../examples/synthetic-stackup"
 import type { CircuitJson } from "../../src/board"
 import type { IbisSources } from "../../src/buffers"
 import type { Experiment } from "../../src/model"
@@ -32,7 +33,7 @@ export async function renderSignals({
       errors.length > 0 &&
       errors.every((record) => expectedErrors.includes(record.type))
     )
-      return records
+      return syntheticStackup({ circuitJson: records })
     throw error
   }
 }

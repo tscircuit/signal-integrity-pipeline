@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
+import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import {
   channelCopperScope,
   extractCopperGeometry,
@@ -50,12 +50,12 @@ test("a diverging pair couples less than at constant closest spacing", async () 
     distanceMm: 1,
   })
   const geometry = extractCopperGeometry({
-    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: scope,
   })
   const materials: Dielectric = {
-    ...syntheticPhysics.materials,
+    ...syntheticMaterials,
     maskThicknessMm: 0.02,
     maskRelativePermittivity: 3.3,
     maskLossTangent: 0.025,

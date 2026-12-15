@@ -1,6 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
+import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import {
   CopperPad,
@@ -27,7 +27,7 @@ test("keeps the three sides of a closed route", async () => {
     ),
   })
   const geometry = extractCopperGeometry({
-    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: copperExperiment({ circuit }).scope,
   })

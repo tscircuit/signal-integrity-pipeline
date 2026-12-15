@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
+import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { CopperGeometryExtractionSolver } from "../../../src/board"
 import { TransmissionLineRlgcSolver } from "../../../src/rlgc"
 import { routeLadder, routeOblique } from "../../../src/simulation"
@@ -33,7 +33,7 @@ test("includes an oblique wire pair at the copper-edge cutoff", async () => {
   expect(experiment.copper!.wires).toHaveLength(2)
 
   const materials = {
-    ...syntheticPhysics.materials,
+    ...syntheticMaterials,
     maskThicknessMm: 0.02,
     maskRelativePermittivity: 3.3,
     maskLossTangent: 0.025,

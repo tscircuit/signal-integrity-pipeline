@@ -34,7 +34,10 @@ export function stackupFrequency(stack: PcbStackup): number {
       {
         subjects: [
           ...subjects,
-          { kind: "option", id: "materials.permittivityFrequencyHz" },
+          {
+            kind: "option",
+            id: "pcb_stackup.layers.dielectric_characteristics.frequency_hz",
+          },
         ],
         hint: "Supply one shared dielectric_characteristics[].frequency_hz across layers. Match dielectric_properties_frequency_hz on single-frequency laminate layers.",
       },

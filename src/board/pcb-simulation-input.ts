@@ -1,11 +1,12 @@
+import type { Board } from "../model"
 import { fail } from "./diagnostics"
 import type { CircuitJson } from "./schema"
-import { type SimulationStackup, simulationStackup } from "./simulation-stackup"
+import { simulationStackup } from "./simulation-stackup"
 
 /** Return PCB inputs only when the file declares a routed simulation. */
 export function pcbSimulationInput(
   circuitJson: CircuitJson,
-): SimulationStackup | undefined {
+): Pick<Board, "circuitJson"> | undefined {
   if (!Array.isArray(circuitJson))
     fail("circuit_schema", "Expected a Circuit JSON record array")
   if (
@@ -15,5 +16,6 @@ export function pcbSimulationInput(
     )
   )
     return undefined
-  return simulationStackup(circuitJson)
+  simulationStackup(circuitJson)
+  return { circuitJson }
 }

@@ -33,7 +33,7 @@ import {
 } from "../simulation"
 import type { SolverContext } from "../solver"
 import { type CornerRun, cornerExtremes } from "./corner-extremes"
-import { type BoardInput, captureBoard } from "./plan/capture-board"
+import { captureBoard } from "./plan/capture-board"
 import { type ProbeMeasurement, probeMeasurements } from "./probe-measurements"
 import { resolutionCheck } from "./resolution-check"
 import { resolutionTrials } from "./resolution-trials"
@@ -132,10 +132,7 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
   private output?: RoutedInspection
   readonly context: SolverContext
   /** Preserve exact model bytes while keeping runtime capabilities outside immutable input. */
-  constructor({
-    input,
-    context,
-  }: { input: BoardInput; context: SolverContext }) {
+  constructor({ input, context }: { input: Board; context: SolverContext }) {
     super(captureBoard(input))
     this.context = context
   }
@@ -155,7 +152,7 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
     input,
     context,
   }: {
-    input: Omit<BoardInput, "ibisCorner">
+    input: Omit<Board, "ibisCorner">
     context: SolverContext
   }): Promise<CornerSweep> {
     const board = captureBoard({ ...input, ibisCorner: "minimum" })

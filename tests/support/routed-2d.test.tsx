@@ -1,7 +1,7 @@
 import { beforeAll, describe, test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticPhysics } from "../../examples/synthetic-physics"
+import { syntheticMaterials } from "../../examples/synthetic-physics"
 import {
   type CircuitJson,
   channelCopperScope,
@@ -74,7 +74,7 @@ async function routeFixture(): Promise<RouteFixture> {
     distanceMm: 1,
   })
   const geometry = extractCopperGeometry({
-    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: scope,
   })
@@ -90,7 +90,7 @@ async function routeFixture(): Promise<RouteFixture> {
 
 /** Assumed materials for the routed 2D fixture. */
 const materials: Dielectric = {
-  ...syntheticPhysics.materials,
+  ...syntheticMaterials,
   maskThicknessMm: 0.02,
   maskRelativePermittivity: 3.3,
   maskLossTangent: 0.025,
@@ -267,7 +267,7 @@ test("solves overlapping copper as equipotential patches", async () => {
     distanceMm: 1,
   })
   const merged = extractCopperGeometry({
-    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit: mergedCircuit,
     copperScope: mergedScope,
   })
@@ -310,7 +310,7 @@ describe("oblique route", () => {
       distanceMm: 1,
     })
     geometry = extractCopperGeometry({
-      copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+      copperConductivitySm: syntheticMaterials.copperConductivitySm,
       circuit,
       copperScope: scope,
     })
@@ -403,7 +403,7 @@ describe("via-in-pad route", () => {
       distanceMm: 1,
     })
     viaGeometry = extractCopperGeometry({
-      copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+      copperConductivitySm: syntheticMaterials.copperConductivitySm,
       circuit: viaCircuit,
       copperScope: viaScope,
     })
@@ -489,7 +489,7 @@ test("connects rotated pill pad capacitance through the vias", async () => {
     distanceMm: 1,
   })
   const geometry = extractCopperGeometry({
-    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: scope,
   })

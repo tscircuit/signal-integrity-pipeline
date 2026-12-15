@@ -8,12 +8,12 @@ This draft implements the pipeline entry of [RFC #28](https://github.com/tscircu
 
 ## How to use it?
 
-Pass Circuit JSON directly to `RoutedPipelineSolver`. Omit `materials` to read
-the profile from `pcb_stackup`. The solver selects one shared
+Pass Circuit JSON directly to `RoutedPipelineSolver`. The solver reads material data
+only from `pcb_stackup`. The solver selects one shared
 `dielectric_characteristics[].frequency_hz` on a copy of the stackup.
 For tools handling both analog and PCB files, `pcbSimulationInput(circuitJson)`
 returns `undefined` for files without a PCB transient declaration. Otherwise
-spread its resolved input into the solver. Scalar laminate values need
+spread its Circuit JSON input into the solver. Scalar laminate values need
 `dielectric_properties_frequency_hz`. A row may use nominal permittivity if
 applicable at that frequency. Values tagged at another frequency are excluded.
 
@@ -111,21 +111,19 @@ Copper joins are ideal shorts. The pipeline adds no leakage resistors to
 ground. If a floating net needs a defined DC voltage, include its actual
 bias or termination in the circuit. See [DC connectivity](docs/simulation-accuracy.md#dc-connectivity).
 
-A single run needs `ibisCorner` and `supplyImpedance`. When the stackup lacks
-measurements, you can supply a complete `materials` profile explicitly.
-This skips frequency selection and uses the stackup’s scalar geometry and
-permittivities. The solver never fills missing profile values with guesses.
-The sweep supplies the corner itself. The [synthetic fixture](examples/synthetic-physics.ts)
-keeps historical tests reproducible. Its numbers do not characterize your board.
+A single run needs `ibisCorner` and `supplyImpedance`. The sweep
+supplies the corner itself. Complete the Circuit JSON stackup before running.
+The old top-level `materials` option raises a `stackup` diagnostic.
+The [synthetic fixture](examples/synthetic-stackup.ts) is for regression tests only.
 
 | Input | Meaning |
 | --- | --- |
-| `copperConductivitySm` | Siemens per metre for plated barrels and any foil without its own stackup conductivity. Individual foil declarations win. |
-| `copperRoughnessRmsUm` | Root mean square foil roughness in micrometres. Zero explicitly selects smooth foil. Barrels remain smooth. Rough foil needs uniform foil conductivity. |
-| `permittivityFrequencyHz` | Frequency at which the stackup and mask permittivities apply, from the material data. Choose a common characterization point within the supported 10 MHz to 5 GHz band. |
-| `laminateLossTangent` | One loss tangent across all laminate layers. Relative permittivity comes from each stackup layer. |
-| `maskThicknessMm` | Omit only when the stackup declares the thickness. Zero means bare copper. An explicit thickness overrides the stackup. |
-| `maskRelativePermittivity`, `maskLossTangent` | One mask material on both faces. These values are unused at zero thickness. |
+| Copper `electrical_conductivity_s_per_m` | Uniform conductivity in siemens per metre for foil and plating. |
+| Copper `rms_surface_roughness` | Root mean square foil roughness in millimetres. Zero selects smooth foil. Barrels remain smooth. |
+| `dielectric_characteristics[].frequency_hz` | A single shared characterization frequency between 10 MHz and 5 GHz. |
+| Laminate `relative_permittivity` and `loss_tangent` | Permittivity may vary by layer. The loss tangent must be uniform. |
+| Soldermask `thickness` | Same thickness in millimetres on both faces. Zero declares bare copper. |
+| Soldermask `relative_permittivity` and `dielectric_characteristics[].loss_tangent` | The same mask material on both faces. Unused at zero thickness. |
 | `supplyImpedance` | `"ideal"` adds no board feed. Inferred supplies alone clamp die voltages. A retained physical source still drives package rails. A series R/L object always enables package rails, even at zero R and L. |
 
 By default a signal needs copper directly above or below its centerline.
@@ -392,7 +390,7 @@ URLs can take up to four minutes. The solver only reads supplied bytes,
 keyed by the project path or the original HTTPS URL. For reproducible runs, archive the exact model bytes and compare their
 SHA-256 hashes with the plan manifest.
 
-The `BoardInput` type describes Circuit JSON, IBIS sources and board-wide settings.
+The `Board` type describes Circuit JSON, IBIS sources and board-wide settings.
 Planning attaches one `Experiment` for each declared transient run. The
 `{ runSolver, progress }` context supplies the execution capability. Circuit JSON durations and channel offsets are in milliseconds.
 Captured solver timestamps are in seconds. Each entry in `channelSimulations` holds its compiled ngspice deck,
@@ -477,7 +475,7 @@ Set `IBIS_MODEL_DIR` to the examples' local vendor directory (default `models`).
 The DDR3 fixtures and offline examples use `examples/am3352-ddr3/board.circuit.json`
 by default. Set `SI_DDR3_BOARD` to an absolute path to use a different export.
 For a different export, the offline address/command scripts also require
-`SI_DDR3_PHYSICS` pointing to a local JSON object with `materials`,
+`SI_DDR3_PHYSICS` pointing to a local JSON object with
 `ibisCorner` and `supplyImpedance`. Optional keys are `nearbyGapMm`,
 `viaCoaxDiameterMm`, `referenceEdgeLimitMm` and
 `ibisSwitchingCoefficientTolerance`. The Circuit JSON and DDR3 address/command
@@ -561,7 +559,7 @@ flowchart TD
   loader --> board
   imports["Imported Circuit JSON"] --> physics["Supply a separate board physics object"] --> board
   sweep["Optional sequential IBIS sweep"] -->|"One board per vendor column"| board
-  board[/"Board · Circuit JSON, IBIS sources, corner, materials and supply choice"/] --> s1["1. Admit each channel simulation and lower its declarations"]
+  board[/"Board · Circuit JSON, IBIS sources, corner and supply choice"/] --> s1["1. Admit each channel simulation and lower its declarations"]
   s1 -->|"Missing physical inputs"| inputError["Diagnostic with the missing option"]
   s1 -->|"No search distance or usable dimensions"| gapError["simulation_scope · supply nearbyGapMm"]
   s1 --> manifest["Transient channel simulation plan manifest with ambiguous package pin warnings"]
@@ -614,9 +612,9 @@ flowchart LR
   s4["ChannelNetworkAssemblySolver<br/>All planned channel simulations, one item per step"]
   s5["ChannelTransientAnalysisSolver<br/>Run a bounded batch per async step"]
   input["Circuit JSON"] -->|pcbSimulationInput for mixed files| board["Resolved Board"]
-  input -->|Direct solver input| resolve["Read pcb_stackup or explicit materials"]
+  input -->|Direct solver input| resolve["Read material data from pcb_stackup"]
   resolve --> board
-  resolve -->|Incomplete stackup without explicit materials| rejected
+  resolve -->|Incomplete stackup| rejected
   input -->|No PCB declaration| skip["Return undefined"]
   input -->|Missing or ambiguous material data| rejected["Diagnostic"]
   board --> s0

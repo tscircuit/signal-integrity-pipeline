@@ -1,11 +1,11 @@
 import { BaseSolver } from "@tscircuit/solver-utils"
 import type { GraphicsObject } from "graphics-debug"
-import { renderPlanDrawing } from "../board"
+import { renderPlanDrawing, simulationStackup } from "../board"
 import { type Artifact, Diagnostic } from "../kernel"
 import type { Board, Experiment } from "../model"
 import { buildExperiment } from "./build-experiment"
 import { experimentManifest } from "./experiment-manifest"
-import { type BoardInput, captureBoard } from "./plan/capture-board"
+import { captureBoard } from "./plan/capture-board"
 import { type ValidatedBoard, validatePlanningBoard } from "./plan/input"
 import { buildPlanVisualScene, type FailedPlanAttempt } from "./plan/visual"
 
@@ -13,6 +13,7 @@ import { buildPlanVisualScene, type FailedPlanAttempt } from "./plan/visual"
 export class TransientChannelSimulationPlanSolver extends BaseSolver {
   override MAX_ITERATIONS = Infinity
   private readonly input: Board
+  private stack?: ReturnType<typeof simulationStackup>
   private validatedBoard?: ValidatedBoard
   private readonly experiments: Experiment[] = []
   private totalChannelPcbTraceCount = 0
@@ -20,7 +21,7 @@ export class TransientChannelSimulationPlanSolver extends BaseSolver {
   private artifacts: readonly Artifact[] = []
   private failedAttempt?: FailedPlanAttempt
   /** Capture a single board and model version for the whole planning run. */
-  constructor(input: BoardInput) {
+  constructor(input: Board) {
     super()
     this.input = captureBoard(input)
   }
@@ -37,8 +38,9 @@ export class TransientChannelSimulationPlanSolver extends BaseSolver {
       channelSimulations[this.experiments.length]
     if (validatedChannelSimulation) {
       try {
+        this.stack ??= simulationStackup(this.input.circuitJson)
         const plan = buildExperiment({
-          input: this.input,
+          input: { ...this.input, ...this.stack },
           nearbyGapMm,
           validatedChannelSimulation,
         })

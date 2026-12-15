@@ -1,6 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
+import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { buildRegionPanels } from "../../../src/rlgc/cross-section-mesh"
 import { partitionCrossSection } from "../../../src/rlgc/cross-section-regions"
 import { validateCrossSection } from "../../../src/rlgc/cross-section-validation"
@@ -19,7 +19,7 @@ test("meshes both dielectric interfaces of an air gap thinner than the probe", a
     conductors: [conductor],
     planes: [
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         zMm: 0,
       },
     ],

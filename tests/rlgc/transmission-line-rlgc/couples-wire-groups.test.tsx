@@ -1,7 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
+import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import {
   channelCopperScope,
   getSourcePortConnectivityMapFromCircuitJson,
@@ -15,7 +15,7 @@ import { renderCoreSignals } from "../../support/core-render"
 
 test("keeps weak neighbors and reports joint matrix entries at both mesh densities", async () => {
   const materials = {
-    ...syntheticPhysics.materials,
+    ...syntheticMaterials,
     maskThicknessMm: 0,
     maskRelativePermittivity: 1,
     maskLossTangent: 0,

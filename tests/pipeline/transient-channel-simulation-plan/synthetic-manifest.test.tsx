@@ -3,7 +3,10 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { cju } from "@tscircuit/circuit-json-util"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
+import {
+  syntheticMaterials,
+  syntheticPhysics,
+} from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { listChannelSimulations } from "../../../src/pipeline/signals"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
@@ -63,6 +66,7 @@ test("synthetic planning emits the receiver paths and hashes the supplied bytes"
   )
   assert.deepEqual(JSON.parse(artifacts[0].body), {
     accuracy: "standard",
+    materials: syntheticMaterials,
     ...syntheticPhysics,
     channelSimulations: [
       { simulationPcbTransientChannelSimulationId, name: "TWO", warnings: [] },

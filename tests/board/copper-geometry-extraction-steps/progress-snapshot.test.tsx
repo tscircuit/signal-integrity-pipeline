@@ -1,6 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
+import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { stepCopperGeometryExtraction } from "../../../src/board"
 import {
   CopperTrace,
@@ -18,7 +18,7 @@ test("earlier extraction progress does not change after the next trace", async (
     ),
   })
   const steps = stepCopperGeometryExtraction({
-    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: copperExperiment({ circuit }).scope,
   })

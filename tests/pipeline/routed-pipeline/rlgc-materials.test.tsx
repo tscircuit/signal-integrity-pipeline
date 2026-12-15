@@ -1,21 +1,30 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
+import { syntheticMaterials } from "../../../examples/synthetic-physics"
+import { syntheticStackup } from "../../../examples/synthetic-stackup"
+import { pcbSimulationInput } from "../../../src"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import { routedVisualFixture } from "../../fixtures/routed-visual"
 
-test("carries explicit dielectric materials from planning to the RLGC artifact", async () => {
+test("carries stackup materials from planning to the RLGC artifact", async () => {
   const { root: fixture } = await routedVisualFixture()
   const materials = {
-    ...syntheticPhysics.materials,
-    maskThicknessMm: 0,
+    ...syntheticMaterials,
+    maskThicknessMm: 0.017,
     maskRelativePermittivity: 3.1,
     maskLossTangent: 0.02,
     laminateLossTangent: 0.015,
   }
   const expected = { ...materials }
+  const circuitJson = syntheticStackup({
+    circuitJson: fixture.inputProblem.circuitJson,
+    materials,
+  })
+  const input = pcbSimulationInput(circuitJson)
+  assert.deepEqual(Object.keys(input!), ["circuitJson"])
+  assert.equal(input!.circuitJson, circuitJson)
   const root = new RoutedPipelineSolver({
-    input: { ...fixture.inputProblem, materials },
+    input: { ...fixture.inputProblem, ...input },
     context: {
       progress: (): void => undefined,
       runSolver: async (): Promise<never> => {
@@ -30,7 +39,7 @@ test("carries explicit dielectric materials from planning to the RLGC artifact",
   const [result] = root.experimentsAfter("TransmissionLineRlgcSolver")
   const [artifact] = root.artifactsFrom("TransmissionLineRlgcSolver")
   assert.deepEqual(result.rlgc!.materials, expected)
-  assert.equal(result.rlgc!.maskThicknessSource, "explicit")
+  assert.equal(result.rlgc!.maskThicknessSource, "stackup")
   assert.equal(artifact.owner, "rlgc")
   assert(artifact.path.endsWith("/transmission-line-rlgc.json"))
 })

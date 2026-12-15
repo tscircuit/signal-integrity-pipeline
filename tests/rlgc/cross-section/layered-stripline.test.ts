@@ -1,6 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
+import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import type { CrossSection } from "../../../src/model"
 import { calculateCapacitanceMatrix, calculateRlgc } from "../../../src/rlgc"
 
@@ -9,7 +9,7 @@ test("layered two-plane stripline approaches the parallel-plate limit", () => {
   const crossSection: CrossSection = {
     conductors: [
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         conductorId: "s",
         xMm: 0,
         zMm: 0.1,
@@ -19,11 +19,11 @@ test("layered two-plane stripline approaches the parallel-plate limit", () => {
     ],
     planes: [
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         zMm: 0,
       },
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         zMm: 0.235,
       },
     ],

@@ -323,7 +323,7 @@ stateDiagram-v2
   CompilingModels --> NetlistReady: compile the final model and publish the netlist and IBIS assembly
   Planned --> Failed: invalid experiment or IBIS sources, missing contacts or reference, unsupported route or soldermask, or model 0 conversion failed
   CompilingModels --> Failed: IBIS conversion failed
-  GeometryReady --> Failed: invalid cross-section geometry or material options
+  GeometryReady --> Failed: invalid cross-section geometry or stackup data
   Ready --> Failed: invalid input, conflicting IBIS model selections, invalid package matrices or undeclared aggressors
   FieldsReady --> NetworkReady: channel netlist and copper geometry available
   NetlistReady --> NetworkReady: routed RLGC matrices and copper geometry available

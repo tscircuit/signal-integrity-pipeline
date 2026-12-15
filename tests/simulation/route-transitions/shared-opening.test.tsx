@@ -1,7 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
+import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import { Diagnostic } from "../../../src/kernel"
 import { routeTransitions } from "../../../src/simulation"
@@ -17,7 +17,7 @@ test("a shared slot cannot qualify for a concentric field solve", async () => {
   const { scope } = copperExperiment({ circuit })
   const geometry = extractCopperGeometry({
     referenceEdgeLimitMm: 2,
-    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: scope,
   })

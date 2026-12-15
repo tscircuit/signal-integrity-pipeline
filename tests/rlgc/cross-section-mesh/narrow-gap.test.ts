@@ -1,6 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
+import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { calculateRlgc } from "../../../src/rlgc"
 
 test("limits recession across a narrow gap", () => {
@@ -8,7 +8,7 @@ test("limits recession across a narrow gap", () => {
     crossSection: {
       conductors: [
         {
-          conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+          conductivitySm: syntheticMaterials.copperConductivitySm,
           conductorId: "a",
           xMm: 0,
           zMm: 0.1,
@@ -16,7 +16,7 @@ test("limits recession across a narrow gap", () => {
           thicknessMm: 0.035,
         },
         {
-          conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+          conductivitySm: syntheticMaterials.copperConductivitySm,
           conductorId: "b",
           xMm: 0.1002,
           zMm: 0.1,
@@ -26,7 +26,7 @@ test("limits recession across a narrow gap", () => {
       ],
       planes: [
         {
-          conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+          conductivitySm: syntheticMaterials.copperConductivitySm,
           zMm: 0,
         },
       ],

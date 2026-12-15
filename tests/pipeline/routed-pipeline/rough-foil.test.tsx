@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticStackup } from "../../../examples/synthetic-stackup"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import { routedVisualFixture } from "../../fixtures/routed-visual"
 
@@ -13,7 +14,10 @@ test("roughness changes routed skin elements without changing the DC network", a
       input: {
         ...root.inputProblem,
         accuracy: "refined",
-        materials: { ...materials, copperRoughnessRmsUm },
+        circuitJson: syntheticStackup({
+          circuitJson: root.inputProblem.circuitJson,
+          materials: { ...materials, copperRoughnessRmsUm },
+        }),
       },
       context: root.context,
     })
