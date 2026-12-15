@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { sha256 } from "../../../src/kernel"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
@@ -13,6 +14,7 @@ test("byte inputs retain the exact model bytes", async () => {
     `\uFEFF| Synthetic Ω fixture\r\n${routedVisualIbis}`,
   )
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { [inverterModelPath]: bytes },
   })

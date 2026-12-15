@@ -1,5 +1,4 @@
 import type { RouteEnergy } from "../route-energy"
-import { MIN_SHUNT_CAPACITANCE } from "./shunt-energy-shared"
 import { spiceCoefficient } from "./spice-coefficient"
 
 /** Share the terminal's RC state and preserve its diagonal through serialization. */
@@ -16,16 +15,13 @@ export function dielectricShunt({
   remainder: number[]
   rate: number
 }): string[] {
-  const grounded = remainder.map((coefficient) => {
-    if (coefficient > MIN_SHUNT_CAPACITANCE) return coefficient
-    return 0
-  })
+  const grounded = remainder.slice()
   const diagonalGains = nodes.map((): string[] => [])
   const mutual: string[] = []
   for (const [i, node] of nodes.entries()) {
     for (const [j, coefficient] of matrix.entries(i)) {
       const coupling = Math.abs(coefficient)
-      if (j <= i || coupling <= MIN_SHUNT_CAPACITANCE) continue
+      if (j <= i) continue
       const other = nodes[j]
       if (node === "0" || other === "0") {
         grounded[i] += coupling

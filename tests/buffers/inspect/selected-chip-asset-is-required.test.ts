@@ -18,7 +18,13 @@ test("inspecting an endpoint requires the selected chip asset", async () => {
   assert.ok(other?.type === "simulation_ibis_model")
   const otherPort = other.ibis_pin_name_to_source_port_id[1]
   assert.throws(
-    () => inspectPins({ circuit, sources, ports: new Set([otherPort]) }),
+    () =>
+      inspectPins({
+        corner: "typical",
+        circuit,
+        sources,
+        ports: new Set([otherPort]),
+      }),
     { code: "ibis_asset_missing" },
   )
 })

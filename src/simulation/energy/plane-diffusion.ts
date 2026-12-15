@@ -1,12 +1,10 @@
+import { roundLayerPosition } from "../../board"
 import type { Copper, Rlgc } from "../../model"
 
 /** Nonmagnetic copper permeability, H/m. */
 const PERMEABILITY = 4e-7 * Math.PI
 /** Millimetres per metre. */
 const MM_PER_METRE = 1000
-/** Ignore roundoff from subtracting layer positions. */
-const RELATIVE_TOLERANCE = 1e-9
-
 /** The shared multiport needs one diffusion time across its return surfaces. */
 export function planeDiffusion({
   geometry,
@@ -23,14 +21,14 @@ export function planeDiffusion({
   let seconds: number | undefined
   for (const layer of geometry.stackup.copperLayers) {
     if (!layers.has(layer.name)) continue
-    const thickness = (layer.zMaxMm - layer.zMinMm) / MM_PER_METRE
+    const thickness =
+      roundLayerPosition(layer.zMaxMm - layer.zMinMm) / MM_PER_METRE
     const tau = PERMEABILITY * layer.conductivitySm * thickness ** 2
-    if (
-      seconds !== undefined &&
-      Math.abs(seconds - tau) > seconds * RELATIVE_TOLERANCE
-    )
-      return undefined
+    if (!Number.isFinite(tau) || tau <= 0) return undefined
+    if (seconds !== undefined && seconds !== tau) return undefined
+    layers.delete(layer.name)
     seconds = tau
   }
+  if (layers.size) return undefined
   return seconds
 }

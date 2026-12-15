@@ -8,7 +8,10 @@ type ReferenceProfileKey = string
 
 type SectionKey = string
 
-type SectionSweepGeometry = Pick<Copper, "wires" | "pours" | "stackup">
+type SectionSweepGeometry = Pick<
+  Copper,
+  "wires" | "pours" | "stackup" | "referenceEdgeLimitMm"
+>
 
 /** Wires sharing the same physical reference profile along one interval. */
 interface SectionProfile {

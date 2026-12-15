@@ -1,12 +1,9 @@
 import { crossoverPoles, type LossPole, skinCrossover } from "../../extraction"
+import { fail } from "../diagnostics"
 import type { RouteEnergy } from "../route-energy"
 import { conductorSkinShare } from "./conductor-skin-share"
-import { MIN_RESISTIVE_COUPLING } from "./min-resistive-coupling"
 import { planeLoss } from "./plane-loss"
 import { spiceCoefficient } from "./spice-coefficient"
-
-/** Tolerance for checking the diagonally dominant skin loss remainder. */
-const SKIN_REMAINDER_TOLERANCE = 1e-12
 
 /** SPICE node names indexed first by loss pole and then by cell. */
 type SkinStageNodes = string[][]
@@ -18,8 +15,8 @@ interface SkinEnergy {
 }
 
 /**
- * Causal skin loss, Z(s) = diag(a_i (z(s + w_i) - z(w_i))) + (S - diag(a)) z(s), with the unit Foster impedance
- * z(s) = sum(skin s / (s + rate)) ~ sqrt(s/pi). Row i's own share a_i is its conductor-wall Wheeler term (`strip`),
+ * Interpolate each smooth strip independently at DC and across its frequency band.
+ * Row i's own share a_i is its conductor-wall Wheeler term (`strip`),
  * shifted by its own crossover w_i = pi (R_dc,i / a_i)^2 (`skinCrossover`), so with the series R_dc it gives
  * sqrt(R_dc^2 + a_i^2 s/pi): DC and the conductor's skin loss are not counted twice. The remainder (plane walls and
  * every mutual term) uses the half-space network or a shared finite-sheet diffusion response. a_i is capped at S_ii - sum_j |S_ij| so
@@ -52,12 +49,7 @@ export function skinEnergy({
 }): SkinEnergy {
   const lines: string[] = []
   const after = stages.at(-1)!
-  const top = Math.max(...poles.map((pole) => pole.skin))
-  const terms = before.map((_, i) =>
-    matrix.entries(i).filter(([j, coefficient]) => {
-      return j !== i && Math.abs(coefficient) * top >= MIN_RESISTIVE_COUPLING
-    }),
-  )
+  const terms = before.map((_, i) => matrix.entries(i).filter(([j]) => j !== i))
   const couplingPerRow = terms.map((row) =>
     row.reduce((sum, [, coefficient]) => sum + Math.abs(coefficient), 0),
   )
@@ -68,16 +60,19 @@ export function skinEnergy({
       coupling: couplingPerRow[i],
     }),
   )
-  const rest = own.map(
-    (coefficient, i) => (matrix.rows[i].get(i) ?? 0) - coefficient,
-  )
-  for (const [i, coefficient] of rest.entries()) {
-    if (coefficient < couplingPerRow[i] * (1 - SKIN_REMAINDER_TOLERANCE)) {
-      throw new Error(
+  // Check dominance before subtracting the own share. When the cap is
+  // active, re-subtracting it from the diagonal can erase weak couplings.
+  const rest = own.map((coefficient, i) => {
+    const diagonal = matrix.rows[i].get(i) ?? 0
+    const coupling = couplingPerRow[i]
+    if (diagonal < coupling)
+      fail(
+        "electrical_input",
         "Skin loss remainder must stay diagonally dominant (passive)",
       )
-    }
-  }
+    if (coefficient === diagonal - coupling) return coupling
+    return diagonal - coefficient
+  })
   // A row with no remainder ends its own chain at `after`.
   // A row with no own share starts the remainder chain at `before`.
   const middle = before.map((node, i) => {
@@ -85,12 +80,17 @@ export function skinEnergy({
     if (rest[i] > 0 || terms[i].length) return stripStages.at(-1)![i]
     return after[i]
   })
+  const cache = new Map<number, LossPole[]>()
   const shifted = own.map((coefficient, i) => {
     const shift = skinCrossover({
       dcResistance: dc[i],
       skinResistance: coefficient,
     })
-    return crossoverPoles({ poles, shift })
+    const prior = cache.get(shift)
+    if (prior) return prior
+    const stagesForShift = crossoverPoles({ poles, shift })
+    cache.set(shift, stagesForShift)
+    return stagesForShift
   })
   const count = shifted[0]?.length ?? 0
   const nodes = stripStages.slice(0, -1)

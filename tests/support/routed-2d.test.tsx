@@ -1,6 +1,7 @@
 import { beforeAll, describe, test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import {
   type CircuitJson,
   channelCopperScope,
@@ -72,7 +73,11 @@ async function routeFixture(): Promise<RouteFixture> {
     }),
     distanceMm: 1,
   })
-  const geometry = extractCopperGeometry({ circuit, copperScope: scope })
+  const geometry = extractCopperGeometry({
+    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    circuit,
+    copperScope: scope,
+  })
   return {
     geometry,
     circuitJson: circuit,
@@ -85,6 +90,7 @@ async function routeFixture(): Promise<RouteFixture> {
 
 /** Assumed materials for the routed 2D fixture. */
 const materials: Dielectric = {
+  ...syntheticPhysics.materials,
   maskThicknessMm: 0.02,
   maskRelativePermittivity: 3.3,
   maskLossTangent: 0.025,
@@ -261,6 +267,7 @@ test("solves overlapping copper as equipotential patches", async () => {
     distanceMm: 1,
   })
   const merged = extractCopperGeometry({
+    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
     circuit: mergedCircuit,
     copperScope: mergedScope,
   })
@@ -302,7 +309,11 @@ describe("oblique route", () => {
       railSourceIds: new Set(),
       distanceMm: 1,
     })
-    geometry = extractCopperGeometry({ circuit, copperScope: scope })
+    geometry = extractCopperGeometry({
+      copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+      circuit,
+      copperScope: scope,
+    })
   })
 
   test("records shielding at the local plane", () => {
@@ -332,6 +343,10 @@ describe("oblique route", () => {
 
   test("adds capacitance at connected annular via pads", () => {
     const transitions = routeTransitions({
+      viaCoaxDiameterMm: {
+        pcb_via_0: { barrel: 0.6 },
+        pcb_via_1: { barrel: 0.6 },
+      },
       circuit,
       scope,
       geometry,
@@ -388,6 +403,7 @@ describe("via-in-pad route", () => {
       distanceMm: 1,
     })
     viaGeometry = extractCopperGeometry({
+      copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
       circuit: viaCircuit,
       copperScope: viaScope,
     })
@@ -412,8 +428,27 @@ describe("via-in-pad route", () => {
     )
   })
 
+  test("a blind via without a crossed plane requires a declared coax diameter", () => {
+    assert.throws(
+      () =>
+        routeTransitions({
+          circuit: viaCircuit,
+          scope: viaScope,
+          geometry: viaGeometry,
+          endpoint: ({ wire }) => wire.layer,
+          groundPort: "source_net_0",
+        }),
+      { code: "via_diameter_required" },
+    )
+  })
+
   test("connects surface pad capacitance through the vias", () => {
+    // Synthetic equal coax diameters isolate the connected pad capacitance.
     const viaTransitions = routeTransitions({
+      viaCoaxDiameterMm: {
+        pcb_via_0: { barrel: 0.6 },
+        pcb_via_1: { barrel: 0.6 },
+      },
       circuit: viaCircuit,
       scope: viaScope,
       geometry: viaGeometry,
@@ -453,8 +488,16 @@ test("connects rotated pill pad capacitance through the vias", async () => {
     railSourceIds: new Set(),
     distanceMm: 1,
   })
-  const geometry = extractCopperGeometry({ circuit, copperScope: scope })
+  const geometry = extractCopperGeometry({
+    copperConductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    circuit,
+    copperScope: scope,
+  })
   const transitions = routeTransitions({
+    viaCoaxDiameterMm: {
+      pcb_via_0: { barrel: 0.6 },
+      pcb_via_1: { barrel: 0.6 },
+    },
     circuit,
     scope,
     geometry,

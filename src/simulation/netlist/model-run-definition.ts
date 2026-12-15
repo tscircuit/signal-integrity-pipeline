@@ -8,6 +8,7 @@ import type { Modeling } from "../../model"
 import { fail } from "../diagnostics"
 import type { Declarations, PipelineIbisModel } from "../types"
 import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
+import { modelDieRailVoltages } from "./model-die-rail-voltages"
 
 /**
  * Builds the converter input for one model in one experiment: its source, pin map, references, corner,
@@ -18,13 +19,13 @@ export function modelRunDefinition({
   packageRails,
   parallelRailPins,
   dieRailVoltages,
-  corner = "typical",
+  corner,
   plan,
 }: {
   packageRails?: boolean
   parallelRailPins?: Modeling["parallelRailPins"]
   dieRailVoltages?: Modeling["dieRailVoltages"]
-  corner?: IbisModelDefinition["corner"]
+  corner: IbisModelDefinition["corner"]
   model: PipelineIbisModel
   plan: Pick<
     Declarations["experiments"][number],
@@ -107,18 +108,12 @@ export function modelRunDefinition({
     packagePolicy,
   }
   if (packageRails) definition.packageDieRails = "package"
-  const modelPorts = new Set<string>(Object.values(pinMap))
-  for (const ports of Object.values(references)) {
-    for (const port of Object.values(ports)) {
-      if (port !== undefined) modelPorts.add(port)
-    }
+  // A declared source sets ideal die rails only; a supply feed puts them behind the package.
+  if (!packageRails) {
+    const railVoltages = modelDieRailVoltages({ references, dieRailVoltages })
+    if (Object.keys(railVoltages).length)
+      definition.dieRailVoltages = railVoltages
   }
-  const railVoltages: Record<string, number> = Object.create(null)
-  for (const [port, volts] of Object.entries(dieRailVoltages ?? {})) {
-    if (modelPorts.has(port)) railVoltages[port] = volts
-  }
-  if (Object.keys(railVoltages).length)
-    definition.dieRailVoltages = railVoltages
   return {
     definition,
     run: {

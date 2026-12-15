@@ -62,11 +62,12 @@ test("JLC04161H-3313 reproduces board-construction copper and dielectric ranges 
 
 test("missing Circuit JSON stackup fails early with the board template instruction", () => {
   assert.throws(() => stackupFromCircuitJson(fixture().slice(0, 1)), {
-    message: `Board pcb_board_0 has no pcb_stackup. ${'Set fabricatorPreset (e.g. "jlcpcb_standard") on <board>'} so the JLC stackup template is resolved into Circuit JSON.`,
+    code: "stackup",
+    message: `stackup: Board pcb_board_0 has no pcb_stackup. ${'Set fabricatorPreset (e.g. "jlcpcb_standard") on <board>'} so the JLC stackup template is resolved into Circuit JSON.`,
   })
 })
 
-test("conductivity defaults to annealed copper and preserves explicit per-layer values", () => {
+test("leaves missing conductivity unspecified and preserves explicit per-layer values", () => {
   const circuit = fixture()
   const stackup = circuit[1]
   if (
@@ -79,7 +80,7 @@ test("conductivity defaults to annealed copper and preserves explicit per-layer 
     stackupFromCircuitJson(circuit).copperLayers.map(
       (layer) => layer.conductivitySm,
     ),
-    [5.8e7, 5.8e7, 5.8e7, 3e7],
+    [undefined, undefined, undefined, 3e7],
   )
 })
 

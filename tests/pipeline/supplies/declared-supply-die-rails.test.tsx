@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { createNativeSolver } from "../../../src/adapters"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import { SharedSupplyCoupon } from "../../fixtures/shared-supply-coupon"
@@ -22,6 +23,7 @@ test.skipIf(
     )
     const solver = new RoutedPipelineSolver({
       input: {
+        ...syntheticPhysics,
         circuitJson,
         ibisSources: {
           "models/sprm552c.ibs": await loadVendorModel(vendorModels.am335x),

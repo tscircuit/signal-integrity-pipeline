@@ -5,11 +5,13 @@ import type React from "react"
 export function RoutedBoard({
   overlap = false,
   oblique = false,
+  spacingMm = 0.35,
 }: {
   overlap?: boolean
   oblique?: boolean
+  spacingMm?: number
 } = {}): React.JSX.Element {
-  let neighbourY = 0.35
+  let neighbourY = spacingMm
   if (overlap) neighbourY = 0.08
   let nearPlaneTop = 5
   const neighbourPath: NonNullable<TraceProps["pcbPath"]> = [".C > .P"]

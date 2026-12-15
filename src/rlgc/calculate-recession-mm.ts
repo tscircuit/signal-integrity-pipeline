@@ -1,6 +1,6 @@
-import { defaultCopperConductivitySm } from "../board"
 import { hypotenuse } from "../kernel"
 import type { FieldRegion } from "./cross-section-types"
+import { referenceConductivitySm } from "./cross-section-types"
 
 /** Bound wall recession by conductor dimensions, conductor clearances and surface resistivity. */
 export function calculateRecessionMm({
@@ -35,16 +35,13 @@ export function calculateRecessionMm({
     ...conductorGapsMm.map((gapMm) => gapMm / 4),
   )
   const lowerWeight = Math.sqrt(
-    defaultCopperConductivitySm / region.lowerPlaneConductivitySm,
+    referenceConductivitySm / region.lowerPlaneConductivitySm,
   )
   const upperWeight = Math.sqrt(
-    defaultCopperConductivitySm / region.upperPlaneConductivitySm,
+    referenceConductivitySm / region.upperPlaneConductivitySm,
   )
   const conductorWeights = region.conductors.map((c) => {
-    return Math.sqrt(
-      defaultCopperConductivitySm /
-        (c.conductivitySm ?? defaultCopperConductivitySm),
-    )
+    return Math.sqrt(referenceConductivitySm / c.conductivitySm)
   })
   const weight = Math.max(1, lowerWeight, upperWeight, ...conductorWeights)
   return (recessionFraction * scaleMm) / weight

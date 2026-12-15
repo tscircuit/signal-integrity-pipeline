@@ -1,4 +1,5 @@
 import { test } from "bun:test"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { renderCrossSectionConductor } from "../../fixtures/cross-section-board"
 import { drawCrossSection } from "../../fixtures/cross-section-drawing"
 import { assertPlanDrawingSnapshot } from "../../fixtures/plan-drawing-snapshot"
@@ -12,7 +13,16 @@ test("draws a translated stripline in its local reference frame", async () => {
   const drawing = drawCrossSection({
     crossSection: {
       conductors: [conductor],
-      planes: [{ zMm: 0.5 }, { zMm: 2.5 }],
+      planes: [
+        {
+          conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+          zMm: 0.5,
+        },
+        {
+          conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+          zMm: 2.5,
+        },
+      ],
       dielectricLayers: [
         {
           zMm: 0.5,

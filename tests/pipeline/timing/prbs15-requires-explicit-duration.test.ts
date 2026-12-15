@@ -7,8 +7,7 @@ test("PRBS15 requires an explicit duration", async () => {
   const channels = await driverReceiverChannels([
     { pattern: "prbs15", bitRateBps: 2 },
   ])
-  assert.throws(
-    () => defaultDurationSeconds(channels),
-    /DATA0: PRBS15 and PRBS31 need an explicit duration/,
-  )
+  assert.throws(() => defaultDurationSeconds(channels), {
+    code: "simulation_duration",
+  })
 })

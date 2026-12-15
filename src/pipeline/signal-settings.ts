@@ -1,4 +1,5 @@
 import { type CircuitJson, stackupFromCircuitJson } from "../board"
+import { fail } from "./diagnostics"
 import { validateIbisPackageBindings } from "./ibis-package-bindings"
 import type { NumericalSettings } from "./modeling"
 import { parallelRailPins } from "./parallel-rail-pins"
@@ -17,11 +18,13 @@ interface SuppliedSignalSettings {
 
 /** Check the stackup and prepare numerical settings with supplies and retained loads. */
 export function prepareSignalSettings({
+  ibisCorner,
   pruned,
   signalPins,
   scopedPins,
   traceContacts,
 }: {
+  ibisCorner: NumericalSettings["ibisCorner"]
   pruned: PrunedIbisModels
   signalPins: Pick<SignalPins, "connectivity" | "rails" | "reference">
   scopedPins: Pick<ScopedSignalPins, "copperScope" | "retained" | "pins">
@@ -35,16 +38,25 @@ export function prepareSignalSettings({
   })
   const stack = stackupFromCircuitJson(pruned.circuit)
   if (!stack.relativePermittivity) {
-    throw new Error(
+    fail(
+      "stackup",
       "<simulation.pcbtransientchannelsimulation> needs explicit stackup dielectric constants.",
     )
   }
   if (copperScope.extractedPcbViaIds.length && !stack.viaPlatingMm) {
-    throw new Error(
+    fail(
+      "stackup",
       "pcb_stackup must specify plated_hole_copper_thickness for routed vias",
+      {
+        subjects: copperScope.extractedPcbViaIds.map((id) => ({
+          kind: "record",
+          id,
+        })),
+      },
     )
   }
   const settings: NumericalSettings = {
+    ibisCorner,
     traceContacts,
     copperScope,
     channelReference: { sourcePortId: reference },

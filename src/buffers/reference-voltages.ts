@@ -16,7 +16,7 @@ export function referenceVoltages(
   try {
     return resolveIbisReferenceVoltages({
       buffer,
-      corner: pin.corner ?? "typical",
+      corner: pin.corner,
     })
   } catch (error) {
     failReferenceVoltage({ buffer, error })

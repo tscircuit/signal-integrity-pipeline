@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { createNativeSolver } from "../../../src/adapters"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import {
@@ -31,7 +32,13 @@ test.skipIf(
       "models/W631GG6MB-12.ibs": await loadVendorModel(vendorModels.ddr3),
     }
     const { runs, extremes } = await RoutedPipelineSolver.sweepIbisCorners({
-      input: { circuitJson, ibisSources, accuracy: "checked", nearbyGapMm: 1 },
+      input: {
+        ...syntheticPhysics,
+        circuitJson,
+        ibisSources,
+        accuracy: { mode: "checked", voltageV: 0.01, timeSeconds: 25e-12 },
+        nearbyGapMm: 1,
+      },
       context: { runSolver: createNativeSolver(), progress: () => undefined },
     })
     const die = extremes.find((p) => p.name === "DATA_0_DIE")?.commonWindow

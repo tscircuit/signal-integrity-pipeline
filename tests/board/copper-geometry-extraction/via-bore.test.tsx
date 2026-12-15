@@ -26,9 +26,10 @@ test("rejects a required pad entirely within a via drill bore", async () => {
       </>
     ),
   })
-  const solver = new CopperGeometryExtractionSolver(
-    copperExperiment({ circuit, required: ["Bore"] }),
-  )
+  const solver = new CopperGeometryExtractionSolver({
+    ...copperExperiment({ circuit, required: ["Bore"] }),
+    referenceEdgeLimitMm: 2,
+  })
   assert.throws(
     () => solver.solve(),
     /required endpoint .* has no physical wire or via contact/,

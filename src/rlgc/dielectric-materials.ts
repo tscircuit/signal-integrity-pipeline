@@ -1,17 +1,9 @@
 import { snapshot } from "../kernel"
-import type { Dielectric, Rlgc } from "../model"
+import type { Board, Dielectric, Rlgc } from "../model"
 import { fail } from "./diagnostics"
 
 /** Origin of the effective soldermask thickness. */
 export type MaskThicknessSource = Rlgc["maskThicknessSource"]
-
-/** Nominal board loss and soldermask properties when the caller supplies none. */
-const assumedMaterials: Dielectric = Object.freeze({
-  maskThicknessMm: 0.02,
-  maskRelativePermittivity: 3.3,
-  maskLossTangent: 0.025,
-  laminateLossTangent: 0.02,
-})
 
 /** Effective material properties and the origin of their mask thickness. */
 interface ResolvedMaterials {
@@ -24,28 +16,36 @@ export function resolveMaterials({
   explicitMaterials,
   stackupMaskThicknessMm,
 }: {
-  explicitMaterials?: Partial<Dielectric>
+  explicitMaterials: Board["materials"]
   stackupMaskThicknessMm: number | null
 }): ResolvedMaterials {
-  let materials = assumedMaterials
-  let maskThicknessSource: MaskThicknessSource = "assumed"
-  if (stackupMaskThicknessMm !== null) {
-    materials = { ...assumedMaterials, maskThicknessMm: stackupMaskThicknessMm }
-    maskThicknessSource = "stackup"
-  }
-  if (explicitMaterials !== undefined) {
-    materials = { ...materials, ...explicitMaterials }
-    if (explicitMaterials.maskThicknessMm !== undefined)
-      maskThicknessSource = "explicit"
-  }
+  const thickness = explicitMaterials.maskThicknessMm
+  let maskThicknessSource: MaskThicknessSource = "explicit"
+  if (thickness === undefined) maskThicknessSource = "stackup"
+  let maskThickness = stackupMaskThicknessMm
+  if (thickness !== undefined) maskThickness = thickness
+  if (maskThickness === null)
+    fail({
+      code: "cross_section_geometry",
+      text: "Specify materials.maskThicknessMm or stackup soldermask thickness. Use zero for bare copper.",
+    })
+  const materials = { ...explicitMaterials, maskThicknessMm: maskThickness }
   const {
     maskThicknessMm,
     maskRelativePermittivity,
     maskLossTangent,
     laminateLossTangent,
   } = materials
+  if (
+    !Number.isFinite(materials.permittivityFrequencyHz) ||
+    materials.permittivityFrequencyHz <= 0
+  )
+    fail({
+      code: "cross_section_geometry",
+      text: "Declare a positive materials.permittivityFrequencyHz",
+    })
   const rms = materials.copperRoughnessRmsUm
-  if (rms !== undefined && (!Number.isFinite(rms) || rms < 0))
+  if (!Number.isFinite(rms) || rms < 0)
     fail({
       code: "cross_section_geometry",
       text: "copperRoughnessRmsUm must be finite and nonnegative",

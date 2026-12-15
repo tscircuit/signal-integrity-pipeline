@@ -241,14 +241,15 @@ test("normalizes the coupled skin multiport", () => {
 })
 
 /** Two real poles isolate the shifted conductor-wall response in a small matrix. */
+const toyBand = { lowHz: 1e6, highHz: 100e6 }
 const toyPoles = [
-  { rate: 10, skin: 2, dielectric: 0 },
-  { rate: 100, skin: 3, dielectric: 0 },
+  { band: toyBand, rate: 10, skin: 2, dielectric: 0 },
+  { band: toyBand, rate: 100, skin: 3, dielectric: 0 },
 ]
 
 test("separates shifted and unshifted skin chains", () => {
   // Row b: conductor-wall share 1.5e-4 of S = 2e-4, R_dc chosen so its own crossover is 90 rad/s: a shifted chain
-  // b -> g -> h with stages (rate 100, skin 2 * 10/100) and (190, 3 * 100/190), then the 0.5e-4 remainder h -> d -> f.
+  // b -> g -> h interpolating the square root, then the 0.5e-4 remainder h -> d -> f.
   const dc = 1.5e-4 * Math.sqrt(90 / Math.PI)
   const { lines: diagonal, cappedSkinCells } = skinEnergy({
     tag: "D",
@@ -287,11 +288,26 @@ test("separates shifted and unshifted skin chains", () => {
       "LDP11 d f",
     ],
   )
+  // Reconstruct impedance from the actual stamped branches at both interpolation nodes.
+  for (const angle of [Math.PI / 4, (3 * Math.PI) / 4]) {
+    const frequency = 1e6 * 100 ** ((1 - Math.cos(angle)) / 2)
+    const omega = 2 * Math.PI * frequency
+    let real = dc
+    let imaginary = 0
+    for (const stage of ["Q01", "Q11"]) {
+      const r = elementValue({ lines: diagonal, name: "RD" + stage })
+      const l = elementValue({ lines: diagonal, name: "LD" + stage })
+      assert.ok(r > 0 && l > 0)
+      const ratio = r / (omega * l)
+      real += r / (1 + ratio ** 2)
+      imaginary += (r * ratio) / (1 + ratio ** 2)
+    }
+    const h = 90 / (2 * Math.PI)
+    const target = Math.sqrt(Math.hypot(h, frequency) + h)
+    assert.ok(Math.abs(real / (1.5e-4 * target) - 1) < 1e-9)
+    assert.ok(Math.abs(imaginary / ((1.5e-4 * frequency) / target) - 1) < 1e-9)
+  }
   const expectedCoefficients = [
-    ["RDQ01", (1.5e-4 * 2 * 10) / 100],
-    ["LDQ01", (1.5e-4 * 2 * 10) / 100 / 100],
-    ["RDQ11", (1.5e-4 * 3 * 100) / 190],
-    ["LDQ11", (1.5e-4 * 3 * 100) / 190 / 190],
     ["RDS01", 0.5e-4 * 2],
     ["LDP01", (0.5e-4 * 2) / 10],
     ["RDS11", 0.5e-4 * 3],

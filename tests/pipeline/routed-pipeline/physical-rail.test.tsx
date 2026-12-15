@@ -2,6 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import React from "react"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { createNativeSolver } from "../../../src/adapters"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import { renderSignals } from "../../fixtures/signal-render"
@@ -31,6 +32,7 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
             voltage={3.25}
             peakToPeakVoltage={0.05}
             waveShape="square"
+            dutyCycle={0.5}
             frequency="50MHz"
             riseTime="500ps"
             fallTime="500ps"
@@ -42,6 +44,7 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
     })
     const solver = new RoutedPipelineSolver({
       input: {
+        ...syntheticPhysics,
         circuitJson,
         ibisSources: {
           [inverterModelPath]: await loadVendorModel(vendorModels.cmos),
