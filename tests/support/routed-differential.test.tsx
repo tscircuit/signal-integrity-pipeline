@@ -2,6 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import type { SourceTrace } from "circuit-json"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import { RoutedPipelineSolver } from "../../src/pipeline"
 import { dieProbes } from "../../src/simulation/netlist/die-probes"
 import { prepareChannelSimulations } from "../fixtures/signal-render"
@@ -37,14 +38,20 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(
       },
     }
     const solver = new RoutedPipelineSolver({
-      input: { circuitJson: circuit, ibisSources: sources },
+      input: {
+        ...syntheticPhysics,
+        circuitJson: circuit,
+        ibisSources: sources,
+      },
       context: port,
     })
     solver.solveUntilStage("ChannelTransientAnalysisSolver")
     const result = solver.experimentsAfter("ChannelNetworkAssemblySolver")[0]
       .deck!
     assert.equal(
-      result.probes.length,
+      result.probes.filter(
+        (p) => !p.simulationVoltageProbeId.startsWith("die_"),
+      ).length,
       3,
       "differential receiver and both physical legs",
     )
@@ -53,25 +60,14 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(
       /R.*120/m,
       "physical termination remains in the circuit",
     )
-    const explicit = new RoutedPipelineSolver({
-      input: {
-        circuitJson: circuit,
-        ibisSources: sources,
-        ibisCorner: "typical",
-      },
-      context: port,
-    })
-    explicit.solveUntilStage("ChannelTransientAnalysisSolver")
-    const deck = explicit.experimentsAfter("ChannelNetworkAssemblySolver")[0]
-      .deck!
+    const deck = result
     const pair = deck.probes[0]
     const die = deck.probes.find((p) => p.name === `${pair.name}_DIE`)
     assert.ok(die)
     assert.equal(die.referenceSourceId, pair.referenceSourceId)
     assert.notEqual(die.referenceNode, "0")
     assert.notEqual(die.signalNode, die.referenceNode)
-    const netlist = explicit.experimentsAfter("ChannelNetlistSolver")[0]
-      .netlist!
+    const netlist = solver.experimentsAfter("ChannelNetlistSolver")[0].netlist!
     const models = netlist.models.map((model) => ({
       ...model,
       source: model.source

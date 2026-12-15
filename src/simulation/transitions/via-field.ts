@@ -9,6 +9,9 @@ const EXTENT_RATIO = 4
 /** Merge chordal roundoff in nominally identical apertures, in millimetres. */
 const GRID_SCALE = 1e6
 
+/** Serialized plane openings, barrel diameter, pad diameter and permittivity. */
+export type ViaFieldKey = string
+
 /** Axisymmetric electrostatic energy of a through barrel with annular plane openings. */
 export function viaField({
   stackup,

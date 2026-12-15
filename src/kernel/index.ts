@@ -2,7 +2,7 @@
  * kernel — the only module every other module may import.
  * Owns: the diagnostic model, artifact values + the single-writer ledger, safe ids,
  * hashing. No domain knowledge.
- * Imports: nothing in src/ except ../modules.generated (types only).
+ * Imports: nothing in src/ except ../modules.generated.
  */
 
 export type { Artifact } from "./artifact"

@@ -17,6 +17,7 @@ test.skipIf(!vendorAvailable(vendorModels.cmos.file))(
         channelSimulation.simulation_pcb_transient_channel_simulation_id,
     )
     const channelSimulation = prepareChannelSimulationById({
+      ibisCorner: "typical",
       circuit: input.circuitJson,
       sources: input.ibisSources,
       simulationPcbTransientChannelSimulationId,

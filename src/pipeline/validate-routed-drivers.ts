@@ -4,6 +4,7 @@ import type {
 } from "../board"
 import { endpointPorts } from "../board"
 import type { Contact } from "../model"
+import { fail } from "./diagnostics"
 
 /** Require routed traces for all drivers when unrouted traces are disallowed. */
 export function validateRoutedDrivers({
@@ -25,11 +26,16 @@ export function validateRoutedDrivers({
         )
       )
         continue
-      throw new Error(`Signal "${signal.name}" is not routed from ${port}.`)
+      fail(
+        "channel_net",
+        `Signal "${signal.name}" is not routed from ${port}.`,
+        { subjects: [{ kind: "record", id: port }] },
+      )
     }
   }
   if (!traceContacts.length)
-    throw new Error(
+    fail(
+      "channel_net",
       "At least one routed conductor is required for routed extraction",
     )
 }

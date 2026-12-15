@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { cloneCircuitJson } from "../../../src/board"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { circuitNodes } from "../../../src/simulation"
@@ -13,6 +14,7 @@ import { renderCoreSignals } from "../../support/core-render"
 test("series resistor keeps both routed segments electrically distinct", async () => {
   const circuitJson = await renderCoreSignals(<ChannelFixture route="series" />)
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { [inverterModelPath]: routedVisualIbis },
   })

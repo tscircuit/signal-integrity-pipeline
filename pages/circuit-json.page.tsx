@@ -17,6 +17,7 @@ function collectModelNames(records: CircuitJson | undefined): string[] {
 
 /** Paste or upload records without inventing geometry or simulation declarations. */
 export default function CircuitJsonPage(): React.JSX.Element {
+  const [revision, setRevision] = useState(0)
   const [text, setText] = useState("[]")
   const [records, setRecords] = useState<CircuitJson>()
   const [error, setError] = useState<string>()
@@ -66,6 +67,7 @@ export default function CircuitJsonPage(): React.JSX.Element {
               )
             )
               throw new Error("Expected an array of Circuit JSON records")
+            setRevision((value) => value + 1)
             setRecords(parsedRecords as CircuitJson)
             setError(undefined)
           } catch (cause) {
@@ -76,7 +78,9 @@ export default function CircuitJsonPage(): React.JSX.Element {
         Inspect circuit
       </button>
       {error && <p role="alert">{error}</p>}
-      {records && <BoardPage load-board={loadBoard} models={models} />}
+      {records && (
+        <BoardPage key={revision} load-board={loadBoard} models={models} />
+      )}
     </>
   )
 }

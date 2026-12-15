@@ -55,3 +55,6 @@ export interface RegionMeshInput {
   includeDielectricLoss?: boolean
   facePanelCounts?: number[]
 }
+
+/** Wheeler normalization only. Displacements scale by sqrt(reference / actual), cancelling this value in the gradient. */
+export const referenceConductivitySm = 58_000_000

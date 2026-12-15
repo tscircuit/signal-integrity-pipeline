@@ -1,5 +1,6 @@
 import type { DriverPattern } from "../board"
 import { Diagnostic } from "../kernel"
+import { fail } from "./diagnostics"
 import { isBitPattern } from "./is-bit-pattern"
 import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
 import { prbsPatterns } from "./timing"
@@ -29,7 +30,8 @@ export function signalBits({
       seed < 1 ||
       seed > mask
     ) {
-      throw new Error(
+      fail(
+        "stimulus_pattern",
         `Signal "${signal.name}": ${pattern} seed must be an integer in 1..${mask}.`,
       )
     }
@@ -38,7 +40,7 @@ export function signalBits({
   if (!prbs && pattern !== "clock" && !isBitPattern(pattern)) {
     const validPatterns =
       "a pseudo-random binary sequence (PRBS), clock, or a literal bit string"
-    throw new Error(`${signal.name}: pattern must be ${validPatterns}`)
+    fail("stimulus_pattern", `${signal.name}: pattern must be ${validPatterns}`)
   }
   if (signal.driver_disabled) return "0"
   if (pattern === "clock") return "01"
@@ -57,7 +59,8 @@ export function signalBits({
     Math.max(1, Math.ceil(intervals - roundingTolerance)),
   )
   if (!Number.isFinite(count)) {
-    throw new Error(
+    fail(
+      "simulation_timing",
       `Signal "${signal.name}": ${pattern} pattern length must be finite`,
     )
   }

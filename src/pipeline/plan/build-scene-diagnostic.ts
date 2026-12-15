@@ -26,11 +26,12 @@ export function buildSceneDiagnostic({
 }): PlanVisualScene["diagnostic"] {
   let message = issue?.message || error
   if (failed?.error instanceof Error) message = failed.error.message
+  if (issue?.subjects.some((subject) => subject.kind === "option"))
+    message = issue.text
   if (message)
     return {
       text: describePlanFailure({
         issue,
-        error: failed?.error,
         paths,
         topology,
         fault,

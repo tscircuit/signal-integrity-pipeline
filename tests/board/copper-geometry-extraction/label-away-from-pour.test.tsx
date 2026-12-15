@@ -25,9 +25,10 @@ test("labels a wire on the opposite side of its nearby reference edge", async ()
       />
     ),
   })
-  const solver = new CopperGeometryExtractionSolver(
-    copperExperiment({ circuit }),
-  )
+  const solver = new CopperGeometryExtractionSolver({
+    ...copperExperiment({ circuit }),
+    referenceEdgeLimitMm: 2,
+  })
   solver.solve()
   const label = solver
     .visualize()

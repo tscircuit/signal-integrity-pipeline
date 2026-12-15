@@ -4,6 +4,7 @@ import {
   type SimulationPcbDriverReceiverChannel,
   type SourcePortId,
 } from "../board"
+import { fail } from "./diagnostics"
 import { selectedIbisModel } from "./selected-ibis-model"
 import type { IbisModelOverrides } from "./signal-models-shared"
 
@@ -23,8 +24,10 @@ export function ibisModelOverrides({
         if (modelName === undefined) continue
         const previous = modelNameBySourcePortId.get(sourcePortId)
         if (previous !== undefined && previous !== modelName) {
-          throw new Error(
+          fail(
+            "ibis_model_choice",
             `Conflicting IBIS models for source port ${sourcePortId}: "${previous}" and "${modelName}".`,
+            { subjects: [{ kind: "record", id: sourcePortId }] },
           )
         }
         modelNameBySourcePortId.set(sourcePortId, modelName)

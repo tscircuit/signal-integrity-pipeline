@@ -1,3 +1,4 @@
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import { CopperGeometryExtractionSolver } from "../../src/board"
 import type { Experiment } from "../../src/model"
 import { fixtureExperiment, renderRoutedCopper } from "./routed-copper"
@@ -14,6 +15,7 @@ export async function renderTransmissionLineExperiment(): Promise<Experiment> {
   return {
     ...solveCopperExperiment(fixtureExperiment(await renderRoutedCopper())),
     materials: {
+      ...syntheticPhysics.materials,
       maskThicknessMm: 0.02,
       maskRelativePermittivity: 3.3,
       maskLossTangent: 0.025,

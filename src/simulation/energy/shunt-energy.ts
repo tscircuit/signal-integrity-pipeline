@@ -1,10 +1,6 @@
 import type { RouteEnergy } from "../route-energy"
 import { dielectricShunt } from "./dielectric-shunt"
 import { modalShunt } from "./modal-shunt"
-import {
-  MIN_SHUNT_CAPACITANCE,
-  NEGATIVE_ENERGY_TOLERANCE,
-} from "./shunt-energy-shared"
 import { spiceCoefficient } from "./spice-coefficient"
 
 /** Sparse realization for symmetric diagonally dominant energy matrices, including positive mutual entries. */
@@ -28,9 +24,7 @@ export function shuntEnergy({
     }, 0)
     return self - coupling
   })
-  if (
-    remainder.some((coefficient) => coefficient < -NEGATIVE_ENERGY_TOLERANCE)
-  ) {
+  if (remainder.some((coefficient) => coefficient < 0)) {
     return modalShunt({ tag, nodes, matrix, rate })
   }
   if (rate) return dielectricShunt({ tag, nodes, matrix, remainder, rate })
@@ -42,12 +36,12 @@ export function shuntEnergy({
   }[] = nodes.map((node, i) => ({
     a: node,
     b: "0",
-    c: Math.max(0, remainder[i]),
+    c: remainder[i],
     sum: false,
   }))
   for (let i = 0; i < nodes.length; i++) {
     for (const [j, coefficient] of matrix.entries(i)) {
-      if (j <= i || !(Math.abs(coefficient) > MIN_SHUNT_CAPACITANCE)) continue
+      if (j <= i) continue
       terms.push({
         a: nodes[i],
         b: nodes[j],
@@ -57,8 +51,7 @@ export function shuntEnergy({
     }
   }
   for (const [i, term] of terms.entries()) {
-    if (term.c <= MIN_SHUNT_CAPACITANCE || (!term.sum && term.a === term.b))
-      continue
+    if (term.c === 0 || (!term.sum && term.a === term.b)) continue
     const name = `${tag}S${i}`
     let reference = term.b
     let node = term.a

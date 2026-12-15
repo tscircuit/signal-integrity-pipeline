@@ -50,8 +50,9 @@ export function createSolverMiddleware({
       (error: HttpError) =>
         writeErrorResponse({
           response,
-          status: error.status ?? 400,
-          message: error.message,
+          status: error?.status ?? 400,
+          message: error?.message ?? "Request failed",
+          cause: error,
         }),
     )
   }

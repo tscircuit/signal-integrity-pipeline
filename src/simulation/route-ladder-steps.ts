@@ -3,7 +3,7 @@ import { hypotenuse } from "../kernel"
 import { projectAcGroundedSeries } from "./ac-grounded-series"
 import { arcPoint } from "./arc-point"
 import { delaySecondsPerMetre } from "./delay-seconds-per-metre"
-import { maximumSkinCrossoverRate } from "./energy/maximum-skin-crossover-rate"
+import { fail } from "./diagnostics"
 import { seriesEnergy } from "./energy/series-energy"
 import { sharedPlaneTimes } from "./energy/shared-plane-times"
 import { shuntEnergy } from "./energy/shunt-energy"
@@ -25,12 +25,6 @@ import { wirePosition } from "./wire-position"
 /** Distance below which touching wire ends belong to the same run (mm). */
 const WIRE_JOIN_TOLERANCE = 1e-6
 
-/** Keep integration cuts distinct from the slice endpoints (mm). */
-const CUT_EDGE_TOLERANCE = 1e-8
-
-/** Integration intervals shorter than this are treated as zero (m). */
-const MIN_INTEGRATION_LENGTH = 1e-12
-
 /** Base spatial sampling density before refinement. */
 const DEFAULT_CELLS_PER_RISE = 10
 
@@ -42,9 +36,6 @@ const DISPERSION_RISE_TIMES = 2
 
 /** More than two wire ends at the same position mark a branch. */
 const THROUGH_CONTACT_COUNT = 2
-
-/** The causal dielectric fit preserves the per-length C value at 1 GHz. */
-const DIELECTRIC_REFERENCE_HZ = 1e9
 
 /** Integrate every local matrix energy onto delay-bounded route-arc cells, independent of curve tessellation. */
 export function* routeLadderSteps({
@@ -229,9 +220,7 @@ export function* routeLadderSteps({
       for (const index of entry.cells) {
         for (const distance of [cells[index].start, cells[index].end]) {
           const position = wirePosition({ wire, entry, distance })
-          const interior =
-            position > slice.startMm + CUT_EDGE_TOLERANCE &&
-            position < slice.endMm - CUT_EDGE_TOLERANCE
+          const interior = position > slice.startMm && position < slice.endMm
           if (interior) cuts.push(position)
         }
       }
@@ -239,7 +228,7 @@ export function* routeLadderSteps({
     cuts.sort((a, b) => a - b)
     for (let part = 1; part < cuts.length; part++) {
       const metres = (cuts[part] - cuts[part - 1]) / MM_PER_METRE
-      if (metres < MIN_INTEGRATION_LENGTH) continue
+      if (metres === 0) continue
       const middle = (cuts[part] + cuts[part - 1]) / 2
       const entries = slice.wires.map((wire) => {
         const entry = arc.get(wire.wireIndex)
@@ -339,18 +328,28 @@ export function* routeLadderSteps({
     kind: "R",
   }))
     lines.push(line)
+  const { permittivityFrequencyHz } = extracted.materials
   const rms = extracted.materials.copperRoughnessRmsUm
   const poles = rms
     ? roughCopper({ rmsUm: rms, conductivitySm: extracted.foilConductivitySm })
     : causalLossPoles({
         riseSeconds,
         lowestStimulusFrequencyHz,
-        maximumCrossoverRate: maximumSkinCrossoverRate({
-          matrix: skin,
-          dc,
-          strip,
-        }),
+        permittivityFrequencyHz,
       })
+  const { lowHz, highHz } = poles[0].band
+  if (
+    !Number.isFinite(permittivityFrequencyHz) ||
+    permittivityFrequencyHz < lowHz ||
+    permittivityFrequencyHz > highHz
+  )
+    fail(
+      "simulation_capability",
+      `materials.permittivityFrequencyHz must be in the loss fit band ${lowHz} to ${highHz} Hz`,
+      {
+        subjects: [{ kind: "option", id: "materials.permittivityFrequencyHz" }],
+      },
+    )
   const stages = poles.map((_, p) => cells.map((_, i) => `ARCp${p}n${i}`))
   const stripStages = poles.map((_, p) => cells.map((_, i) => `ARCq${p}n${i}`))
   const cellTimes = surfaces && sharedPlaneTimes({ skin, surfaces })
@@ -375,7 +374,7 @@ export function* routeLadderSteps({
   }))
     lines.push(line)
   const dielectricAtReference = causalLossResponse({
-    frequency: DIELECTRIC_REFERENCE_HZ,
+    frequency: permittivityFrequencyHz,
     poles,
   }).dielectricCapacitance
   const capacitance = C.scaled(1)
@@ -406,7 +405,7 @@ export function* routeLadderSteps({
       cells,
       delaySecondsPerMetre: maximumDelaySecondsPerMetre,
     }),
-    cellPlaneTimes: cellTimes?.map((t) => t ?? null),
+    cellPlaneTimes: cellTimes,
     cappedSkinCells,
     lossPoleCount: poles.length,
     wireNodes,

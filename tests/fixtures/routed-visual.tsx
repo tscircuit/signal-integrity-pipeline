@@ -1,6 +1,7 @@
 import { simulation } from "@tscircuit/core"
 import React from "react"
 import { TwoTraceBoard } from "../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import { formatSpiceVectors } from "../../src/observation"
 import { RoutedPipelineSolver } from "../../src/pipeline"
 import type { SolverContext } from "../../src/solver"
@@ -85,11 +86,16 @@ const context: SolverContext = {
     ]
     const raw = formatSpiceVectors([
       { name: "time", type: "time", values: times },
-      ...names.map((name, i) => ({
-        name: `v(${name})`,
-        type: "voltage",
-        values: fixtureVoltage(i),
-      })),
+      ...names.map((name, i) => {
+        // With one signal the second saved node is the supply, not a victim.
+        let probe = i
+        if (names.length === 2 && i === 1) probe = 2
+        return {
+          name: `v(${name})`,
+          type: "voltage",
+          values: fixtureVoltage(probe),
+        }
+      }),
     ])
     return { stdout: "", stderr: "", files: { "waveform.raw": raw } }
   },
@@ -109,6 +115,7 @@ async function solveVisualFixture(
   const circuitJson = await renderCoreSignals(tree)
   const root = new RoutedPipelineSolver({
     input: {
+      ...syntheticPhysics,
       circuitJson,
       ibisSources: { "models/sn74lvc1g04.ibs": routedVisualIbis },
       nearbyGapMm: FIXTURE_SCOPE_DISTANCE_MM,

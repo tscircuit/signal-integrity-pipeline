@@ -1,13 +1,10 @@
 import { thinSwitchingLine } from "./thin-switching-line"
 import { validateIbisSwitchingCoefficientTolerance } from "./validate-ibis-switching-coefficient-tolerance"
 
-/** Allow 0.1% of a full-scale pullup or pulldown coefficient as interpolation error. */
-const DEFAULT_SWITCHING_COEFFICIENT_TOLERANCE = 1e-3
-
 /** Simplify the compiled IBIS sources before assembly creates ngspice breakpoints. */
 export function thinIbisSwitchingBreakpoints({
   source,
-  tolerance = DEFAULT_SWITCHING_COEFFICIENT_TOLERANCE,
+  tolerance = 0,
 }: {
   source: string
   tolerance?: number

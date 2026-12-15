@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
 import { inverterModelPath } from "../../fixtures/two-trace-plan-input"
@@ -18,6 +19,7 @@ test("planning rejects a transient step that underflows to zero", async () => {
   assert.throws(
     () =>
       new TransientChannelSimulationPlanSolver({
+        ...syntheticPhysics,
         circuitJson,
         ibisSources,
       }).solve(),

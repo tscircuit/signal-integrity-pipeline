@@ -4,6 +4,8 @@ import { cornerExtremes } from "../../../src/pipeline/corner-extremes"
 import { resolutionCheck } from "../../../src/pipeline/resolution-check"
 import { routedVisualFixture } from "../../fixtures/routed-visual"
 
+const limits = { mode: "checked", voltageV: 0.01, timeSeconds: 10e-12 } as const
+
 test("a 4 mV refinement that breaks the quiet low guide is sensitive", async () => {
   const { root } = await routedVisualFixture()
   const [run] = root.getOutput().channelSimulations
@@ -24,19 +26,20 @@ test("a 4 mV refinement that breaks the quiet low guide is sensitive", async () 
         margin: {
           sampledBits: 1,
           missedCenters: 0,
+          missedCenterBits: [],
           constantPatternMarginV: 0.8 - v,
           worstCenterV: 0.8 - v,
         },
       },
     ],
   }))
-  const result = resolutionCheck({ base, time, space: base })
+  const result = resolutionCheck({ limits, base, time, space: base })
   assert.ok(result.probes[0].timeMaxDeltaV < result.thresholdV)
   assert.equal(result.status, "sensitive")
   assert.equal(result.probes[0].decisionChanged, true)
-  const stable = resolutionCheck({ base, time: base, space: base })
+  const stable = resolutionCheck({ limits, base, time: base, space: base })
   const columns = ["minimum", "typical", "maximum"] as const
-  const refined = resolutionCheck({ base, time: close, space: base })
+  const refined = resolutionCheck({ limits, base, time: close, space: base })
   for (const check of [refined, result]) {
     const [summary] = cornerExtremes(
       columns.map((corner) => {

@@ -8,6 +8,8 @@ import {
 import type { GraphicsObject, Viewbox } from "graphics-debug"
 import type React from "react"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { type BoardPhysics, readPhysics } from "../examples/read-physics"
+import { syntheticPhysics } from "../examples/synthetic-physics"
 import { createHttpSolver } from "../src/adapters/browser"
 import type { CircuitJson } from "../src/board"
 // Imported directly: circuit-to-svg is a development dependency and never enters the library bundle.
@@ -347,12 +349,14 @@ const SCOPE_DISTANCE_MM = 1
 
 /** Finish asset IO and TSX rendering before handing inputs to the debugger. */
 async function loadBoardSolver({
+  physics,
   models,
   boardTree,
   loadBoard,
   signal,
   onReady,
 }: {
+  physics: BoardPhysics
   models: string[]
   boardTree?: BoardPageProps["board-tree"]
   loadBoard?: BoardPageProps["load-board"]
@@ -373,9 +377,9 @@ async function loadBoardSolver({
     ibisSources[path] ??= ibisSources[`models/${path.split("/").at(-1)}`]
   }
   const problem = {
+    ...physics,
     circuitJson,
     ibisSources,
-    nearbyGapMm: SCOPE_DISTANCE_MM,
   }
   onReady(
     new RoutedPipelineSolver({
@@ -411,6 +415,11 @@ export function BoardPage({
   "load-board": loadBoard,
   models,
 }: BoardPageProps): React.JSX.Element {
+  const [physics, setPhysics] = useState<BoardPhysics | undefined>(() => {
+    if (!loadBoard)
+      return { ...syntheticPhysics, nearbyGapMm: SCOPE_DISTANCE_MM }
+    return undefined
+  })
   const revision = useRef(0)
   const [step, setStep] = useState(0)
   const debuggerElement = useRef<HTMLElement>(null)
@@ -464,8 +473,10 @@ export function BoardPage({
   useEffect(() => {
     const controller = new AbortController()
     setReady(undefined)
+    if (!physics) return
     setError(undefined)
     void loadBoardSolver({
+      physics,
       models,
       loadBoard,
       boardTree,
@@ -476,9 +487,40 @@ export function BoardPage({
       setError(cause.message)
     })
     return (): void => controller.abort()
-  }, [boardTree, loadBoard, models])
+  }, [boardTree, loadBoard, models, physics])
   return (
     <>
+      {loadBoard && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            try {
+              setPhysics(
+                readPhysics(
+                  String(new FormData(event.currentTarget).get("physics")),
+                ),
+              )
+            } catch (cause) {
+              setPhysics(undefined)
+              setError(String(cause))
+            }
+          }}
+        >
+          <label>
+            Board physics (JSON). Supply materials, ibisCorner and
+            supplyImpedance.
+            <textarea
+              name="physics"
+              required
+              rows={7}
+              cols={60}
+              placeholder={JSON.stringify(syntheticPhysics, null, 2)}
+            />
+          </label>
+          <p>The placeholder is synthetic. Use your board and vendor data.</p>
+          <button type="submit">Apply board physics</button>
+        </form>
+      )}
       {error && <p role="alert">{error}</p>}
       {ready && !error && (
         <section

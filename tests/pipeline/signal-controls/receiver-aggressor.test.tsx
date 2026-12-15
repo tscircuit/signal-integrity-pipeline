@@ -11,9 +11,14 @@ test("a bidirectional receiver needs and uses the declared aggressor state", asy
   const circuit = await renderSignals({
     tree: <ParallelBus neighbourPattern="1" />,
   })
+  const channel = circuit.find(
+    (item) => item.type === "simulation_pcb_driver_receiver_channel",
+  )
+  assert.ok(channel)
+  const [receiver] = endpointPorts(channel.receivers[0])
   assert.throws(
     () => prepareChannelSimulations({ circuit, sources: parallelBusSources }),
-    /Aggressors RX[.]DQ0 need a declared state/,
+    { code: "stimulus_missing", subjects: [{ kind: "record", id: receiver }] },
   )
 
   const drivenCircuit = await renderSignals({

@@ -9,8 +9,8 @@ export {
   calculateRlgc,
   type RlgcMatrices,
 } from "./cross-section"
+export { quadrature } from "./cross-section-kernel-shared"
 export { calculateMatrixInverse } from "./cross-section-matrix"
-
 export { TransmissionLineRlgcSolver } from "./transmission-line-rlgc"
 export type { SolvedWireSection } from "./transmission-line-rlgc-types"
 export { buildCrossSection } from "./wire-cross-section"

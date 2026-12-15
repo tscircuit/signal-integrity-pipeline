@@ -18,6 +18,7 @@ export function findReferenceBoundariesMm({
     wire,
     pours: geometry.pours,
   }).sort((first, second) => first - second)
+  if (geometry.referenceEdgeLimitMm === undefined) return surfaceBoundariesMm
   const positionsMm = [
     wire.longitudinalMinMm,
     ...surfaceBoundariesMm,

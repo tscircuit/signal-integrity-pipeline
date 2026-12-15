@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import type { CrossSection } from "../../../src/model"
 import { calculateRlgc } from "../../../src/rlgc"
 
@@ -8,6 +9,7 @@ test("halving Wheeler recession at an adaptive mesh threshold preserves both ski
   const crossSection: CrossSection = {
     conductors: [
       {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
         conductorId: "s",
         xMm: 0,
         zMm: 0.125,
@@ -15,7 +17,12 @@ test("halving Wheeler recession at an adaptive mesh threshold preserves both ski
         thicknessMm: 0.035,
       },
     ],
-    planes: [{ zMm: 0 }],
+    planes: [
+      {
+        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        zMm: 0,
+      },
+    ],
     dielectricLayers: [],
   }
   const full = calculateRlgc({ crossSection })

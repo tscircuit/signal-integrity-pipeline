@@ -1,4 +1,3 @@
-import { defaultCopperConductivitySm } from "../board"
 import type { CrossSection } from "../model"
 import { fail } from "./diagnostics"
 import { validateConductors } from "./validate-conductors"
@@ -23,7 +22,7 @@ export function validateCrossSection(crossSection: CrossSection): void {
   }
   validateConductors(crossSection)
   for (const [i, plane] of crossSection.planes.entries()) {
-    const conductivity = plane.conductivitySm ?? defaultCopperConductivitySm
+    const conductivity = plane.conductivitySm
     const hasFiniteInputs = [plane.zMm, conductivity].every(Number.isFinite)
     if (
       !hasFiniteInputs ||

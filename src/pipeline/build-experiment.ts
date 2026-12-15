@@ -12,15 +12,17 @@ export function buildExperiment({
   validatedChannelSimulation,
 }: {
   input: Board
-  nearbyGapMm: number
+  nearbyGapMm?: number
   validatedChannelSimulation: ValidatedChannelSimulation
 }): Experiment {
   const { channelSimulation, simulationPcbTransientChannelSimulationId } =
     validatedChannelSimulation
   const resolution =
-    input.accuracy === "checked"
+    typeof input.accuracy === "object"
       ? resolutions.refined
       : resolutions[input.accuracy ?? "standard"]
+  let feed: Experiment["modeling"]["supplyImpedance"]
+  if (input.supplyImpedance !== "ideal") feed = input.supplyImpedance
   const prepared = prepareChannelSimulation({
     resolution,
     ibisCorner: input.ibisCorner,
@@ -55,8 +57,7 @@ export function buildExperiment({
     traceContacts: snapshot(traceContacts),
     modeling: snapshot({
       ...modeling,
-      ibisCorner: input.ibisCorner,
-      supplyImpedance: input.supplyImpedance,
+      supplyImpedance: feed,
     }),
     controls: snapshot(prepared.controls),
     panelsPerEdge: resolution.panels,
@@ -69,6 +70,8 @@ export function buildExperiment({
     artifactPrefix,
     ibisSwitchingCoefficientTolerance: input.ibisSwitchingCoefficientTolerance,
     ibisSources: input.ibisSources,
+    referenceEdgeLimitMm: input.referenceEdgeLimitMm,
+    viaCoaxDiameterMm: input.viaCoaxDiameterMm,
     materials: input.materials,
   })
 }

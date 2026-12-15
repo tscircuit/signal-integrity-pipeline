@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransmissionLineRlgcSolver } from "../../../src/rlgc"
 import {
   CopperTrace,
@@ -22,6 +23,7 @@ test("accepts unioned wires", async () => {
   const solver = new TransmissionLineRlgcSolver({
     ...copperGeometry,
     materials: {
+      ...syntheticPhysics.materials,
       maskThicknessMm: 0,
       maskRelativePermittivity: 1,
       maskLossTangent: 0,

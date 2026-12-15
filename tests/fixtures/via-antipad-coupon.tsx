@@ -48,10 +48,10 @@ export function renderViaAntipadCoupon({
             connectsTo="net.SIGNAL"
           />
         )}
-        {stitches.map((y) => (
+        {stitches.map((y, index) => (
           <Fragment key={y}>
             <via
-              name={`G${y > 0 ? 1 : 2}`}
+              name={`G${index + 1}`}
               pcbX={0}
               pcbY={y}
               layers={["top", "inner1", "inner2", "inner3", "inner4", "bottom"]}
