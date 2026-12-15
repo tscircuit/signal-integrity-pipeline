@@ -33,7 +33,7 @@ square source also uses nine poles. Five poles require an edge of at least
 280 ps and a conductor crossover no greater than 25 MHz.
 
 The mesh adapts to geometry. Integer cell rounding can leave a short segment
-unchanged. Finer meshes use more memory and can hit panel limits. Tighter
+unchanged. Finer meshes use more memory and time. Tighter
 tolerances may slow convergence. Both use Gear integration of order at most two.
 Solver tolerances control numerical iteration and do not bound receiver error.
 
