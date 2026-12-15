@@ -5,7 +5,8 @@ import { CopperTrace } from "./copper-geometry-board"
 
 /**
  * A six-layer, 1 mm coupon with one 0.20 mm pad / 0.10 mm drill through via.
- * `stitches` places GND vias; `routedStitches` routes a GND trace through one.
+ * `stitches` places GND vias. `routedStitches` routes GND traces S1, S2 and
+ * so on, each through one via.
  */
 export function renderViaAntipadCoupon({
   topAntipadMm,
