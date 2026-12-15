@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { CopperGeometryExtractionSolver } from "../../../src/board"
 import { TransmissionLineRlgcSolver } from "../../../src/rlgc"
 import { routeLadder, routeOblique } from "../../../src/simulation"
@@ -8,6 +7,7 @@ import {
   copperExperiment,
   renderCopperGeometryBoard,
 } from "../../fixtures/copper-geometry-board"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("a four nanometre skew retains electrostatic coupling", async () => {
   const circuit = await renderCopperGeometryBoard({

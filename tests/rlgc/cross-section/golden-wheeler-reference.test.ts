@@ -1,6 +1,5 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import type { CrossSection } from "../../../src/model"
 import { calculateRlgc } from "../../../src/rlgc"
 import {
@@ -11,6 +10,7 @@ import {
   surface,
   WHEELER_TOLERANCE,
 } from "../../fixtures/rlgc-golden"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("golden stage 3: skin resistance equals Wheeler's rule recomputed independently", () => {
   // (b) Wheeler's rule recomputed here: own recession (planes move away, strips shrink), own step 5e-4 mm vs the

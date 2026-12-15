@@ -3,13 +3,11 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { cju } from "@tscircuit/circuit-json-util"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
-import {
-  syntheticMaterials,
-  syntheticPhysics,
-} from "../../../examples/synthetic-physics"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { listChannelSimulations } from "../../../src/pipeline/signals"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 import { inverterModelPath } from "../../fixtures/two-trace-plan-input"
 import { renderCoreSignals } from "../../support/core-render"
 

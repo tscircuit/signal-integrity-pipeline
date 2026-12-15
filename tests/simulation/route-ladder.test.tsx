@@ -1,6 +1,5 @@
 import { beforeAll, describe, setDefaultTimeout, test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../examples/synthetic-physics"
 import type { CopperPoint, TraceWire } from "../../src/board"
 import type { CrossSection, Rlgc } from "../../src/model"
 import {
@@ -17,6 +16,7 @@ import {
   fixtureExperiment,
   renderRoutedCopper,
 } from "../fixtures/routed-copper"
+import { syntheticMaterials } from "../fixtures/synthetic-materials"
 import { solveCopperExperiment } from "../fixtures/transmission-line-rlgc"
 import {
   conductorLossTolerance,

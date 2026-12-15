@@ -1,7 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import {
   CopperTrace,
@@ -22,7 +21,6 @@ test("uses the reference net instead of nearer signal copper", async () => {
   const db = cju(circuit)
   assert.equal(db.pcb_copper_pour.list().length, 2)
   const { sections } = extractCopperGeometry({
-    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: copperExperiment({ circuit }).scope,
   })

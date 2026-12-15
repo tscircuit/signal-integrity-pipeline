@@ -1,6 +1,5 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import {
   CopperTrace,
@@ -29,7 +28,6 @@ test("coalesces intervals split by an unused reference boundary", async () => {
     ),
   })
   const { sections, pours } = extractCopperGeometry({
-    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: copperExperiment({ circuit }).scope,
   })

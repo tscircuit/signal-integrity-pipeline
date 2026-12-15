@@ -32,8 +32,8 @@ export function simulationStackup(circuitJson: CircuitJson): SimulationStackup {
     copper.map((layer) => layer.electrical_conductivity_s_per_m),
   )
   const loss = uniformValue(laminate.map((layer) => layer.loss_tangent))
-  let maskEr = uniformValue(masks.map((layer) => layer.relative_permittivity))
-  let maskLoss = uniformValue(
+  const maskEr = uniformValue(masks.map((layer) => layer.relative_permittivity))
+  const maskLoss = uniformValue(
     masks.map(
       (layer) =>
         layer.dielectric_characteristics?.find(
@@ -41,11 +41,6 @@ export function simulationStackup(circuitJson: CircuitJson): SimulationStackup {
         )?.loss_tangent,
     ),
   )
-  // No mask volume exists on an explicitly bare board.
-  if (thickness === 0) {
-    maskEr = 1
-    maskLoss = 0
-  }
   const fields: string[] = []
   if (conductivity === undefined)
     fields.push("copper.electrical_conductivity_s_per_m")
@@ -59,6 +54,12 @@ export function simulationStackup(circuitJson: CircuitJson): SimulationStackup {
   if (loss === undefined) fields.push("dielectric.loss_tangent")
   if (laminate.some((layer) => layer.relative_permittivity === undefined))
     fields.push("dielectric.relative_permittivity")
+  if (
+    masks.length !== 2 ||
+    layers[0].layer_type !== "soldermask" ||
+    layers.at(-1)?.layer_type !== "soldermask"
+  )
+    fields.push("soldermask")
   if (thickness === undefined) fields.push("soldermask.thickness")
   if (maskEr === undefined) fields.push("soldermask.relative_permittivity")
   if (maskLoss === undefined)
@@ -76,7 +77,7 @@ export function simulationStackup(circuitJson: CircuitJson): SimulationStackup {
             id: "pcb_stackup.layers." + id,
           })),
         ],
-        hint: "Complete the corresponding pcb_stackup layers with fabrication data. Only declare zero soldermask thickness for bare copper.",
+        hint: "Complete the corresponding pcb_stackup layers with fabrication data. Declare soldermask on both faces with zero thickness for bare copper.",
       },
     )
   return {

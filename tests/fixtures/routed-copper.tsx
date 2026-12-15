@@ -1,5 +1,4 @@
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticMaterials } from "../../examples/synthetic-physics"
 import {
   type CircuitJson,
   channelCopperScope,
@@ -8,6 +7,7 @@ import {
 } from "../../src/board"
 import type { Experiment, Scope } from "../../src/model"
 import { renderCoreSignals } from "../support/core-render"
+import { syntheticMaterials } from "./synthetic-materials"
 
 /** A rendered fixture board and the copper scoped for field checks. */
 interface RoutedCopper {

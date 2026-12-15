@@ -1,8 +1,8 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import type { CrossSection } from "../../../src/model"
 import { calculateCapacitanceMatrix, calculateRlgc } from "../../../src/rlgc"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("layered two-plane stripline approaches the parallel-plate limit", () => {
   const widthMm = 6

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../examples/synthetic-physics"
 import type { Matrix } from "../../src/kernel"
 import type { CrossSection } from "../../src/model"
+import { syntheticMaterials } from "./synthetic-materials"
 
 const DEFAULT_CONDUCTOR_COUNT = 1
 

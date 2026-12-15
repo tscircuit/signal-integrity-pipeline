@@ -76,12 +76,12 @@ For a single solve, declare the supply and corner. The solver reads
 during planning.
 The plan records those choices and the interpolation tolerance. A raw
 `stackupFromCircuitJson` result preserves missing conductivity as unspecified.
-Geometry extraction requires `copperConductivitySm`. A direct cross-section
+Geometry extraction requires `electrical_conductivity_s_per_m` on every copper layer. A direct cross-section
 calculation requires conductivity on every conductor and plane. The Wheeler
 gradient uses a reference conductivity for units. Its square root cancels
 between the wall displacement and the conversion back to ohms.
 
-The historical examples below use [explicit synthetic inputs](../examples/synthetic-physics.ts)
+The historical examples below use [explicit synthetic inputs](../tests/fixtures/synthetic-materials.ts)
 unless a row specifies another choice. They preserve the earlier 0.001
 coefficient tolerance for comparisons. New calls retain all knots if the
 tolerance is omitted. Previously implicit typical runs now include die

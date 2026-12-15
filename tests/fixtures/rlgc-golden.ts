@@ -1,8 +1,8 @@
-import { syntheticMaterials } from "../../examples/synthetic-physics"
 import type { Matrix } from "../../src/kernel"
 import type { CrossSection } from "../../src/model"
 import { calculateCapacitanceMatrix } from "../../src/rlgc"
 import { stripline } from "./cross-section-reference"
+import { syntheticMaterials } from "./synthetic-materials"
 
 /** Relative permittivity of the vacuum-only fixture. */
 export const VACUUM_RELATIVE_PERMITTIVITY = 1

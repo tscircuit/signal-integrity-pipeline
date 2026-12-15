@@ -1,10 +1,10 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
-import { syntheticStackup } from "../../../examples/synthetic-stackup"
 import { pcbSimulationInput } from "../../../src"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import { routedVisualFixture } from "../../fixtures/routed-visual"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
+import { syntheticStackup } from "../../fixtures/synthetic-stackup"
 
 test("carries stackup materials from planning to the RLGC artifact", async () => {
   const { root: fixture } = await routedVisualFixture()

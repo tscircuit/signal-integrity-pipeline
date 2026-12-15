@@ -1,7 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import {
   channelCopperScope,
   extractCopperGeometry,
@@ -10,6 +9,7 @@ import {
 } from "../../../src/board"
 import { buildCrossSection, calculateRlgc } from "../../../src/rlgc"
 import { AlignedEdges } from "../../fixtures/aligned-edges"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 import { renderCoreSignals } from "../../support/core-render"
 
 test("coalesces aligned conductor projections", async () => {
@@ -34,7 +34,6 @@ test("coalesces aligned conductor projections", async () => {
     distanceMm: 1,
   })
   const geometry = extractCopperGeometry({
-    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: scope,
   })

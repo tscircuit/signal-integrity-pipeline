@@ -2,7 +2,6 @@ import { expect, test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
 import { Fragment } from "react"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { Diagnostic } from "../../../src"
 import { extractCopperGeometry, polygonContains } from "../../../src/board"
 import type { Copper } from "../../../src/model"
@@ -104,7 +103,6 @@ async function splitStitch(y: -2 | 2): Promise<StitchFixture> {
     circuit,
     copperScope: scope,
     referenceEdgeLimitMm: 2,
-    copperConductivitySm: syntheticMaterials.copperConductivitySm,
   })
   const ground = cju([...circuit]).source_net.getWhere({ name: "GND" })
   if (!ground) throw new Error("Missing GND")

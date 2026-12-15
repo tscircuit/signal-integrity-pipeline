@@ -1,8 +1,8 @@
 import { test } from "bun:test"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { renderCrossSectionConductor } from "../../fixtures/cross-section-board"
 import { drawCrossSection } from "../../fixtures/cross-section-drawing"
 import { assertPlanDrawingSnapshot } from "../../fixtures/plan-drawing-snapshot"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("draws a translated stripline in its local reference frame", async () => {
   const conductor = await renderCrossSectionConductor({

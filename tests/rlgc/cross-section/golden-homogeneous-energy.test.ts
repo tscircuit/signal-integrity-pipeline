@@ -1,6 +1,5 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import type { CrossSection } from "../../../src/model"
 import { calculateRlgc } from "../../../src/rlgc"
 import {
@@ -8,6 +7,7 @@ import {
   HOMOGENEOUS_IDENTITY_TOLERANCE,
   mu0,
 } from "../../fixtures/rlgc-golden"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("golden stage 3: homogeneous dielectric gives L C = mu0 eps0 er I for coupled lines (v = c/sqrt(er))", () => {
   // Quasi-TEM in one homogeneous medium: L C = mu eps I exactly, for any geometry (Paul, Analysis of Multiconductor

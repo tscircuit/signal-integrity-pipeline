@@ -1,8 +1,8 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
-import { syntheticStackup } from "../../../examples/synthetic-stackup"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
+import { syntheticStackup } from "../../fixtures/synthetic-stackup"
 import { renderTwoTracePlanInput } from "../../fixtures/two-trace-plan-input"
 import { vendorAvailable, vendorModels } from "../../fixtures/vendor-models"
 

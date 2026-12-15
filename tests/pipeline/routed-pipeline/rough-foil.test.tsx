@@ -1,8 +1,8 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticStackup } from "../../../examples/synthetic-stackup"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
 import { routedVisualFixture } from "../../fixtures/routed-visual"
+import { syntheticStackup } from "../../fixtures/synthetic-stackup"
 
 test("roughness changes routed skin elements without changing the DC network", async () => {
   const { root } = await routedVisualFixture()

@@ -10,7 +10,6 @@ import type React from "react"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { type BoardPhysics, readPhysics } from "../examples/read-physics"
 import { syntheticPhysics } from "../examples/synthetic-physics"
-import { syntheticStackup } from "../examples/synthetic-stackup"
 import { createHttpSolver } from "../src/adapters/browser"
 import type { CircuitJson } from "../src/board"
 // Imported directly: circuit-to-svg is a development dependency and never enters the library bundle.
@@ -334,7 +333,7 @@ async function renderBoard(tree: React.ReactElement): Promise<CircuitJson> {
 }
 
 /** Load Circuit JSON through the fixture's selected input. */
-async function loadCircuitJson({
+function loadCircuitJson({
   loadBoard,
   boardTree,
 }: {
@@ -342,7 +341,7 @@ async function loadCircuitJson({
   boardTree?: BoardPageProps["board-tree"]
 }): Promise<CircuitJson> {
   if (loadBoard) return loadBoard()
-  return syntheticStackup({ circuitJson: await renderBoard(boardTree!) })
+  return renderBoard(boardTree!)
 }
 
 /** Include copper within one millimetre of each signal route in the debugger. */

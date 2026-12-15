@@ -1,6 +1,5 @@
 import { setDefaultTimeout, test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../examples/synthetic-physics"
 import {
   causalLossPoles,
   causalLossResponse,
@@ -8,6 +7,7 @@ import {
   skinCrossover,
 } from "../../src/extraction"
 import { calculateRlgc } from "../../src/rlgc"
+import { syntheticMaterials } from "../fixtures/synthetic-materials"
 import {
   conductorLossTolerance,
   filamentImpedance,

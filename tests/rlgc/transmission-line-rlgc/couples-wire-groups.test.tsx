@@ -1,7 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import {
   channelCopperScope,
   getSourcePortConnectivityMapFromCircuitJson,
@@ -10,6 +9,7 @@ import {
 import { TransmissionLineRlgcSolver } from "../../../src/rlgc"
 import ReturnAgreement from "../../fixtures/return-agreement"
 import { fixtureExperiment } from "../../fixtures/routed-copper"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 import { solveCopperExperiment } from "../../fixtures/transmission-line-rlgc"
 import { renderCoreSignals } from "../../support/core-render"
 

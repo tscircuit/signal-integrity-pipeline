@@ -1,13 +1,13 @@
 import type { CircuitJson } from "circuit-json"
-import { syntheticMaterials } from "./synthetic-physics"
+import type { Dielectric } from "../../src/model"
 
 /** Attach synthetic measurements only to regression boards, never user imports. */
 export function syntheticStackup({
   circuitJson,
-  materials = syntheticMaterials,
+  materials,
 }: {
   circuitJson: CircuitJson
-  materials?: { [K in keyof typeof syntheticMaterials]: number }
+  materials: Dielectric
 }): CircuitJson {
   const frequency_hz = materials.permittivityFrequencyHz
   const mask = {

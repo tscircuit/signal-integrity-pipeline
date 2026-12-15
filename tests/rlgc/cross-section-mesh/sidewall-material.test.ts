@@ -1,8 +1,8 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { buildRegionPanels } from "../../../src/rlgc/cross-section-mesh"
 import { partitionCrossSection } from "../../../src/rlgc/cross-section-regions"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("splits both conductor sidewalls at a dielectric boundary", () => {
   const [{ region }] = partitionCrossSection({

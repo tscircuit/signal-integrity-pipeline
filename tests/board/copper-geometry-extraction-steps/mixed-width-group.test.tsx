@@ -1,6 +1,5 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import {
   CopperTrace,
@@ -19,7 +18,6 @@ test("groups wires by the furthest edge of the preceding group", async () => {
     ),
   })
   const { sections } = extractCopperGeometry({
-    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: copperExperiment({ circuit }).scope,
   })

@@ -7,7 +7,6 @@ export function stackupFrequency(stack: PcbStackup): number {
   const subjects = [{ kind: "record" as const, id: stack.pcb_stackup_id }]
   for (const layer of stack.layers) {
     if (layer.layer_type === "copper") continue
-    if (layer.layer_type === "soldermask" && layer.thickness === 0) continue
     let frequencies = layer.dielectric_characteristics?.map(
       (row) => row.frequency_hz,
     )

@@ -1,12 +1,12 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { buildCrossSection } from "../../../src/rlgc"
 import {
   CopperTrace,
   copperExperiment,
   renderCopperGeometryBoard,
 } from "../../fixtures/copper-geometry-board"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 import { solveCopperExperiment } from "../../fixtures/transmission-line-rlgc"
 
 test("uses the same board dielectric stack for a mixed-layer section and its inner pair", async () => {

@@ -1,7 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { calculateRlgc } from "../../../src/rlgc"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("limits recession across a narrow gap", () => {
   const close = calculateRlgc({

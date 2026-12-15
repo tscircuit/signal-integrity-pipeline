@@ -1,6 +1,5 @@
 import type { Point } from "circuit-json"
 import type { ReactElement } from "react"
-import { syntheticMaterials } from "../../examples/synthetic-physics"
 import {
   type CircuitJson,
   CopperGeometryExtractionSolver,
@@ -13,6 +12,7 @@ import {
   copperExperiment,
   renderCopperGeometryBoard,
 } from "./copper-geometry-board"
+import { syntheticMaterials } from "./synthetic-materials"
 
 /** Copper search gap around the pair, as the channel plan uses by default, in millimetres. */
 const NEARBY_GAP_MM = 1

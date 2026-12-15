@@ -1,7 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import { routeTransitions } from "../../../src/simulation"
 import { requireReturnPath } from "../../../src/simulation/require-return-path"
@@ -19,7 +18,6 @@ test("ground vias cannot bridge a ground-to-power reference change", async () =>
     const { scope } = copperExperiment({ circuit, railNetName: "VCC" })
     const geometry = extractCopperGeometry({
       referenceEdgeLimitMm: 2,
-      copperConductivitySm: syntheticMaterials.copperConductivitySm,
       circuit,
       copperScope: scope,
     })

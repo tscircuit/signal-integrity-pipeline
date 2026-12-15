@@ -1,7 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import { routeTransitions } from "../../../src/simulation"
 import { copperExperiment } from "../../fixtures/copper-geometry-board"
@@ -18,7 +17,6 @@ test("compares DDR3-sized via capacitance at two plane clearances", async () => 
     const { scope: copperScope } = copperExperiment({ circuit })
     const geometry = extractCopperGeometry({
       referenceEdgeLimitMm: 2,
-      copperConductivitySm: syntheticMaterials.copperConductivitySm,
       circuit,
       copperScope,
     })

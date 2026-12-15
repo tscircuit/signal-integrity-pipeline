@@ -1,7 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { extractCopperGeometry } from "../../../src/board"
 import {
   CopperTrace,
@@ -34,7 +33,6 @@ test("splits the wire section at both antipad vertices on the wire", async () =>
   const rightMm = Math.max(...hole.vertices.map(({ x }) => x))
   const { sections } = extractCopperGeometry({
     referenceEdgeLimitMm: 2,
-    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: copperExperiment({ circuit }).scope,
   })

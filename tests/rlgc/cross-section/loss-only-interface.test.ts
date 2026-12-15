@@ -1,8 +1,8 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { calculateCapacitanceMatrix } from "../../../src/rlgc"
 import { renderCrossSectionConductor } from "../../fixtures/cross-section-board"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("capacitance is invariant to dielectric layers that only differ in loss", async () => {
   const conductor = await renderCrossSectionConductor({

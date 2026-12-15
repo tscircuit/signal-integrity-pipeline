@@ -4,12 +4,11 @@ import { Resvg } from "@resvg/resvg-js"
 import { Circuit } from "@tscircuit/core"
 import type { BaseSolver } from "@tscircuit/solver-utils"
 import type { GraphicsObject } from "graphics-debug"
-import { readDdr3Board } from "../examples/am3352-ddr3/board-file"
+import { ddr3BoardFile } from "../examples/am3352-ddr3/board-file"
 import { ddr3Physics } from "../examples/am3352-ddr3/board-physics"
 import { withDdr3Signals } from "../examples/routed/ddr3-signals"
 import { TwoTraceBoard } from "../examples/routed/two-trace-board"
 import { syntheticPhysics } from "../examples/synthetic-physics"
-import { syntheticStackup } from "../examples/synthetic-stackup"
 import { createNativeSolver } from "../src/adapters"
 import { type CircuitJson, routeTones } from "../src/board"
 import { boardPictureSvg } from "../src/board/picture/board-picture-svg"
@@ -221,9 +220,7 @@ await stages({
   name: "two-trace",
   input: {
     ...syntheticPhysics,
-    circuitJson: syntheticStackup({
-      circuitJson: core.getCircuitJson() as CircuitJson,
-    }),
+    circuitJson: core.getCircuitJson() as CircuitJson,
     ibisSources: { "models/sn74lvc1g04.ibs": twoSource },
     nearbyGapMm: TWO_TRACE_SCOPE_DISTANCE_MM,
   },
@@ -231,6 +228,9 @@ await stages({
 
 /** Export the DDR3 sample's address and command stage drawings. */
 async function renderDdr3(): Promise<void> {
+  const physical: CircuitJson = JSON.parse(
+    await readFile(ddr3BoardFile, "utf8"),
+  )
   const sourceEntries = await Promise.all(
     ["sprm552c.ibs", "W631GG6MB-12.ibs"].map(async (name) => [
       `models/${name}`,
@@ -239,7 +239,7 @@ async function renderDdr3(): Promise<void> {
   )
   const ibisSources = Object.fromEntries(sourceEntries)
   const circuitJson = await withDdr3Signals({
-    physicalRecords: await readDdr3Board(),
+    physicalRecords: physical,
     options: { channelSimulation: "DDR3_ADDR_CMD" },
   })
   await stages({

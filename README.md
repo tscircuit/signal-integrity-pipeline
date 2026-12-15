@@ -114,7 +114,7 @@ bias or termination in the circuit. See [DC connectivity](docs/simulation-accura
 A single run needs `ibisCorner` and `supplyImpedance`. The sweep
 supplies the corner itself. Complete the Circuit JSON stackup before running.
 The old top-level `materials` option raises a `stackup` diagnostic.
-The [synthetic fixture](examples/synthetic-stackup.ts) is for regression tests only.
+The [synthetic fixture](tests/fixtures/synthetic-stackup.ts) is for regression tests only.
 
 | Input | Meaning |
 | --- | --- |
@@ -123,7 +123,7 @@ The [synthetic fixture](examples/synthetic-stackup.ts) is for regression tests o
 | `dielectric_characteristics[].frequency_hz` | A single shared characterization frequency between 10 MHz and 5 GHz. |
 | Laminate `relative_permittivity` and `loss_tangent` | Permittivity may vary by layer. The loss tangent must be uniform. |
 | Soldermask `thickness` | Same thickness in millimetres on both faces. Zero declares bare copper. |
-| Soldermask `relative_permittivity` and `dielectric_characteristics[].loss_tangent` | The same mask material on both faces. Unused at zero thickness. |
+| Soldermask `relative_permittivity` and `dielectric_characteristics[].loss_tangent` | The same mask material on both faces. Declare both even at zero thickness, where they contribute no mask volume. |
 | `supplyImpedance` | `"ideal"` adds no board feed. Inferred supplies alone clamp die voltages. A retained physical source still drives package rails. A series R/L object always enables package rails, even at zero R and L. |
 
 By default a signal needs copper directly above or below its centerline.
@@ -480,7 +480,7 @@ For a different export, the offline address/command scripts also require
 `viaCoaxDiameterMm`, `referenceEdgeLimitMm` and
 `ibisSwitchingCoefficientTolerance`. The Circuit JSON and DDR3 address/command
 debugger pages require the same object before loading the solver.
-The bundled TSX examples use synthetic regression inputs.
+The debugger and offline scripts require complete stackup data, including on example boards.
 The sample is the only full-board Circuit JSON approved for this repository.
 Keep vendor IBIS files and other board exports in local, gitignored paths.
 

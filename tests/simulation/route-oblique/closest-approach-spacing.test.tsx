@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import {
   channelCopperScope,
   extractCopperGeometry,
@@ -16,6 +15,7 @@ import {
 import { routeLadder, routeOblique } from "../../../src/simulation"
 import { RoutedBoard } from "../../fixtures/routed-2d"
 import { fixtureExperiment } from "../../fixtures/routed-copper"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 import { renderCoreSignals } from "../../support/core-render"
 
 test("a diverging pair couples less than at constant closest spacing", async () => {
@@ -50,7 +50,6 @@ test("a diverging pair couples less than at constant closest spacing", async () 
     distanceMm: 1,
   })
   const geometry = extractCopperGeometry({
-    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: scope,
   })

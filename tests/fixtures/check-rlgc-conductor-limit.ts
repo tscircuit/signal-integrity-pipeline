@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../examples/synthetic-physics"
 import { calculateCapacitanceMatrix } from "../../src/rlgc"
 import { renderCrossSectionConductor } from "./cross-section-board"
+import { syntheticMaterials } from "./synthetic-materials"
 
 const conductor = await renderCrossSectionConductor({
   zMm: 0.25,

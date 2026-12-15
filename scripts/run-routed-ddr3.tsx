@@ -3,12 +3,11 @@ import { join, resolve } from "node:path"
 import { Resvg } from "@resvg/resvg-js"
 import { Circuit } from "@tscircuit/core"
 import type { GraphicsObject } from "graphics-debug"
-import { readDdr3Board } from "../examples/am3352-ddr3/board-file"
+import { ddr3BoardFile } from "../examples/am3352-ddr3/board-file"
 import { ddr3Physics } from "../examples/am3352-ddr3/board-physics"
 import Board from "../examples/level4-ddr3-write/level4-ddr3-write"
 import { withDdr3Signals } from "../examples/routed/ddr3-signals"
 import { syntheticPhysics } from "../examples/synthetic-physics"
-import { syntheticStackup } from "../examples/synthetic-stackup"
 import { createNativeSolver } from "../src/adapters"
 import type { CircuitJson } from "../src/board"
 import { boardPictureSvg } from "../src/board/picture/board-picture-svg"
@@ -78,8 +77,11 @@ async function render({
 /** Render the lower-byte example or attach address/command declarations to the supplied board. */
 async function loadBoard(addressCommand: boolean): Promise<CircuitJson> {
   if (addressCommand) {
+    const physical: CircuitJson = JSON.parse(
+      await readFile(ddr3BoardFile, "utf8"),
+    )
     return withDdr3Signals({
-      physicalRecords: await readDdr3Board(),
+      physicalRecords: physical,
       options: { channelSimulation: "DDR3_ADDR_CMD" },
     })
   }
@@ -89,7 +91,7 @@ async function loadBoard(addressCommand: boolean): Promise<CircuitJson> {
   const records = circuit.getCircuitJson() as CircuitJson
   const errors = records.filter((record) => record.type.endsWith("_error"))
   if (errors.length) throw new Error(JSON.stringify(errors))
-  return syntheticStackup({ circuitJson: records })
+  return records
 }
 
 const addressCommand = process.argv.includes("--addr-cmd")

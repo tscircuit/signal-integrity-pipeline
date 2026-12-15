@@ -1,10 +1,10 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticMaterials } from "../../../examples/synthetic-physics"
 import { buildRegionPanels } from "../../../src/rlgc/cross-section-mesh"
 import { partitionCrossSection } from "../../../src/rlgc/cross-section-regions"
 import { validateCrossSection } from "../../../src/rlgc/cross-section-validation"
 import { renderCrossSectionConductor } from "../../fixtures/cross-section-board"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("meshes both dielectric interfaces of an air gap thinner than the probe", async () => {
   const conductor = await renderCrossSectionConductor({

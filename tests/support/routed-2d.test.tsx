@@ -1,7 +1,6 @@
 import { beforeAll, describe, test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticMaterials } from "../../examples/synthetic-physics"
 import {
   type CircuitJson,
   channelCopperScope,
@@ -25,6 +24,7 @@ import { projectAcGroundedSeries } from "../../src/simulation/ac-grounded-series
 import type { RouteEndpoint } from "../../src/simulation/channel-network-assembly"
 import { RoutedBoard, ViaPadBoard } from "../fixtures/routed-2d"
 import { fixtureExperiment } from "../fixtures/routed-copper"
+import { syntheticMaterials } from "../fixtures/synthetic-materials"
 import { renderCoreSignals } from "./core-render"
 
 /** Normalize coordinate punctuation when deriving synthetic SPICE endpoint names. */
@@ -74,7 +74,6 @@ async function routeFixture(): Promise<RouteFixture> {
     distanceMm: 1,
   })
   const geometry = extractCopperGeometry({
-    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: scope,
   })
@@ -267,7 +266,6 @@ test("solves overlapping copper as equipotential patches", async () => {
     distanceMm: 1,
   })
   const merged = extractCopperGeometry({
-    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit: mergedCircuit,
     copperScope: mergedScope,
   })
@@ -310,7 +308,6 @@ describe("oblique route", () => {
       distanceMm: 1,
     })
     geometry = extractCopperGeometry({
-      copperConductivitySm: syntheticMaterials.copperConductivitySm,
       circuit,
       copperScope: scope,
     })
@@ -403,7 +400,6 @@ describe("via-in-pad route", () => {
       distanceMm: 1,
     })
     viaGeometry = extractCopperGeometry({
-      copperConductivitySm: syntheticMaterials.copperConductivitySm,
       circuit: viaCircuit,
       copperScope: viaScope,
     })
@@ -489,7 +485,6 @@ test("connects rotated pill pad capacitance through the vias", async () => {
     distanceMm: 1,
   })
   const geometry = extractCopperGeometry({
-    copperConductivitySm: syntheticMaterials.copperConductivitySm,
     circuit,
     copperScope: scope,
   })
