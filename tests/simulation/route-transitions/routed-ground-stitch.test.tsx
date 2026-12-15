@@ -15,9 +15,13 @@ test("a via on a routed ground trace stitches a ground reference change", async 
     routedStitches: [0.6],
   })
   const db = cju([...circuit])
-  const stitch = db.pcb_via.getWhere({ y: 0.6 })!
+  const stitchTrace = db.pcb_trace.getWhere({
+    source_trace_id: db.source_trace.getWhere({ name: "S1" })!.source_trace_id,
+  })!
+  const stitch = db.pcb_via.getWhere({
+    pcb_trace_id: stitchTrace.pcb_trace_id,
+  })!
   // Core writes routed vias with only the trace they belong to.
-  assert.ok(stitch.pcb_trace_id)
   assert.equal(stitch.source_trace_id, undefined)
   assert.equal(stitch.source_net_id, undefined)
   const { scope } = copperExperiment({ circuit })
