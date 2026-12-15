@@ -71,7 +71,10 @@ not establish the broadband behavior of a particular laminate.
 
 ## Required inputs
 
-For a single solve, declare [materials, supply and corner](../README.md#required-physical-inputs).
+For a single solve, declare the supply and corner. The solver reads
+[material data](../README.md#required-physical-inputs) from Circuit JSON when
+`materials` is omitted. Missing or ambiguous data raises a `stackup` diagnostic
+at construction. An explicit profile skips the frequency selection step.
 The plan records those choices and the interpolation tolerance. A raw
 `stackupFromCircuitJson` result preserves missing conductivity as unspecified.
 Geometry extraction requires `copperConductivitySm`. A direct cross-section

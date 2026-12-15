@@ -6,7 +6,7 @@ export type { IbisSources } from "./buffers"
 export { Diagnostic, type DiagnosticSubject, type FileMap } from "./kernel"
 export type { Board, Experiment } from "./model"
 export type { DiagnosticCode } from "./modules.generated"
-export type { BoardIssue, RoutedInspection } from "./pipeline"
+export type { BoardInput, BoardIssue, RoutedInspection } from "./pipeline"
 export {
   RoutedPipelineSolver,
   type StrobeBudget,

@@ -1,5 +1,6 @@
 /** Derives independent routed signal-integrity runs from Circuit JSON. */
 export type { NumericalSettings } from "./modeling"
+export type { BoardInput } from "./plan/capture-board"
 export {
   type BoardIssue,
   type RoutedChannelSimulationView,

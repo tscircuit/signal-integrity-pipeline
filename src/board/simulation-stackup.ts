@@ -10,6 +10,8 @@ export type SimulationStackup = Pick<Board, "circuitJson" | "materials">
 
 /** Read one complete material profile from the board without changing caller records. */
 export function simulationStackup(circuitJson: CircuitJson): SimulationStackup {
+  if (!Array.isArray(circuitJson))
+    fail("circuit_schema", "Expected a Circuit JSON record array")
   const stacks = circuitJson.filter((item) => item?.type === "pcb_stackup")
   if (stacks.length !== 1)
     fail("stackup", "Expected one pcb_stackup in Circuit JSON", {

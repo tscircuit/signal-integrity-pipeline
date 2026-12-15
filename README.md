@@ -8,11 +8,12 @@ This draft implements the pipeline entry of [RFC #28](https://github.com/tscircu
 
 ## How to use it?
 
-Call `pcbSimulationInput(circuitJson)` to prepare a routed simulation. It returns
-`undefined` when there is no PCB transient channel declaration. Otherwise spread
-the result into the solver input alongside IBIS sources, corner and supply model. The helper
-keeps every record and projects one shared `dielectric_characteristics[].frequency_hz`
-onto a copy of the stackup. Scalar laminate values need
+Pass Circuit JSON directly to `RoutedPipelineSolver`. Omit `materials` to read
+the profile from `pcb_stackup`. The solver selects one shared
+`dielectric_characteristics[].frequency_hz` on a copy of the stackup.
+For tools handling both analog and PCB files, `pcbSimulationInput(circuitJson)`
+returns `undefined` for files without a PCB transient declaration. Otherwise
+spread its resolved input into the solver. Scalar laminate values need
 `dielectric_properties_frequency_hz`. A row may use nominal permittivity if
 applicable at that frequency. Values tagged at another frequency are excluded.
 
@@ -20,7 +21,7 @@ Supply uniform copper conductivity and RMS roughness (mm), laminate loss,
 and symmetric mask thickness, permittivity and loss. Explicit zero thickness
 means bare copper. Missing data or an ambiguous frequency raises a diagnostic.
 A fabricator preset alone may lack loss and roughness. The example below
-shows how to provide materials directly instead.
+assumes the exported stackup includes the required fabrication data.
 
 ```tsx
 import { simulation } from "@tscircuit/core"
@@ -38,15 +39,9 @@ import { simulation } from "@tscircuit/core"
 import { RoutedPipelineSolver } from '@tscircuit/signal-integrity-pipeline'
 import { createNativeSolver, loadIbisSources } from '@tscircuit/signal-integrity-pipeline/node'
 
-// Illustrative inputs only. Replace them with the fabrication and foil data.
-const materials = {
-  copperConductivitySm: 58e6, copperRoughnessRmsUm: 0,
-  permittivityFrequencyHz: 1e9, laminateLossTangent: 0.02, maskThicknessMm: 0.02,
-  maskRelativePermittivity: 3.3, maskLossTangent: 0.025,
-}
 const solver = new RoutedPipelineSolver({
   input: {
-    circuitJson, materials, ibisCorner: 'typical', supplyImpedance: 'ideal',
+    circuitJson, ibisCorner: 'typical', supplyImpedance: 'ideal',
     ibisSources: await loadIbisSources({ circuitJson, baseDir: '.' }),
     accuracy: 'standard', // Use 'refined' to check numerical sensitivity.
   },
@@ -116,7 +111,10 @@ Copper joins are ideal shorts. The pipeline adds no leakage resistors to
 ground. If a floating net needs a defined DC voltage, include its actual
 bias or termination in the circuit. See [DC connectivity](docs/simulation-accuracy.md#dc-connectivity).
 
-A single run needs `materials`, `ibisCorner` and `supplyImpedance`.
+A single run needs `ibisCorner` and `supplyImpedance`. When the stackup lacks
+measurements, you can supply a complete `materials` profile explicitly.
+This skips frequency selection and uses the stackup’s scalar geometry and
+permittivities. The solver never fills missing profile values with guesses.
 The sweep supplies the corner itself. The [synthetic fixture](examples/synthetic-physics.ts)
 keeps historical tests reproducible. Its numbers do not characterize your board.
 
@@ -205,7 +203,7 @@ To compare all three vendor columns, run this instead of a single solve.
 
 ```ts
 const { runs, extremes } = await RoutedPipelineSolver.sweepIbisCorners({
-  input: { circuitJson, ibisSources, materials, supplyImpedance: "ideal" },
+  input: { circuitJson, ibisSources, supplyImpedance: "ideal" },
   context: { runSolver: createNativeSolver(), progress: console.log },
 })
 console.table(extremes.map(({ name, peak, constantPattern }) => ({
@@ -394,7 +392,7 @@ URLs can take up to four minutes. The solver only reads supplied bytes,
 keyed by the project path or the original HTTPS URL. For reproducible runs, archive the exact model bytes and compare their
 SHA-256 hashes with the plan manifest.
 
-The `Board` input carries Circuit JSON, IBIS sources and board-wide settings.
+The `BoardInput` type describes Circuit JSON, IBIS sources and board-wide settings.
 Planning attaches one `Experiment` for each declared transient run. The
 `{ runSolver, progress }` context supplies the execution capability. Circuit JSON durations and channel offsets are in milliseconds.
 Captured solver timestamps are in seconds. Each entry in `channelSimulations` holds its compiled ngspice deck,
@@ -615,7 +613,10 @@ flowchart LR
   s3["ChannelNetlistSolver<br/>Compile one IBIS model per step"]
   s4["ChannelNetworkAssemblySolver<br/>All planned channel simulations, one item per step"]
   s5["ChannelTransientAnalysisSolver<br/>Run a bounded batch per async step"]
-  input["Circuit JSON"] -->|pcbSimulationInput| board["Board"]
+  input["Circuit JSON"] -->|pcbSimulationInput for mixed files| board["Resolved Board"]
+  input -->|Direct solver input| resolve["Read pcb_stackup or explicit materials"]
+  resolve --> board
+  resolve -->|Incomplete stackup without explicit materials| rejected
   input -->|No PCB declaration| skip["Return undefined"]
   input -->|Missing or ambiguous material data| rejected["Diagnostic"]
   board --> s0

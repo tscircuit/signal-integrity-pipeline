@@ -5,7 +5,7 @@ import { type Artifact, Diagnostic } from "../kernel"
 import type { Board, Experiment } from "../model"
 import { buildExperiment } from "./build-experiment"
 import { experimentManifest } from "./experiment-manifest"
-import { captureBoard } from "./plan/capture-board"
+import { type BoardInput, captureBoard } from "./plan/capture-board"
 import { type ValidatedBoard, validatePlanningBoard } from "./plan/input"
 import { buildPlanVisualScene, type FailedPlanAttempt } from "./plan/visual"
 
@@ -20,7 +20,7 @@ export class TransientChannelSimulationPlanSolver extends BaseSolver {
   private artifacts: readonly Artifact[] = []
   private failedAttempt?: FailedPlanAttempt
   /** Capture a single board and model version for the whole planning run. */
-  constructor(input: Board) {
+  constructor(input: BoardInput) {
     super()
     this.input = captureBoard(input)
   }
