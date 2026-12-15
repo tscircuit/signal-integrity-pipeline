@@ -61,6 +61,7 @@ export type {
   SourceTraceId,
 } from "./ids"
 export { type DriverPattern, isQuiet } from "./is-quiet"
+export { pcbSimulationInput } from "./pcb-simulation-input"
 /** @internal */
 export { getPinName } from "./plan/get-pin-name"
 /** @internal */
@@ -124,7 +125,6 @@ export {
   type SimulationPcbDriverReceiverChannel,
   type SimulationPcbTransientChannelSimulation,
 } from "./signals"
-export { simulationStackup } from "./simulation-stackup"
 export {
   type CopperLayer,
   type DielectricLayer,

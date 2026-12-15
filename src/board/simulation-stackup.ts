@@ -6,11 +6,11 @@ import { stackupLayer } from "./stackup-layer"
 import { uniformValue } from "./uniform-value"
 
 /** The selected layer geometry and the corresponding electrical inputs. */
-type SimulationStackup = Pick<Board, "circuitJson" | "materials">
+export type SimulationStackup = Pick<Board, "circuitJson" | "materials">
 
 /** Read one complete material profile from the board without changing caller records. */
 export function simulationStackup(circuitJson: CircuitJson): SimulationStackup {
-  const stacks = circuitJson.filter((item) => item.type === "pcb_stackup")
+  const stacks = circuitJson.filter((item) => item?.type === "pcb_stackup")
   if (stacks.length !== 1)
     fail("stackup", "Expected one pcb_stackup in Circuit JSON", {
       hint: 'Use <board fabricatorPreset="jlcpcb_standard"> for a matching construction or import the actual board stackup.',

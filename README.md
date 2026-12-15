@@ -8,8 +8,9 @@ This draft implements the pipeline entry of [RFC #28](https://github.com/tscircu
 
 ## How to use it?
 
-For a complete Circuit JSON board, pass `...simulationStackup(circuitJson)` into
-the solver input alongside IBIS sources, corner and supply model. The helper
+Call `pcbSimulationInput(circuitJson)` to prepare a routed simulation. It returns
+`undefined` when there is no PCB transient channel declaration. Otherwise spread
+the result into the solver input alongside IBIS sources, corner and supply model. The helper
 keeps every record and projects one shared `dielectric_characteristics[].frequency_hz`
 onto a copy of the stackup. Scalar laminate values need
 `dielectric_properties_frequency_hz`. A row may use nominal permittivity if
@@ -614,7 +615,8 @@ flowchart LR
   s3["ChannelNetlistSolver<br/>Compile one IBIS model per step"]
   s4["ChannelNetworkAssemblySolver<br/>All planned channel simulations, one item per step"]
   s5["ChannelTransientAnalysisSolver<br/>Run a bounded batch per async step"]
-  input["Circuit JSON"] -->|simulationStackup| board["Board"]
+  input["Circuit JSON"] -->|pcbSimulationInput| board["Board"]
+  input -->|No PCB declaration| skip["Return undefined"]
   input -->|Missing or ambiguous material data| rejected["Diagnostic"]
   board --> s0
   s0 -->|"Experiments"| s1

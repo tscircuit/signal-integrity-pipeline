@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { simulationStackup } from "../../../src"
+import { simulationStackup } from "../../../src/board/simulation-stackup"
 import { measuredStackup } from "../../fixtures/measured-stackup"
 
 test("conflicting, ambiguous and repeated frequency rows are rejected", async () => {

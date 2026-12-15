@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
-import { simulationStackup, stackupFromCircuitJson } from "../../../src"
+import { stackupFromCircuitJson } from "../../../src"
+import { simulationStackup } from "../../../src/board/simulation-stackup"
 import { measuredStackup } from "../../fixtures/measured-stackup"
 
 test("bare copper retains zero thickness and ignores irrelevant mask rows", async () => {
