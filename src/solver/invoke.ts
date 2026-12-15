@@ -8,8 +8,6 @@ export interface AcceptedRun<O extends string = string> {
   readonly outputs: Readonly<Record<O, string>>
   /** Every input and output file (supplied files overlaid by solver files), as today's executeSolver recorded them. */
   readonly files: Readonly<Record<string, string>>
-  /** Where the logs live, for diagnostics raised by the interpreting module. */
-  readonly logPaths: readonly string[]
 }
 
 const fail = diagnostics("solver", [
@@ -51,23 +49,28 @@ export async function invoke<const O extends string>({
     typeof result.stdout !== "string" ||
     typeof result.stderr !== "string" ||
     !result.files ||
-    typeof result.files !== "object"
+    typeof result.files !== "object" ||
+    Array.isArray(result.files) ||
+    (result.exitCode !== undefined && !Number.isInteger(result.exitCode))
   )
     fail(
       "solver_result",
-      `${request.solver}: expected stdout, stderr and files`,
+      `${request.solver}: expected stdout, stderr and files with optional integer exitCode`,
     )
   if (result.exitCode !== undefined && result.exitCode !== 0)
     fail(
       "native_solver",
       `${request.solver}: exited ${result.exitCode}\n${result.stdout}\n${result.stderr}`,
+      { upstream: { source: request.solver, code: result.exitCode } },
     )
   for (const file of request.outputFiles) {
     if (
       !Object.hasOwn(result.files, file) ||
       typeof result.files[file] !== "string"
     ) {
-      fail("native_output", `${request.solver}: missing ${file}`)
+      fail("native_output", `${request.solver}: missing ${file}`, {
+        subjects: [{ kind: "artifact", id: file }],
+      })
     }
   }
   const merged: Record<string, string> = { ...supplied, ...result.files }
@@ -90,7 +93,6 @@ export async function invoke<const O extends string>({
     stderr: result.stderr,
     outputs,
     files: merged,
-    logPaths: logs.map((artifact) => artifact.path),
   }
   return { value, artifacts }
 }

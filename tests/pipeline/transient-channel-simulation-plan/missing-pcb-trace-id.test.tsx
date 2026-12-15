@@ -2,6 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
 import { TwoTraceBoard } from "../../../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import type { CircuitJson } from "../../../src/board"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
@@ -20,6 +21,7 @@ test("rejects a PCB trace missing its own record ID", async () => {
     return record
   }) as CircuitJson
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson: invalidCircuitJson,
     ibisSources: { [inverterModelPath]: routedVisualIbis },
   })

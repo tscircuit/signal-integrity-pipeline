@@ -23,7 +23,7 @@ export function referenceRails({
       component,
       pin,
       pinToSourcePort: model.ibis_pin_name_to_source_port_id,
-      voltageCheck: { buffer, corner: binding.corner ?? "typical" },
+      voltageCheck: { buffer, corner: binding.corner },
       explicitReferences: {
         pullup: explicit?.pullup_reference_source_port_id,
         pulldown: explicit?.pulldown_reference_source_port_id,
@@ -34,10 +34,15 @@ export function referenceRails({
     })
   } catch (error) {
     if (error instanceof IbisReferenceError) {
+      const init = {
+        cause: error,
+        upstream: { source: "ibis-to-spice" as const, code: error.code },
+        subjects: [{ kind: "record" as const, id: port }],
+      }
       if (error.reason === "ambiguous")
-        fail("ibis_reference_ambiguous", `${port}: ${error.message}`)
+        fail("ibis_reference_ambiguous", `${port}: ${error.message}`, init)
       if (error.reason === "shorted")
-        fail("ibis_reference_short", `${port}: ${error.message}`)
+        fail("ibis_reference_short", `${port}: ${error.message}`, init)
     }
     failReferenceVoltage({ buffer, error })
   }

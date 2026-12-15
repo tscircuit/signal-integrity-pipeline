@@ -23,8 +23,8 @@ test.skipIf(
     assert.throws(
       () => prepareAtIbisCorner({ circuit, sources, ibisCorner: "minimum" }),
       {
-        message:
-          "Net VCC: .TX needs 1.35 V and .RX needs 1.425 V at the minimum IBIS corner; add a <voltagesource> to set it.",
+        code: "supply_reference",
+        text: "Net VCC: .TX needs 1.35 V and .RX needs 1.425 V at the minimum IBIS corner; add a <voltagesource> to set it.",
       },
     )
   },

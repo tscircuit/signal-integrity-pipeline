@@ -54,7 +54,7 @@ export class RouteEnergy {
     const result = new RouteEnergy({ size: this.rows.length })
     for (const [i, row] of this.rows.entries()) {
       for (const [j, coefficient] of row) {
-        result.rows[i].set(j, coefficient * scale)
+        result.set({ row: i, column: j, coefficient: coefficient * scale })
       }
     }
     return result

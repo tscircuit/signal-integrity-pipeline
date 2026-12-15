@@ -1,15 +1,18 @@
 import type { BoundaryFactors } from "./boundary-factors"
 import { fail } from "./diagnostics"
 
-/** A pivot below this magnitude cannot support a stable division in the boundary solve. */
-const MIN_PIVOT_MAGNITUDE = 1e-20
-
 /** Factor a copy of the boundary matrix. */
 export function factorBoundaryMatrix(
   boundaryMatrix: Float64Array[],
 ): BoundaryFactors {
   const matrix = boundaryMatrix.map((row) => row.slice())
   const n = matrix.length
+  // Track each column's original scale. A small unit alone does not
+  // indicate singularity. Compare the pivot to accumulated rounding.
+  const scales = new Float64Array(n)
+  for (const row of matrix)
+    for (let j = 0; j < n; j++)
+      scales[j] = Math.max(scales[j], Math.abs(row[j]))
   const swaps = new Int32Array(n)
   for (let k = 0; k < n; k++) {
     let pivot = k
@@ -17,9 +20,12 @@ export function factorBoundaryMatrix(
       if (Math.abs(matrix[i][k]) > Math.abs(matrix[pivot][k])) pivot = i
     }
     const pivotCoefficient = matrix[pivot][k]
+    // Each previous elimination multiplies and subtracts. gamma(2k)
+    // is a resolution screen, not a bound on LU growth or conditioning.
+    const rounding = k * Number.EPSILON
     if (
       !Number.isFinite(pivotCoefficient) ||
-      Math.abs(pivotCoefficient) < MIN_PIVOT_MAGNITUDE
+      Math.abs(pivotCoefficient) <= scales[k] * (rounding / (1 - rounding))
     ) {
       fail({
         code: "matrix_zero",

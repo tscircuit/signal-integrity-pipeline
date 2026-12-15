@@ -83,9 +83,10 @@ test(
         />
       ),
     })
-    const solver = new CopperGeometryExtractionSolver(
-      copperExperiment({ circuit }),
-    )
+    const solver = new CopperGeometryExtractionSolver({
+      ...copperExperiment({ circuit }),
+      referenceEdgeLimitMm: 2,
+    })
     const start = performance.now()
     solver.solve()
     const elapsedMs = performance.now() - start

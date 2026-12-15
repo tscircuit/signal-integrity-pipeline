@@ -6,6 +6,7 @@ import {
 } from "@tscircuit/solver-utils"
 import type { GraphicsObject } from "graphics-debug"
 import {
+  type CircuitJson,
   CopperGeometryExtractionStage,
   getBoardBounds,
   routeBoardDrawing,
@@ -21,6 +22,7 @@ import {
   ArtifactLedger,
   type FileMap,
   rootScope,
+  sha256,
   snapshot,
 } from "../kernel"
 import type { Board, Capture, Deck, Experiment } from "../model"
@@ -39,6 +41,12 @@ import { routedStage } from "./routed-stage"
 import type { RoutedStageSolver } from "./routed-stage-solver"
 import { RoutedTransientStage } from "./routed-transient-stage"
 import { TransientChannelSimulationPlanSolver } from "./transient-channel-simulation-plan"
+
+/** Original typed board records, including the identifiers supplied by core. */
+export type BoardIssue = Extract<
+  CircuitJson[number],
+  { error_type: string } | { warning_type: string }
+>
 
 /** All six rows exist before the first step and publish their results in planning order. */
 export const routedStages = [
@@ -97,6 +105,8 @@ export const routedStages = [
 export interface RoutedChannelSimulationView {
   readonly id: Experiment["id"]
   readonly name: string
+  /** Ordered drive controls and voltage observation definitions for timing comparisons. */
+  readonly timingInputsSha256: string
   readonly compiled: Deck
   readonly capture: Capture
   readonly measurements: readonly ProbeMeasurement[]
@@ -126,15 +136,26 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
     super(captureBoard(input))
     this.context = context
   }
+  /** Inspect upstream issues even when planning fails, without exposing mutable solver input. */
+  get boardIssues(): readonly BoardIssue[] {
+    return structuredClone(
+      this.inputProblem.circuitJson.filter(
+        (item): item is BoardIssue =>
+          item != null &&
+          typeof item === "object" &&
+          ("error_type" in item || "warning_type" in item),
+      ),
+    )
+  }
   /** Execute each vendor column sequentially, preserving evidence and rejecting incomplete sweeps. */
   static async sweepIbisCorners({
     input,
     context,
   }: {
-    input: Board
+    input: Omit<Board, "ibisCorner">
     context: SolverContext
   }): Promise<CornerSweep> {
-    const board = captureBoard(input)
+    const board = captureBoard({ ...input, ibisCorner: "minimum" })
     const runs: CornerRun[] = []
     for (const corner of ["minimum", "typical", "maximum"] as const) {
       const solver = new RoutedPipelineSolver({
@@ -149,7 +170,7 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
   /** Reuse extracted copper for independent numerical trials. */
   fieldExperiments(): readonly Experiment[] {
     const plans = this.experimentsAfter("CopperGeometryExtractionSolver")
-    if (this.inputProblem.accuracy === "checked")
+    if (typeof this.inputProblem.accuracy === "object")
       return plans.flatMap(resolutionTrials)
     return plans
   }
@@ -181,12 +202,30 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
         const { id, name, deck, capture } = experiment
         if (!deck) throw new Error(`Experiment ${id} is missing deck`)
         if (!capture) throw new Error(`Experiment ${id} is missing capture`)
+        const measurements = probeMeasurements({ experiment, capture })
+        const observations = deck.probes.map((probe, i) => {
+          const guides = measurements[i].guides
+          return [
+            probe.name,
+            probe.signalSourceId,
+            probe.referenceSourceId,
+            guides?.low,
+            guides?.high,
+          ]
+        })
         return {
           id,
           name,
+          timingInputsSha256: sha256(
+            JSON.stringify([
+              this.inputProblem.accuracy ?? "standard",
+              experiment.controls[id],
+              observations,
+            ]),
+          ),
           compiled: deck,
           capture,
-          measurements: probeMeasurements({ experiment, capture }),
+          measurements,
         }
       },
     )
@@ -194,13 +233,15 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
       this.artifactsFrom(solverName),
     )
     let channelSimulations = trials
-    if (this.inputProblem.accuracy === "checked") {
+    const limits = this.inputProblem.accuracy
+    if (typeof limits === "object") {
       channelSimulations = this.experimentsAfter(
         "CopperGeometryExtractionSolver",
       ).map(({ artifactPrefix }, i) => {
         const offset = i * 3
         const base = trials[offset]
         const check = resolutionCheck({
+          limits,
           base,
           time: trials[offset + 1],
           space: trials[offset + 2],

@@ -264,7 +264,7 @@ test("pipeline checks selected IBIS roles and disabled states after TSX renderin
         circuit,
         sources: { [inverterIbisPath]: inputOnly },
       }),
-    /Signal "D81".*LVC1G04_OUT_33.*does not support driving/,
+    { code: "ibis_capability_unsupported", domain: "pipeline" },
   )
   assert.throws(
     () =>
@@ -280,7 +280,7 @@ test("pipeline checks selected IBIS roles and disabled states after TSX renderin
         circuit: disabled,
         sources: { [inverterIbisPath]: routedVisualIbis },
       }),
-    /Signal "D81".*LVC1G04_OUT_33.*has no disabled state/,
+    { code: "ibis_state" },
   )
 })
 
@@ -364,6 +364,7 @@ async function prepareFirstChannelSimulation(
   )
   assert.ok(first)
   return prepareChannelSimulationById({
+    ibisCorner: "typical",
     circuit,
     sources: inverterSources,
     simulationPcbTransientChannelSimulationId:
@@ -585,7 +586,7 @@ test("via plating comes from the preset and must be in the stackup", async () =>
   delete stack.plated_hole_copper_thickness
   assert.throws(
     () => prepareChannelSimulations({ circuit, sources: inverterSources }),
-    /pcb_stackup must specify plated_hole_copper_thickness/,
+    { code: "stackup" },
   )
   stack.plated_hole_copper_thickness = 0.025
   assert.doesNotThrow(() =>
@@ -692,8 +693,8 @@ test("preparation rejects incompatible typical voltages on one reference rail", 
   })
   const sources = { [inverterIbisPath]: separateClampIbis }
   assert.throws(() => prepareChannelSimulations({ circuit, sources }), {
-    message:
-      "Net VCC: .TX needs 3.3 V and .TX needs 1.8 V at the typical IBIS corner; add a <voltagesource> to set it.",
+    code: "supply_reference",
+    text: "Net VCC: .TX needs 3.3 V and .TX needs 1.8 V at the typical IBIS corner; add a <voltagesource> to set it.",
   })
 })
 
@@ -805,7 +806,7 @@ test("capture timing rejects a switching driver whose offset is past the end", a
         circuit: explicit,
         sources: inverterSources,
       }),
-    /stimulus starts after/,
+    { code: "stimulus_coverage" },
   )
 })
 
@@ -815,7 +816,7 @@ test("an invalid repeated pattern is rejected even with an offset past the captu
   })
   assert.throws(
     () => prepareChannelSimulations({ circuit, sources: inverterSources }),
-    /pattern must be/,
+    { code: "stimulus_pattern" },
   )
 })
 

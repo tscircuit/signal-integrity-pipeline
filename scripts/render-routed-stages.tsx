@@ -5,8 +5,10 @@ import { Circuit } from "@tscircuit/core"
 import type { BaseSolver } from "@tscircuit/solver-utils"
 import type { GraphicsObject } from "graphics-debug"
 import { ddr3BoardFile } from "../examples/am3352-ddr3/board-file"
+import { ddr3Physics } from "../examples/am3352-ddr3/board-physics"
 import { withDdr3Signals } from "../examples/routed/ddr3-signals"
 import { TwoTraceBoard } from "../examples/routed/two-trace-board"
+import { syntheticPhysics } from "../examples/synthetic-physics"
 import { createNativeSolver } from "../src/adapters"
 import { type CircuitJson, routeTones } from "../src/board"
 import { boardPictureSvg } from "../src/board/picture/board-picture-svg"
@@ -217,6 +219,7 @@ await core.renderUntilSettled()
 await stages({
   name: "two-trace",
   input: {
+    ...syntheticPhysics,
     circuitJson: core.getCircuitJson() as CircuitJson,
     ibisSources: { "models/sn74lvc1g04.ibs": twoSource },
     nearbyGapMm: TWO_TRACE_SCOPE_DISTANCE_MM,
@@ -241,7 +244,7 @@ async function renderDdr3(): Promise<void> {
   })
   await stages({
     name: "ddr3-addr-cmd",
-    input: { circuitJson, ibisSources, nearbyGapMm: 1 },
+    input: { ...(await ddr3Physics()), circuitJson, ibisSources },
   })
 }
 await renderDdr3()

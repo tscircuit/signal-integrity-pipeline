@@ -15,6 +15,11 @@ test("inspecting an endpoint does not require the unrelated chip asset", async (
   assert.equal(models.length, 2)
   const { circuit, pinMap } = board
   const sources = { [deviceAsset]: inspectionIbis() }
-  const pins = inspectPins({ circuit, sources, ports: new Set([pinMap[1]]) })
+  const pins = inspectPins({
+    corner: "typical",
+    circuit,
+    sources,
+    ports: new Set([pinMap[1]]),
+  })
   assert.deepEqual([...pins.keys()], [pinMap[1]])
 })

@@ -1,6 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import { Wire } from "../../fixtures/copper-scope-board"
 import { DaisyChainFixture } from "../../fixtures/daisy-chain-fixture"
@@ -8,7 +9,7 @@ import { assertPlanDrawingSnapshot } from "../../fixtures/plan-drawing-snapshot"
 import { routedVisualIbis } from "../../fixtures/routed-visual-fixture"
 import { renderSignals } from "../../fixtures/signal-render"
 
-test("shows a search envelope while copper selection follows layers and reference nets", async () => {
+test("shows a search envelope while retaining deep neighbours and remote ground stitches", async () => {
   const circuitJson = await renderSignals({
     expectedErrors: ["pcb_port_not_connected_error"],
     tree: (
@@ -36,6 +37,7 @@ test("shows a search envelope while copper selection follows layers and referenc
   })
   assert.ok(pcbVia && deepTrace && pcbTrace)
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     nearbyGapMm: 1,
     ibisSources: { "models/sn74lvc1g04.ibs": routedVisualIbis },
@@ -43,14 +45,14 @@ test("shows a search envelope while copper selection follows layers and referenc
   solver.solve()
   const { scope: copperScope } = solver.getOutput().experiments![0]
   assert.ok(copperScope.extractedPcbViaIds.includes(pcbVia.pcb_via_id))
-  assert.ok(!copperScope.extractedPcbTraceIds.includes(pcbTrace.pcb_trace_id))
+  assert.ok(copperScope.extractedPcbTraceIds.includes(pcbTrace.pcb_trace_id))
   const drawing = solver.visualize()
   assert.ok(
     drawing.lines?.some(({ label }) => label === "Copper search envelope"),
   )
   assert.ok(
     drawing.lines?.some(
-      ({ label }) => label === `Out of scope · ${deepTrace.source_trace_id}`,
+      ({ label }) => label === `Nearby signal · ${deepTrace.source_trace_id}`,
     ),
   )
   assertPlanDrawingSnapshot({
@@ -58,6 +60,6 @@ test("shows a search envelope while copper selection follows layers and referenc
     module: "pipeline/transient-channel-simulation-plan",
     name: "copper-search-envelope",
     caption:
-      "The gray inner-layer trace lies inside the search envelope. The plan retains a ground via beyond the cropped board window.",
+      "The inner-layer signal is in scope across the layer gap. The plan retains a ground via beyond the cropped board window.",
   })
 })

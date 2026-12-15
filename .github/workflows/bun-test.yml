@@ -40,6 +40,7 @@ jobs:
         run: bun test
         env:
           IBIS_MODEL_DIR: models
+          SI_NATIVE_TESTS: "1"
 
       - name: Test the transient channel simulation plan through native capture
         env:

@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../examples/synthetic-physics"
 import { createNativeSolver } from "../../src/adapters"
 import {
   RoutedPipelineSolver,
@@ -56,10 +57,10 @@ test.skipIf(!vendorAvailable("sn74lvc1g04.ibs"))(
 )
 
 test.skipIf(!vendorAvailable("sn74lvc1g04.ibs"))(
-  "anchors floating copper",
+  "does not shunt every route and model node to ground",
   async () => {
     const network = await routedNetwork()
-    assert.ok(network.getOutput()[0].deck!.deck.includes("RBIAS"))
+    assert.equal(network.getOutput()[0].deck!.deck.includes("RBIAS"), false)
   },
 )
 
@@ -79,7 +80,9 @@ test.skipIf(!vendorAvailable("sn74lvc1g04.ibs"))(
     const network = await routedNetwork()
     const output = network.getOutput()[0].deck!
     assert.equal(
-      output.probes.length,
+      output.probes.filter(
+        (p) => !p.simulationVoltageProbeId.startsWith("die_"),
+      ).length,
       3,
       "two receivers and the existing rail monitor",
     )
@@ -183,7 +186,7 @@ async function assertConstantHighCapture({
     tools: { ngspice: process.env.NGSPICE_BIN },
   })
   const root = new RoutedPipelineSolver({
-    input: { circuitJson, ibisSources },
+    input: { ...syntheticPhysics, circuitJson, ibisSources },
     context: { progress: (): void => undefined, runSolver: solve },
   })
   root.solveUntilStage("ChannelTransientAnalysisSolver")

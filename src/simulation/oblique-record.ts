@@ -1,8 +1,5 @@
 import type { ObliqueCandidate, ObliqueEncounter } from "./route-oblique-shared"
 
-/** Millimetres in a metre, for converting the integration length. */
-const MM_PER_METRE = 1000
-
 /** An encounter charged with the surrogate capacitance. */
 type ChargedEncounter = ObliqueEncounter & { capacitanceF: number }
 
@@ -10,19 +7,24 @@ type ChargedEncounter = ObliqueEncounter & { capacitanceF: number }
 export function obliqueRecord({
   candidate,
   lengthMm,
+  capacitanceF,
 }: {
   candidate: ObliqueCandidate
   lengthMm: number
+  capacitanceF: number
 }): ChargedEncounter {
   const { firstWire, secondWire, angleSine, distanceMm, first, second } =
     candidate
+  let policy = "integrated finite segment spacing; magnetic term omitted"
+  if (candidate.crossingArmMm !== undefined)
+    policy = "integrated crossing separation; magnetic term omitted"
   return {
     wires: [firstWire.wireIndex, secondWire.wireIndex],
-    policy: "local parallel electrostatic surrogate; magnetic term omitted",
+    policy,
     angleSine,
     distanceMm,
     lengthMm,
-    capacitanceF: (candidate.capacitancePerM * lengthMm) / MM_PER_METRE,
+    capacitanceF,
     nodePlacementErrorMm: [first.errorMm, second.errorMm],
   }
 }

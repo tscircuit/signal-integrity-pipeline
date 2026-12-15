@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { selectPort } from "../../../src/board"
 import { TransientChannelSimulationPlanSolver } from "../../../src/pipeline"
 import "../../fixtures/extend-expect-circuit-snapshot"
@@ -51,6 +52,7 @@ test("mixed routed and ideal terminations cannot carry an open differential leg"
     selector: { component: "RX", port: "A" },
   })
   const solver = new TransientChannelSimulationPlanSolver({
+    ...syntheticPhysics,
     circuitJson,
     ibisSources: { "models/sn65hvd72.ibs": differentialIbis },
   })

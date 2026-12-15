@@ -1,5 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
+import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransmissionLineRlgcSolver } from "../../../src/rlgc"
 import { renderTransmissionLineExperiment } from "../../fixtures/transmission-line-rlgc"
 
@@ -8,6 +9,7 @@ test("captures constructor options before stepping and freezes the published res
   const baseline = new TransmissionLineRlgcSolver(input)
   baseline.solve()
   const materials = {
+    ...syntheticPhysics.materials,
     maskThicknessMm: 0.02,
     maskRelativePermittivity: 3.3,
     maskLossTangent: 0.025,

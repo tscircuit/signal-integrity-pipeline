@@ -18,7 +18,7 @@ export function edgeDurationSeconds(pin: InspectedPin): number {
       `${pin.port}: input-only pin has no IBIS output edge duration`,
     )
 
-  const corner = pin.corner ?? "typical"
+  const corner = pin.corner
   const index = { typical: 0, minimum: 1, maximum: 2 } as const
   const column = index[corner]
   const durationsSeconds: number[] = []

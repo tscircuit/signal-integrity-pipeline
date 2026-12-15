@@ -7,11 +7,11 @@ export interface CrossSection {
     zMm: number
     widthMm: number
     thicknessMm: number
-    conductivitySm?: number
+    conductivitySm: number
   }[]
   planes: {
     zMm: number
-    conductivitySm?: number
+    conductivitySm: number
   }[]
   dielectricLayers: {
     zMm: number

@@ -1,8 +1,7 @@
 import { causalLossPoles } from "./causal-loss"
 import type { LossPole } from "./loss-pole"
 
-/** Nonmagnetic copper, in S/m and H/m. */
-const CONDUCTIVITY = 5.8e7
+/** Nonmagnetic copper permeability in H/m. */
 const PERMEABILITY = 4e-7 * Math.PI
 const METRES_PER_MICRON = 1e-6
 /** Hammerstad–Jensen coefficient on squared roughness / skin depth. */
@@ -16,10 +15,10 @@ const SWEEPS = 60
 /** Fit only added wall resistance with nonnegative Foster weights, preserving DC and dielectric terms. */
 export function roughCopper({
   rmsUm,
-  conductivitySm = CONDUCTIVITY,
+  conductivitySm,
 }: {
   rmsUm: number
-  conductivitySm?: number
+  conductivitySm: number
 }): LossPole[] {
   const poles = causalLossPoles()
   const squaredRatioPerHz =

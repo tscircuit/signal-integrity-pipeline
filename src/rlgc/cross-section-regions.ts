@@ -1,4 +1,3 @@
-import { defaultCopperConductivitySm } from "../board"
 import type { CrossSection } from "../model"
 import type { FieldRegion } from "./cross-section-types"
 
@@ -53,10 +52,8 @@ export function partitionCrossSection(
         conductors,
         dielectricLayers,
         planeSpacingMm,
-        lowerPlaneConductivitySm:
-          lower.conductivitySm ?? defaultCopperConductivitySm,
-        upperPlaneConductivitySm:
-          above?.conductivitySm ?? defaultCopperConductivitySm,
+        lowerPlaneConductivitySm: lower.conductivitySm,
+        upperPlaneConductivitySm: above?.conductivitySm ?? lower.conductivitySm,
       },
     }
   })

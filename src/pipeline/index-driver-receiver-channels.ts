@@ -8,6 +8,7 @@ import {
 import { edgeDurationSeconds } from "../buffers"
 import { safeId } from "../kernel"
 import { checkDifferentialPairs } from "./check-differential-pairs"
+import { fail } from "./diagnostics"
 import type { SignalIndex } from "./signal-index"
 import type { SignalIndexOptions } from "./signal-pins-shared"
 import { validateReceivers } from "./validate-receivers"
@@ -35,8 +36,15 @@ export function indexDriverReceiverChannels({
       })) {
         const owner = topology.get(net)
         if (owner && owner !== signal.name) {
-          throw new Error(
+          fail(
+            "channel_net",
             `Signals "${owner}" and "${signal.name}" are on the same net; one signal per net.`,
+            {
+              subjects: [
+                { kind: "record", id: port },
+                { kind: "record", id: net },
+              ],
+            },
           )
         }
         topology.set(net, signal.name)
