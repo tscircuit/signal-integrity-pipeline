@@ -1,5 +1,6 @@
 import { cju } from "@tscircuit/circuit-json-util"
 import type { PcbSmtPad, PcbVia } from "circuit-json"
+import { getFullConnectivityMapFromCircuitJson } from "circuit-json-to-connectivity-map"
 import {
   type CircuitJson,
   findPadContactWire,
@@ -89,18 +90,15 @@ export function routeTransitions({
   const db = cju([...circuit])
   const connectivity = getSourcePortConnectivityMapFromCircuitJson(db.toArray())
   const ground = sourceNetMembers({ connectivity, memberId: groundPort })
-  const sources = db.source_trace.list()
+  // Routed vias carry only pcb_trace_id; the full map follows it to the net.
+  const copperConnectivity = getFullConnectivityMapFromCircuitJson(db.toArray())
   const vias = db.pcb_via.list()
   const groundVias = vias.filter((via) => {
-    if (via.source_net_id && ground.has(via.source_net_id)) return true
-    return sources.some((source) => {
-      if (source.source_trace_id !== via.source_trace_id) return false
-      const ids = [
-        ...source.connected_source_port_ids,
-        ...(source.connected_source_net_ids ?? []),
-      ]
-      return ids.some((id) => ground.has(id))
-    })
+    const net = copperConnectivity.getNetConnectedToId(via.pcb_via_id)
+    if (net === undefined) return false
+    return copperConnectivity
+      .getIdsConnectedToNet(net)
+      .some((id) => ground.has(id))
   })
   const traces = db.pcb_trace.list()
   for (const trace of traces) {
