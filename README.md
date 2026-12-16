@@ -389,7 +389,9 @@ Captures are candidate evidence without independent convergence qualification.
 `files` maps every artifact path to its bytes; writing them is the caller's choice.
 A board with no channel simulations completes after planning without invoking a solver.
 
-Branched routes remain unsupported. Inline IBIS coupled package matrices are
+Routed branches are simulated when each branch is its own two-port trace and the branches meet
+at a pad. A trace with more than two ends, a port-to-net trace and routed copper loops fail.
+Inline IBIS coupled package matrices are
 validated before the deck is built and lowered to a passive lumped package. Unlisted
 pins follow the IBIS [Pin]/[Package] hierarchy and merged rail bus rules;
 missing or invalid matrix definitions still fail.
