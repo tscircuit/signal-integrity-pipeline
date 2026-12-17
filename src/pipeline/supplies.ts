@@ -134,14 +134,14 @@ export function withChannelSimulationSupplies(
     const [pos, neg] = voltageSourceTerminals(source)
     if (!pos || !neg) continue
     const highKey = netKey({ connectivity, id: pos })
-    // The source sets a net its models disagree on; there is no one IBIS value.
-    if (disagreeingNets.has(highKey)) continue
     const high = netVoltages.get(highKey)
     const low = netVoltages.get(netKey({ connectivity, id: neg }))
     if (!high || !low || source.voltage === undefined) continue
     const expected = high.voltage - low.voltage
     if (expected > 0 && (source.is_dc_source || !source.wave_shape))
       dcRailSourceIds.push(source.simulation_voltage_source_id)
+    // The source sets a net its models disagree on; no one IBIS value exists.
+    if (disagreeingNets.has(highKey)) continue
     if (Math.abs(source.voltage - expected) > REFERENCE_VOLTAGE_TOLERANCE_V)
       warnings.push(
         `${source.simulation_voltage_source_id}: explicit ${source.voltage} V differs from IBIS reference ${expected} V. The source drives the package, switching coefficients retain corner bias.`,
