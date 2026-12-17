@@ -1,12 +1,12 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { TransmissionLineRlgcSolver } from "../../../src/rlgc"
 import {
   CopperTrace,
   copperExperiment,
   renderCopperGeometryBoard,
 } from "../../fixtures/copper-geometry-board"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 import { solveCopperExperiment } from "../../fixtures/transmission-line-rlgc"
 
@@ -23,7 +23,7 @@ test("accepts unioned wires", async () => {
   const solver = new TransmissionLineRlgcSolver({
     ...copperGeometry,
     materials: {
-      ...syntheticPhysics.materials,
+      ...syntheticMaterials,
       maskThicknessMm: 0,
       maskRelativePermittivity: 1,
       maskLossTangent: 0,
