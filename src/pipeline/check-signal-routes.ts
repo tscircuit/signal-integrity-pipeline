@@ -4,19 +4,16 @@ import {
 } from "../board"
 import { copperNets } from "./copper-nets"
 import { fail } from "./diagnostics"
+import { formsLoop } from "./forms-loop"
 import { reachable } from "./reachable"
 import type {
   CopperGraph,
   CopperPointKey,
   CopperTerminals,
 } from "./topology-copper"
-import {
-  MAX_DRIVER_NEIGHBORS,
-  MAX_PATH_NEIGHBORS,
-  type PortNames,
-} from "./validate-signal-graph-shared"
+import type { PortNames } from "./validate-signal-graph-shared"
 
-/** Check linearity for routed drivers and enforce receiver coverage under strict routing. */
+/** Reject routed copper loops and enforce receiver coverage under strict routing. */
 export function checkSignalRoutes({
   driverReceiverChannels,
   graph,
@@ -51,12 +48,11 @@ export function checkSignalRoutes({
       const connected = reachable({ starts, nets })
       if (
         starts.some((key) => routed.has(key)) &&
-        (starts.some((key) => graph[key].size > MAX_DRIVER_NEIGHBORS) ||
-          [...connected].some((key) => graph[key].size > MAX_PATH_NEIGHBORS))
+        formsLoop({ graph, junctions: connected })
       )
         fail(
           "channel_fanout",
-          `Signal "${name}" from ${driverName}: branched routes are not supported yet.`,
+          `Signal "${name}" from ${driverName}: routed copper forms a loop.`,
           { subjects: [{ kind: "record", id: port }] },
         )
       if (allowUnroutedTraces) continue

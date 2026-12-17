@@ -55,7 +55,7 @@ test("shows the reason when a routed trace has more than two contacts", async ()
   const drawing = solver.visualize()
   assert.ok(
     drawing.texts?.some(({ text }) =>
-      text.includes("branched routes are not supported"),
+      text.includes("a routed trace must join exactly two ports"),
     ),
   )
   assert.ok(
