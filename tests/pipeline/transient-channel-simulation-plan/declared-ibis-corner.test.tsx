@@ -17,7 +17,9 @@ test("a declared IBIS corner reaches the plan and its manifest", async () => {
     ibisSources: { "models/sn74lvc1g04.ibs": routedVisualIbis },
   })
   solver.solve()
-  const [experiment] = solver.getOutput().experiments ?? []
+  const { experiments } = solver.getOutput()
+  assert.ok(experiments)
+  const [experiment] = experiments
   assert.equal(experiment.modeling.ibisCorner, "maximum")
   const [manifest] = solver.getArtifacts()
   assert.equal(

@@ -8,7 +8,6 @@ test("the solver rejects a second material source even with a complete stackup",
   const input = {
     circuitJson,
     ibisSources: {},
-    ibisCorner: "typical",
     supplyImpedance: "ideal",
   } as const
   const context = {
