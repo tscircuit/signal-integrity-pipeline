@@ -222,7 +222,6 @@ export interface StageProgress {
 interface RunOptions {
   physics: Pick<
     Board,
-    | "ibisCorner"
     | "supplyImpedance"
     | "viaCoaxDiameterMm"
     | "referenceEdgeLimitMm"
@@ -263,7 +262,6 @@ export async function runLocalSimulation({
           physics.ibisSwitchingCoefficientTolerance,
         viaCoaxDiameterMm: physics.viaCoaxDiameterMm,
         referenceEdgeLimitMm: physics.referenceEdgeLimitMm,
-        ibisCorner: physics.ibisCorner,
         supplyImpedance: physics.supplyImpedance,
         captureDrivers: true,
         nearbyGapMm: stimulusRadius({

@@ -44,7 +44,6 @@ test.skipIf(
           circuitJson,
           ibisSources,
           accuracy: "standard",
-          ibisCorner: "typical",
           nearbyGapMm: 1,
           supplyImpedance: {
             resistanceOhms: 0,

@@ -15,7 +15,6 @@ export function captureBoard(input: Board): Board {
     )
   return Object.freeze({
     circuitJson: structuredClone(input.circuitJson),
-    ibisCorner: input.ibisCorner,
     accuracy: snapshot(input.accuracy),
     nearbyGapMm: input.nearbyGapMm,
     ibisSwitchingCoefficientTolerance: input.ibisSwitchingCoefficientTolerance,

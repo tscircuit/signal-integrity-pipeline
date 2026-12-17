@@ -7,7 +7,6 @@ test("imported physics neither supplies synthetic defaults nor replaces board da
   const declared = {
     ...syntheticPhysics,
     referenceEdgeLimitMm: 0.4,
-    ibisCorner: "minimum",
   }
   assert.deepEqual(
     JSON.parse(JSON.stringify(readPhysics(JSON.stringify(declared)))),

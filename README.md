@@ -41,7 +41,7 @@ import { createNativeSolver, loadIbisSources } from '@tscircuit/signal-integrity
 
 const solver = new RoutedPipelineSolver({
   input: {
-    circuitJson, ibisCorner: 'typical', supplyImpedance: 'ideal',
+    circuitJson, supplyImpedance: 'ideal',
     ibisSources: await loadIbisSources({ circuitJson, baseDir: '.' }),
     accuracy: 'standard', // Use 'refined' to check numerical sensitivity.
   },
@@ -111,8 +111,10 @@ Copper joins are ideal shorts. The pipeline adds no leakage resistors to
 ground. If a floating net needs a defined DC voltage, include its actual
 bias or termination in the circuit. See [DC connectivity](docs/simulation-accuracy.md#dc-connectivity).
 
-A single run needs `ibisCorner` and `supplyImpedance`. The sweep
-supplies the corner itself. Complete the Circuit JSON stackup before running.
+A single run needs `supplyImpedance`. Each
+`<simulation.pcbtransientchannelsimulation>` picks its IBIS column with
+`ibisCorner` (default `"typical"`); the sweep sets it on every simulation.
+Complete the Circuit JSON stackup before running.
 The old top-level `materials` option raises a `stackup` diagnostic.
 The [synthetic fixture](tests/fixtures/synthetic-stackup.ts) is for regression tests only.
 
@@ -362,8 +364,9 @@ chip port. Additional pins with the same IBIS signal name and role on the
 same board net share the selected reference when it is unique. Unmapped
 balls contribute nothing. See [package assumptions](docs/simulation-accuracy.md#mapped-package-connections).
 Each inferred rail and identified DC supply gets the same feed and a
-`SUPPLY_i` board-side probe. Square-wave sources keep their specified waveform. Set `input.ibisCorner` to `"minimum"`, `"typical"`
-or `"maximum"` for one vendor model column across the board. Ground returns use an
+`SUPPLY_i` board-side probe. Square-wave sources keep their specified waveform. Set `ibisCorner` on a
+`<simulation.pcbtransientchannelsimulation>` to `"minimum"`, `"typical"` (default)
+or `"maximum"` for one vendor model column across that simulation. Ground returns use an
 infinite-plane spreading estimate over the shared vertical span. A ground-to-power reference
 change has no solved return path and blocks receiver margins. Slots, finite plane edges
 and cavity modes remain outside the model. A completed capture alone cannot establish timing compliance.
@@ -478,7 +481,7 @@ The DDR3 fixtures and offline examples use `examples/am3352-ddr3/board.circuit.j
 by default. Set `SI_DDR3_BOARD` to an absolute path to use a different export.
 For a different export, the offline address/command scripts also require
 `SI_DDR3_PHYSICS` pointing to a local JSON object with
-`ibisCorner` and `supplyImpedance`. Optional keys are `nearbyGapMm`,
+`supplyImpedance`. Optional keys are `nearbyGapMm`,
 `viaCoaxDiameterMm`, `referenceEdgeLimitMm` and
 `ibisSwitchingCoefficientTolerance`. The Circuit JSON and DDR3 address/command
 debugger pages require the same object before loading the solver.

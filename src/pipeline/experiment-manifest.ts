@@ -11,17 +11,15 @@ export function experimentManifest({
   experiments: readonly Experiment[]
   input: Board
 }): Artifact {
-  const {
-    ibisSources,
-    accuracy = "standard",
-    ibisCorner,
-    supplyImpedance,
-  } = input
-  const channelSimulations = experiments.map(({ id, name, warnings }) => ({
-    simulationPcbTransientChannelSimulationId: id,
-    name,
-    warnings,
-  }))
+  const { ibisSources, accuracy = "standard", supplyImpedance } = input
+  const channelSimulations = experiments.map(
+    ({ id, name, warnings, modeling }) => ({
+      simulationPcbTransientChannelSimulationId: id,
+      name,
+      ibisCorner: modeling.ibisCorner,
+      warnings,
+    }),
+  )
   const assetPaths = Object.keys(ibisSources).sort((a, b) =>
     compareNames({ a, b }),
   )
@@ -36,7 +34,6 @@ export function experimentManifest({
       channelSimulations,
       models,
       accuracy,
-      ibisCorner,
       ibisSwitchingCoefficientTolerance:
         input.ibisSwitchingCoefficientTolerance ?? 0,
       referenceEdgeLimitMm: input.referenceEdgeLimitMm,

@@ -4,6 +4,7 @@ import {
   type RoutedChannelSimulationView,
   RoutedPipelineSolver,
 } from "../../src/pipeline"
+import { withIbisCorner } from "../../src/pipeline/with-ibis-corner"
 import { renderCoreSignals } from "../support/core-render"
 import { DdrStrobe } from "./ddr-strobe"
 import { loadVendorModel, vendorAvailable, vendorModels } from "./vendor-models"
@@ -36,8 +37,9 @@ export async function solveDdrStrobe({
       lengthMm={lengthMm}
     />,
   )
-  let ibisCorner: "typical" | "minimum" = "typical"
+  let ibisCorner: "typical" | "minimum" | "maximum" = "typical"
   if (slowStrobe) ibisCorner = "minimum"
+  if (corner) ibisCorner = corner
   const ibisSources = {
     "models/sprm552c.ibs": await loadVendorModel(vendorModels.am335x),
     "models/W631GG6MB-12.ibs": await loadVendorModel(vendorModels.ddr3),
@@ -45,10 +47,9 @@ export async function solveDdrStrobe({
   const solver = new RoutedPipelineSolver({
     input: {
       ...syntheticPhysics,
-      circuitJson,
+      circuitJson: withIbisCorner({ circuitJson, ibisCorner }),
       ibisSources,
       accuracy: "standard",
-      ibisCorner: corner ?? ibisCorner,
       nearbyGapMm: 1,
     },
     context: { runSolver: createNativeSolver(), progress: () => undefined },

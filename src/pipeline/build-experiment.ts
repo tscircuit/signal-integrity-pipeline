@@ -25,7 +25,6 @@ export function buildExperiment({
   if (input.supplyImpedance !== "ideal") feed = input.supplyImpedance
   const prepared = prepareChannelSimulation({
     resolution,
-    ibisCorner: input.ibisCorner,
     boardCircuitJson: input.circuitJson,
     sources: input.ibisSources,
     ...validatedChannelSimulation,

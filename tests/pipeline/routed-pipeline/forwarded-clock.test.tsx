@@ -38,7 +38,6 @@ test.skipIf(
         circuitJson,
         ibisSources,
         accuracy: "standard",
-        ibisCorner: "typical",
         nearbyGapMm: 1,
       },
       context: { runSolver: createNativeSolver(), progress: () => undefined },

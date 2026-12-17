@@ -67,7 +67,12 @@ test("synthetic planning emits the receiver paths and hashes the supplied bytes"
     materials: syntheticMaterials,
     ...syntheticPhysics,
     channelSimulations: [
-      { simulationPcbTransientChannelSimulationId, name: "TWO", warnings: [] },
+      {
+        simulationPcbTransientChannelSimulationId,
+        name: "TWO",
+        ibisCorner: "typical",
+        warnings: [],
+      },
     ],
     models: {
       [inverterModelPath]: createHash("sha256").update(bytes).digest("hex"),

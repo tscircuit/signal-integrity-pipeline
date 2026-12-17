@@ -24,7 +24,6 @@ export interface ValidatedBoard {
 
 /** Check the board and simulation settings once, including for empty boards. */
 export function validatePlanningBoard({
-  ibisCorner,
   supplyImpedance,
   accuracy = "standard",
   circuitJson,
@@ -49,10 +48,6 @@ export function validatePlanningBoard({
         subjects: [{ kind: "option", id: "accuracy" }],
       },
     )
-  if (!["typical", "minimum", "maximum"].includes(ibisCorner))
-    fail("simulation_scope", "ibisCorner must be typical, minimum or maximum", {
-      subjects: [{ kind: "option", id: "ibisCorner" }],
-    })
   if (
     supplyImpedance !== "ideal" &&
     (!supplyImpedance ||

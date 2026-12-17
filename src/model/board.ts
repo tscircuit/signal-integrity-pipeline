@@ -22,7 +22,6 @@ export interface Board {
   readonly nearbyGapMm?: number
   readonly captureDrivers?: boolean
   readonly disabledAggressorPorts?: readonly SourcePort["source_port_id"][]
-  readonly ibisCorner: NonNullable<Modeling["ibisCorner"]>
   readonly supplyImpedance: "ideal" | NonNullable<Modeling["supplyImpedance"]>
   /** Opt into displaced-plane estimates across gaps shorter than this distance. Omit for direct coverage only. */
   readonly referenceEdgeLimitMm?: number

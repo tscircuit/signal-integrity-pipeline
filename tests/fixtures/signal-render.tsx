@@ -54,7 +54,6 @@ export function prepareChannelSimulations({
 }): PreparedChannelSimulation[] {
   return listChannelSimulations(circuit).map((channelSimulation) =>
     prepareChannelSimulationById({
-      ibisCorner: "typical",
       circuit,
       sources,
       simulationPcbTransientChannelSimulationId:
