@@ -14,6 +14,7 @@ import { unionWires } from "./copper-geometry-union"
 import { collectCopperVias } from "./copper-geometry-vias"
 import { fail } from "./diagnostics"
 import { stackupFromCircuitJson } from "./stackup"
+import { uniformValue } from "./uniform-value"
 
 /** Simplify and union the wires before computing electrical contacts and references. */
 export function finalizeGeometry({
@@ -22,21 +23,38 @@ export function finalizeGeometry({
   wires,
   embeddedVias,
   referenceEdgeLimitMm,
-  copperConductivitySm,
 }: CopperGeometryExtractionOptions & {
   wires: TraceWire[]
   embeddedVias: CopperVia[]
 }): Copper {
   const db = cju([...circuit])
   const declared = stackupFromCircuitJson(circuit)
-  if (!Number.isFinite(copperConductivitySm) || copperConductivitySm <= 0)
-    fail("stackup", "Specify positive copperConductivitySm")
+  const conductivitySm = uniformValue(
+    declared.copperLayers.map((layer) => layer.conductivitySm),
+  )
+  if (
+    conductivitySm === undefined ||
+    !Number.isFinite(conductivitySm) ||
+    conductivitySm <= 0
+  )
+    fail(
+      "stackup",
+      "Declare uniform positive electrical_conductivity_s_per_m on every pcb_stackup copper layer",
+      {
+        subjects: [
+          {
+            kind: "option",
+            id: "pcb_stackup.layers.copper.electrical_conductivity_s_per_m",
+          },
+        ],
+      },
+    )
   const stackup = {
     ...declared,
-    barrelConductivitySm: copperConductivitySm,
+    barrelConductivitySm: conductivitySm,
     copperLayers: declared.copperLayers.map((layer) => ({
       ...layer,
-      conductivitySm: layer.conductivitySm ?? copperConductivitySm,
+      conductivitySm,
     })),
   }
   const pours = db.pcb_copper_pour.list().flatMap((pour) => {

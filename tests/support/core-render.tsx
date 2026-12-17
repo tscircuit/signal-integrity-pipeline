@@ -1,6 +1,8 @@
 import { Circuit } from "@tscircuit/core"
 import type { ReactElement } from "react"
 import type { CircuitJson } from "../../src/board"
+import { syntheticMaterials } from "../fixtures/synthetic-materials"
+import { syntheticStackup } from "../fixtures/synthetic-stackup"
 
 /** Render TSX through core and preserve partial records when it rejects the board. */
 export async function renderCoreBoard({
@@ -27,6 +29,11 @@ export async function renderCoreBoard({
 }
 
 /** Render an error-free signal fixture through core. */
-export function renderCoreSignals(tree: ReactElement): Promise<CircuitJson> {
-  return renderCoreBoard({ tree })
+export async function renderCoreSignals(
+  tree: ReactElement,
+): Promise<CircuitJson> {
+  return syntheticStackup({
+    materials: syntheticMaterials,
+    circuitJson: await renderCoreBoard({ tree }),
+  })
 }

@@ -1,8 +1,8 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { calculateCapacitanceMatrix } from "../../../src/rlgc"
 import { renderCrossSectionConductor } from "../../fixtures/cross-section-board"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("capacitance is invariant to dielectric layers that only differ in loss", async () => {
   const conductor = await renderCrossSectionConductor({
@@ -15,11 +15,11 @@ test("capacitance is invariant to dielectric layers that only differ in loss", a
     conductors: [conductor],
     planes: [
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         zMm: 0,
       },
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         zMm: 1,
       },
     ],

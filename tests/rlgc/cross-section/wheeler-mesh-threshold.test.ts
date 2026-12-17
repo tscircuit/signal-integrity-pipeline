@@ -1,15 +1,15 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import type { CrossSection } from "../../../src/model"
 import { calculateRlgc } from "../../../src/rlgc"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("halving Wheeler recession at an adaptive mesh threshold preserves both skin terms", () => {
   // Width is exactly six lower-plane clearances, where adaptive face counts increase.
   const crossSection: CrossSection = {
     conductors: [
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         conductorId: "s",
         xMm: 0,
         zMm: 0.125,
@@ -19,7 +19,7 @@ test("halving Wheeler recession at an adaptive mesh threshold preserves both ski
     ],
     planes: [
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         zMm: 0,
       },
     ],

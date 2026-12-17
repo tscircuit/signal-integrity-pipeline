@@ -11,12 +11,7 @@ export function experimentManifest({
   experiments: readonly Experiment[]
   input: Board
 }): Artifact {
-  const {
-    ibisSources,
-    accuracy = "standard",
-    materials,
-    supplyImpedance,
-  } = input
+  const { ibisSources, accuracy = "standard", supplyImpedance } = input
   const channelSimulations = experiments.map(
     ({ id, name, warnings, modeling }) => ({
       simulationPcbTransientChannelSimulationId: id,
@@ -43,7 +38,7 @@ export function experimentManifest({
         input.ibisSwitchingCoefficientTolerance ?? 0,
       referenceEdgeLimitMm: input.referenceEdgeLimitMm,
       viaCoaxDiameterMm: input.viaCoaxDiameterMm,
-      materials,
+      materials: experiments[0]?.materials,
       supplyImpedance,
     }),
   )

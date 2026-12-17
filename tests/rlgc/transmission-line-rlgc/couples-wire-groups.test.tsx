@@ -1,7 +1,6 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import {
   channelCopperScope,
   getSourcePortConnectivityMapFromCircuitJson,
@@ -10,12 +9,13 @@ import {
 import { TransmissionLineRlgcSolver } from "../../../src/rlgc"
 import ReturnAgreement from "../../fixtures/return-agreement"
 import { fixtureExperiment } from "../../fixtures/routed-copper"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 import { solveCopperExperiment } from "../../fixtures/transmission-line-rlgc"
 import { renderCoreSignals } from "../../support/core-render"
 
 test("keeps weak neighbors and reports joint matrix entries at both mesh densities", async () => {
   const materials = {
-    ...syntheticPhysics.materials,
+    ...syntheticMaterials,
     maskThicknessMm: 0,
     maskRelativePermittivity: 1,
     maskLossTangent: 0,

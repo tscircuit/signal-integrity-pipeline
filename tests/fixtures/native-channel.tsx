@@ -2,6 +2,8 @@ import { Circuit } from "@tscircuit/core"
 import type { TraceProps } from "@tscircuit/props"
 import type { CircuitJson, Point } from "circuit-json"
 import React from "react"
+import { syntheticMaterials } from "./synthetic-materials"
+import { syntheticStackup } from "./synthetic-stackup"
 
 export type ChannelOptions = { vias?: boolean }
 const points: Point[] = [
@@ -125,5 +127,8 @@ export async function nativeChannel(
   const circuit = new Circuit({ platform: { partsEngineDisabled: true } })
   circuit.add(<NativeChannel {...options} />)
   await circuit.renderUntilSettled()
-  return circuit.getCircuitJson()
+  return syntheticStackup({
+    materials: syntheticMaterials,
+    circuitJson: circuit.getCircuitJson(),
+  })
 }

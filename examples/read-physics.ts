@@ -3,7 +3,6 @@ import type { Board } from "../src/model"
 /** Physical inputs accepted beside a board export, never replacement circuit or experiment records. */
 export type BoardPhysics = Pick<
   Board,
-  | "materials"
   | "supplyImpedance"
   | "ibisSwitchingCoefficientTolerance"
   | "viaCoaxDiameterMm"
@@ -17,7 +16,6 @@ export function readPhysics(text: string): BoardPhysics {
   if (!values || typeof values !== "object" || Array.isArray(values))
     throw new Error("Provide a JSON object with board physics.")
   const {
-    materials,
     supplyImpedance,
     ibisSwitchingCoefficientTolerance,
     viaCoaxDiameterMm,
@@ -27,10 +25,9 @@ export function readPhysics(text: string): BoardPhysics {
   } = values
   if (Object.keys(other).length)
     throw new Error(`Unknown physics fields: ${Object.keys(other).join(", ")}`)
-  if (!materials || !supplyImpedance)
-    throw new Error("Declare materials and supplyImpedance in board physics.")
+  if (!supplyImpedance)
+    throw new Error("Declare supplyImpedance in board physics.")
   return {
-    materials,
     supplyImpedance,
     ibisSwitchingCoefficientTolerance,
     viaCoaxDiameterMm,
