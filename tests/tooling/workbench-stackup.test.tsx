@@ -6,8 +6,14 @@ import {
   stackupImpedance,
 } from "../../site/workbench/model/stackup"
 
+import { syntheticMaterials } from "../fixtures/synthetic-materials"
+import { syntheticStackup } from "../fixtures/synthetic-stackup"
+
 test("stackup edits replace the physical stack and change the browser field solve", async () => {
-  const circuit = await loadInspectorSample()
+  const circuit = syntheticStackup({
+    circuitJson: await loadInspectorSample(),
+    materials: syntheticMaterials,
+  })
   const stack = cju([...circuit]).pcb_stackup.getWhere({})!
   const original = JSON.stringify(circuit)
   const layers = stack.layers.map((layer) => {

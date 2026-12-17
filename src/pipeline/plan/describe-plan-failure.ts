@@ -61,7 +61,7 @@ export function describePlanFailure({
     return `Traces through ${[...parts].join(", ")} form a loop.`
   }
   if (issue?.code === "channel_fanout" && names.length)
-    return `Route from ${names[0]} branches; only a single path is supported.`
+    return `Routed copper from ${names[0]} forms a loop.`
   if (issue?.code === "channel_short") {
     const grounded = pins.find(
       (sourcePortId) =>

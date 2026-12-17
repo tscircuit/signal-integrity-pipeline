@@ -507,8 +507,7 @@ export function BoardPage({
           }}
         >
           <label>
-            Board physics (JSON). Supply materials, ibisCorner and
-            supplyImpedance.
+            Board physics (JSON). Supply ibisCorner and supplyImpedance.
             <textarea
               name="physics"
               required

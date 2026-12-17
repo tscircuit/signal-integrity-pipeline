@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { CopperGeometryExtractionSolver } from "../../../src/board"
 import { TransmissionLineRlgcSolver } from "../../../src/rlgc"
 import { routeLadder, routeOblique } from "../../../src/simulation"
@@ -8,6 +7,7 @@ import {
   copperExperiment,
   renderCopperGeometryBoard,
 } from "../../fixtures/copper-geometry-board"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("crossed layer capacitance is independent of declaration order", async () => {
   const results = []
@@ -62,7 +62,7 @@ test("crossed layer capacitance is independent of declaration order", async () =
         const experiment = geometrySolver.getOutput()
 
         const materials = {
-          ...syntheticPhysics.materials,
+          ...syntheticMaterials,
           maskThicknessMm: 0.02,
           maskRelativePermittivity: 3.3,
           maskLossTangent: 0.025,

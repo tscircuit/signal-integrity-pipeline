@@ -64,7 +64,7 @@ export function auditChannelTraces({
         "unnamed"
       rejections.push({
         sourceTrace: trace,
-        message: `Signal "${name}": branched routes are not supported yet.`,
+        message: `Signal "${name}": a routed trace must join exactly two ports; route each branch as its own trace.`,
       })
       continue
     }
