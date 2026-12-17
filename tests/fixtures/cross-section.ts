@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../examples/synthetic-physics"
 import type { Matrix } from "../../src/kernel"
 import type { CrossSection } from "../../src/model"
+import { syntheticMaterials } from "./synthetic-materials"
 
 const DEFAULT_CONDUCTOR_COUNT = 1
 
@@ -16,7 +16,7 @@ export function crossSectionFixture({
   let thicknessMm = 0.001
   if (kind === "mask") thicknessMm = 0.035
   const conductors = Array.from({ length: count }, (_, i) => ({
-    conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    conductivitySm: syntheticMaterials.copperConductivitySm,
     conductorId: `s${i}`,
     xMm: (i - (count - 1) / 2) * 1.5,
     zMm: 1,
@@ -24,11 +24,11 @@ export function crossSectionFixture({
     thicknessMm,
   }))
   const planes: CrossSection["planes"] = [
-    { conductivitySm: syntheticPhysics.materials.copperConductivitySm, zMm: 0 },
+    { conductivitySm: syntheticMaterials.copperConductivitySm, zMm: 0 },
   ]
   if (kind === "stripline")
     planes.push({
-      conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+      conductivitySm: syntheticMaterials.copperConductivitySm,
       zMm: 2.001,
     })
   const dielectricLayers: CrossSection["dielectricLayers"] = [
@@ -69,7 +69,7 @@ export function microstripFixture({
 }): CrossSection {
   return {
     conductors: Array.from({ length: count }, (_, i) => ({
-      conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+      conductivitySm: syntheticMaterials.copperConductivitySm,
       conductorId: String(i),
       xMm: (i - (count - 1) / 2) * (width + gap),
       zMm: 1,
@@ -78,7 +78,7 @@ export function microstripFixture({
     })),
     planes: [
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         zMm: 0,
       },
     ],
