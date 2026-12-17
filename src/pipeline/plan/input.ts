@@ -25,7 +25,6 @@ export interface ValidatedBoard {
 /** Check the board and simulation settings once, including for empty boards. */
 export function validatePlanningBoard({
   ibisCorner,
-  materials,
   supplyImpedance,
   accuracy = "standard",
   circuitJson,
@@ -67,26 +66,6 @@ export function validatePlanningBoard({
       'Declare supplyImpedance as "ideal" or provide nonnegative resistanceOhms and inductanceH',
       { subjects: [{ kind: "option", id: "supplyImpedance" }] },
     )
-  for (const key of [
-    "copperConductivitySm",
-    "copperRoughnessRmsUm",
-    "permittivityFrequencyHz",
-    "laminateLossTangent",
-    "maskRelativePermittivity",
-    "maskLossTangent",
-  ] as const) {
-    const value = materials?.[key]
-    if (
-      !Number.isFinite(value) ||
-      value < 0 ||
-      ((key === "permittivityFrequencyHz" || key === "copperConductivitySm") &&
-        value === 0) ||
-      (key === "maskRelativePermittivity" && value < 1)
-    )
-      fail("stackup", "Missing or invalid materials." + key, {
-        subjects: [{ kind: "option", id: "materials." + key }],
-      })
-  }
   validateCircuitRecords(circuitJson)
   validateIbisSwitchingCoefficientTolerance(ibisSwitchingCoefficientTolerance)
   const channelSimulations = listChannelSimulations(circuitJson).map(

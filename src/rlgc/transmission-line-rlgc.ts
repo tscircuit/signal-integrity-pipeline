@@ -5,10 +5,7 @@ import { type Artifact, rootScope, snapshot } from "../kernel"
 import type { Copper, CrossSection, Dielectric, Experiment } from "../model"
 import { calculateRlgc, type RlgcMatrices } from "./cross-section"
 import { fail } from "./diagnostics"
-import {
-  type MaskThicknessSource,
-  resolveMaterials,
-} from "./dielectric-materials"
+import { validateMaterials } from "./dielectric-materials"
 import type { PairCoupling } from "./pair-coupling"
 import { resolvePanelsPerEdge } from "./resolve-panels-per-edge"
 import { scoreWireSection } from "./score-wire-section"
@@ -38,7 +35,6 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
   private readonly input: Experiment
   private readonly copper: Copper
   private readonly panelsPerEdge: number
-  private readonly maskThicknessSource: MaskThicknessSource
   private cache: CrossSectionCache = new Map()
   private readonly solutions = new Map<CrossSectionKey, CrossSectionSolution>()
   private readonly pairCouplings: PairCoupling[] = []
@@ -64,12 +60,8 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
       materials: snapshot(input.materials),
     })
     this.panelsPerEdge = resolvePanelsPerEdge(this.input.panelsPerEdge)
-    const { materials, maskThicknessSource } = resolveMaterials({
-      explicitMaterials: this.input.materials,
-      stackupMaskThicknessMm: this.copper.maskThicknessMm,
-    })
-    this.materials = materials
-    this.maskThicknessSource = maskThicknessSource
+    this.materials = this.input.materials
+    validateMaterials(this.materials)
   }
 
   /** Share exact cross-sections within one routed stage, at the same mesh resolution. */
@@ -184,7 +176,7 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
       pairCouplings: this.pairCouplings,
       warnings,
       materials: this.materials,
-      maskThicknessSource: this.maskThicknessSource,
+      maskThicknessSource: "stackup" as const,
       panelsPerEdge: this.panelsPerEdge,
     })
     const scope = rootScope("rlgc").child(this.input.artifactPrefix)
