@@ -8,7 +8,7 @@
         "@flatten-js/core": "1.6.14",
         "@noble/hashes": "1.8.0",
         "@stdlib/math": "0.4.1",
-        "@tscircuit/circuit-json-util": "https://pkg.pr.new/tscircuit/circuit-json-util/@tscircuit/circuit-json-util@d22d831fdbacb9e130b288da4e0f9e06b57e203e",
+        "@tscircuit/circuit-json-util": "https://pkg.pr.new/tscircuit/circuit-json-util/@tscircuit/circuit-json-util@319fa28",
         "@tscircuit/ibis-to-spice": "https://api.github.com/repos/tscircuit/ibis-to-spice/tarball/5f3e2f225cc8c34d85b5b6c6854d94db408a533d",
         "@tscircuit/solver-utils": "https://pkg.pr.new/tscircuit/solver-utils/@tscircuit/solver-utils@127f17012c7c391005254993864b26801f418249",
         "circuit-json-to-connectivity-map": "0.0.35",
@@ -34,7 +34,7 @@
         "circuit-json": "https://pkg.pr.new/circuit-json@7541fa4",
         "circuit-json-to-gltf": "0.0.164",
         "circuit-to-canvas": "0.0.138",
-        "circuit-to-svg": "0.0.454",
+        "circuit-to-svg": "https://pkg.pr.new/circuit-to-svg@cd59608",
         "esbuild": "0.28.2",
         "eslint": "10.13.0",
         "eslint-plugin-jsdoc": "65.3.15",
@@ -414,7 +414,7 @@
 
     "@tscircuit/checks": ["@tscircuit/checks@0.0.259", "", { "dependencies": { "flatbush": "4.6.2" }, "peerDependencies": { "@flatten-js/core": "1.6.14", "@tscircuit/circuit-json-util": "0.0.123", "@tscircuit/math-utils": "0.0.38", "circuit-json": "0.0.552", "circuit-json-to-connectivity-map": "0.0.35", "typescript": "5.9.3" } }, "sha512-RN0j4IUoKIMDDY6QJB34rZkYFj1K+wCGqCAIK5FR5fyQ9qTr9RWUyDFbmOD7oyLJ96LNuiyvzS7y2CZhG85uRw=="],
 
-    "@tscircuit/circuit-json-util": ["@tscircuit/circuit-json-util@https://pkg.pr.new/tscircuit/circuit-json-util/@tscircuit/circuit-json-util@d22d831fdbacb9e130b288da4e0f9e06b57e203e", { "dependencies": { "@flatten-js/core": "^1.6.14", "parsel-js": "^1.1.2" }, "peerDependencies": { "circuit-json": "*", "transformation-matrix": "*", "zod": "3" } }, "sha512-rG71NacGmaQesytPyjeGeiSn6mDitBCwqVovlDZCdNYXFWqazOlQNac/AZ7ed+68mfnGAsQhgX6Wik0GzRFzig=="],
+    "@tscircuit/circuit-json-util": ["@tscircuit/circuit-json-util@https://pkg.pr.new/tscircuit/circuit-json-util/@tscircuit/circuit-json-util@319fa28", { "dependencies": { "@flatten-js/core": "^1.6.14", "parsel-js": "^1.1.2" }, "peerDependencies": { "circuit-json": ">=0.0.564", "transformation-matrix": "*", "zod": "3" } }, "sha512-zduHUheZQ9IVzn5RIwjjR7wFQmieH5pr4Ics2HN3XjaDbgPadlnwo81cNv3CphPiD0vlQqwNURldNU2ZJxSNhA=="],
 
     "@tscircuit/circuit-json-webgpu": ["@tscircuit/circuit-json-webgpu@https://jscdn.tscircuit.com/@tscircuit/circuit-json-webgpu/0.0.22.tgz", { "dependencies": { "@tscircuit/alphabet": "^0.0.25", "color-string": "^2.1.4", "earcut": "^3.0.2", "polygon-clipping": "^0.15.7" }, "peerDependencies": { "circuit-json": ">=0.0.518" } }, "sha512-Seo6z5uNkom6b9ZzWFy9JuiYDZPANmIXAdAT6StyTjwPHDC5PKVcz7xB1o3KcnHgGCxf4M8GPNS0ZpD2Yc0+Sg=="],
 
@@ -602,7 +602,7 @@
 
     "circuit-to-canvas": ["circuit-to-canvas@0.0.138", "", { "dependencies": { "transformation-matrix": "^3.1.0" }, "peerDependencies": { "@tscircuit/alphabet": "*", "@tscircuit/circuit-json-util": "*", "circuit-json": "*", "typescript": "^5" } }, "sha512-vuS3R8xkcIpZ866wBEdbvyNW1EDUBAP0LkhuhQldCsg0QwO1u60JSCOnm5uN1jB7jdqYjiyyiwtvBAbAo1NFEA=="],
 
-    "circuit-to-svg": ["circuit-to-svg@0.0.454", "", { "dependencies": { "@types/node": "22.20.5", "bun-types": "1.4.4", "calculate-elbow": "0.0.12", "color": "5.0.3", "debug": "4.4.3", "svg-path-commander": "2.3.3", "svgson": "5.3.1", "transformation-matrix": "2.16.1" }, "peerDependencies": { "@tscircuit/alphabet": "0.0.25", "@tscircuit/circuit-json-util": "0.0.123", "circuit-json": "0.0.552", "circuit-json-to-connectivity-map": "0.0.35", "schematic-symbols": "0.0.249" } }, "sha512-AawXRJpxcXCE59SAaLeOHHaqpC8ZlMTmL7jr63w7rcaYttCsSkC9B3KbCL5x0TfTcycpkKulk9s9i0i/ATcdRg=="],
+    "circuit-to-svg": ["circuit-to-svg@https://pkg.pr.new/circuit-to-svg@cd59608", { "dependencies": { "@types/node": "^22.5.5", "bun-types": "^1.1.40", "calculate-elbow": "0.0.12", "color": "^5.0.3", "debug": "^4.4.3", "svg-path-commander": "^2.1.11", "svgson": "^5.3.1", "transformation-matrix": "^2.16.1" }, "peerDependencies": { "@tscircuit/alphabet": "*", "@tscircuit/circuit-json-util": "*", "circuit-json": "*", "circuit-json-to-connectivity-map": "*", "schematic-symbols": "*" } }, "sha512-kjnTVmRplbbUK7GO/LDpFX+JKCx54312hcH8Xb8iPGd6SSy3kunLDACLea+D+9wFrTQcaXVafMpv/RIFeOAlAA=="],
 
     "cliui": ["cliui@8.0.1", "", { "dependencies": { "string-width": "4.2.3", "strip-ansi": "6.0.1", "wrap-ansi": "7.0.0" } }, "sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ=="],
 
