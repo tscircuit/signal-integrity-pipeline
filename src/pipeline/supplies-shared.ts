@@ -7,7 +7,10 @@ interface ChannelSimulationSupplyOptions {
   circuit: CircuitJson
   connectivity: ConnectivityMap
   pins: Map<SourcePortId, InspectedPin>
+  /** Signal copper kept for extraction, including nearby rails. */
   retained: ReadonlySet<SourcePortId | SourceNetId>
+  /** Supply and ground nets of the signal, which never seed a load's supply. */
+  rails: ReadonlySet<SourcePortId | SourceNetId>
   reference: SourcePortId
 }
 

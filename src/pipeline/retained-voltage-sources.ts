@@ -1,6 +1,6 @@
 import type { SimulationVoltageSource } from "circuit-json"
 import { findConnectedNetworks } from "circuit-json-to-connectivity-map"
-import type { SourceNetId } from "../board"
+import type { SourceNetId, SourcePortId } from "../board"
 import { voltageSourceTerminals } from "../simulation"
 import { netKey } from "./net-key"
 import type {
@@ -8,15 +8,20 @@ import type {
   RetainedSupplies,
 } from "./supplies-shared"
 
-/** Include sources reachable from the retained nets without traversing the shared reference. */
+/**
+ * Include sources reachable from the retained nets, or from the far terminals of their passive
+ * loads, without traversing the shared reference.
+ */
 export function retainedVoltageSources({
   voltageSources,
   connectivity,
   pins,
   retained,
+  loadTerminals,
   reference,
-}: Omit<ChannelSimulationSupplyOptions, "circuit"> & {
+}: Omit<ChannelSimulationSupplyOptions, "circuit" | "rails"> & {
   voltageSources: SimulationVoltageSource[]
+  loadTerminals: readonly SourcePortId[]
 }): RetainedSupplies {
   const candidates = voltageSources.map((source) => {
     const terminals = voltageSourceTerminals(source)
@@ -25,7 +30,9 @@ export function retainedVoltageSources({
       .map((id) => netKey({ connectivity, id }))
     return { source, nets }
   })
-  const seeds = new Set([...retained].map((id) => netKey({ connectivity, id })))
+  const seeds = new Set(
+    [...retained, ...loadTerminals].map((id) => netKey({ connectivity, id })),
+  )
   for (const pin of pins.values()) {
     for (const port of Object.values(pin.references)) {
       if (port !== undefined) seeds.add(netKey({ connectivity, id: port }))

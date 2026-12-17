@@ -70,6 +70,7 @@ export function prepareSignalSettings({
     ...pruned,
     connectivity,
     retained,
+    rails,
     reference,
   })
   const { parallel, warnings: railWarnings } = parallelRailPins({
