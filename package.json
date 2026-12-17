@@ -70,7 +70,7 @@
     "@types/react-dom": "19.2.3",
     "@types/three": "0.179.0",
     "@vitejs/plugin-react": "4.7.0",
-    "circuit-json": "0.0.567",
+    "circuit-json": "https://pkg.pr.new/circuit-json@7541fa4",
     "circuit-json-to-gltf": "0.0.164",
     "circuit-to-canvas": "0.0.138",
     "circuit-to-svg": "0.0.454",
