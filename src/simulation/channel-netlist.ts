@@ -155,7 +155,7 @@ export class ChannelNetlistSolver extends BaseSolver {
     this.state ??= this.initialize()
     const { experiment, sources } = this.state
     const model = experiment.models[this.models.length]
-    // Die rails stay ideal unless a supply feed is requested; a declared source sets their voltage.
+    // Die rails stay ideal without a supply feed; a declared source sets them.
     const packageRails = this.input.modeling.supplyImpedance !== undefined
     const [[compiled]] = compileBuffers({
       validated: sources.value,

@@ -346,8 +346,10 @@ across comparable corners. Times include the delay from transmission.
 These are finite-pattern checks without clock recovery.
 A negative `margin.constantPatternMarginV` flags a quiet-line excursion even
 if it fell between bit centers. Ringing can add entries. Check `compiled.evidence.warnings` before using the receiver voltages.
-With `"ideal"` and inferred supplies alone, die rails are ideal. A retained voltage
-source or R/L feed selects package rails across the simulation.
+With `"ideal"`, die rails are ideal. A retained source with a DC `voltage`
+to the channel ground sets the die rails on its net to that voltage; a
+time-varying source reaches the die at its DC `voltage` only, and its ripple
+stops at the package pins. Only an R/L feed selects package rails.
 [Check rail mappings and package limits](docs/package-power.md) before
 interpreting droop. To model a board feed, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.

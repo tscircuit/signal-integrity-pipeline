@@ -1,7 +1,7 @@
 import type { IbisReferencePorts } from "@tscircuit/ibis-to-spice"
 import type { Modeling } from "../../model"
 
-/** Keep the declared die rail voltages that land on this model's IBIS reference ports. */
+/** The declared die rail voltages on this model's IBIS reference ports. */
 export function modelDieRailVoltages({
   references,
   dieRailVoltages,

@@ -4,6 +4,7 @@ import { referenceVoltages } from "../buffers"
 import type { Modeling } from "../model"
 import { voltageSourceTerminals } from "../simulation"
 import { declaredDieRailVoltages } from "./declared-die-rail-voltages"
+import { declaredRailVoltages } from "./declared-rail-voltages"
 import { fail } from "./diagnostics"
 import { disagreeingReferenceMessage } from "./disagreeing-reference-message"
 import { netKey } from "./net-key"
@@ -38,6 +39,12 @@ export function withChannelSimulationSupplies(
     ...options,
     voltageSources,
   })
+  const railVoltages = declaredRailVoltages({
+    sources,
+    connectivity,
+    reference,
+  })
+  const disagreeingNets = new Set<string>()
   const supplies: ChannelSimulationSupplies["supplies"][number][] = []
   const ground = netKey({ connectivity, id: reference })
   const netVoltages = new Map<string, ReferenceBias>()
@@ -67,8 +74,11 @@ export function withChannelSimulationSupplies(
         previous &&
         Math.abs(previous.voltage - voltage) > REFERENCE_VOLTAGE_TOLERANCE_V
       ) {
-        // A declared source sets the net, so the models' own voltages for it are not used.
-        if (sourceNets.has(key)) continue
+        // A declared source sets the net; the models' voltages for it are unused.
+        if (railVoltages[key] !== undefined) {
+          disagreeingNets.add(key)
+          continue
+        }
         fail(
           "supply_reference",
           disagreeingReferenceMessage({
@@ -125,12 +135,15 @@ export function withChannelSimulationSupplies(
   for (const source of sources) {
     const [pos, neg] = voltageSourceTerminals(source)
     if (!pos || !neg) continue
-    const high = netVoltages.get(netKey({ connectivity, id: pos }))
+    const highKey = netKey({ connectivity, id: pos })
+    const high = netVoltages.get(highKey)
     const low = netVoltages.get(netKey({ connectivity, id: neg }))
     if (!high || !low || source.voltage === undefined) continue
     const expected = high.voltage - low.voltage
     if (expected > 0 && (source.is_dc_source || !source.wave_shape))
       dcRailSourceIds.push(source.simulation_voltage_source_id)
+    // The source sets a net its models disagree on; no one IBIS value exists.
+    if (disagreeingNets.has(highKey)) continue
     if (Math.abs(source.voltage - expected) > REFERENCE_VOLTAGE_TOLERANCE_V)
       warnings.push(
         `${source.simulation_voltage_source_id}: explicit ${source.voltage} V differs from IBIS reference ${expected} V. The source sets the die rails; switching coefficients retain corner bias.`,
@@ -142,10 +155,9 @@ export function withChannelSimulationSupplies(
   return {
     dcRailSourceIds,
     dieRailVoltages: declaredDieRailVoltages({
-      sources,
+      railVoltages,
       pins,
       connectivity,
-      reference,
     }),
     warnings,
     circuit: circuit.filter((record) => !discardedSources.has(record)),

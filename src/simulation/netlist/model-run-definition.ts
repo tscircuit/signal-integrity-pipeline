@@ -108,7 +108,8 @@ export function modelRunDefinition({
     packagePolicy,
   }
   if (packageRails) definition.packageDieRails = "package"
-  // A declared source sets ideal die rails only; a supply feed puts them behind the package.
+  // A declared source sets ideal die rails; a supply feed puts them behind
+  // the package.
   if (!packageRails) {
     const railVoltages = modelDieRailVoltages({ references, dieRailVoltages })
     if (Object.keys(railVoltages).length)

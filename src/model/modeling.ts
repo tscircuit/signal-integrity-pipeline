@@ -11,7 +11,7 @@ export interface Modeling {
     Record<SourcePort["source_port_id"], readonly string[]>
   >
   ibisCorner: IbisCorner
-  /** Ideal die bias, in volts, of each IBIS reference port whose net a declared source sets. */
+  /** Ideal die bias in volts of each reference port a declared source sets. */
   dieRailVoltages?: Readonly<Record<SourcePort["source_port_id"], number>>
   /** Physical DC sources identified during planning across IBIS references. */
   dcRailSourceIds?: readonly string[]
