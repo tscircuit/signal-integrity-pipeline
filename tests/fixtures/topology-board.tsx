@@ -5,6 +5,8 @@ import type {
   CircuitJson,
   SimulationPcbDriverReceiverChannel,
 } from "../../src/board"
+import { syntheticMaterials } from "./synthetic-materials"
+import { syntheticStackup } from "./synthetic-stackup"
 
 /** A component with one physical signal pin. */
 export function SignalPin({
@@ -86,7 +88,10 @@ async function renderTopologyBoard(children: ReactNode): Promise<CircuitJson> {
     </board>,
   )
   await circuit.renderUntilSettled()
-  return circuit.getCircuitJson()
+  return syntheticStackup({
+    materials: syntheticMaterials,
+    circuitJson: circuit.getCircuitJson(),
+  })
 }
 
 /** Emit the channel while leaving strict routing checks to the test. */

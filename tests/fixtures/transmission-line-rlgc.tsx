@@ -1,4 +1,3 @@
-import { syntheticPhysics } from "../../examples/synthetic-physics"
 import { CopperGeometryExtractionSolver } from "../../src/board"
 import type { Experiment } from "../../src/model"
 import { fixtureExperiment, renderRoutedCopper } from "./routed-copper"
@@ -10,16 +9,7 @@ export function solveCopperExperiment(experiment: Experiment): Experiment {
   return solver.getOutput()
 }
 
-/** A core-rendered pair and its declared material overrides. */
+/** A core-rendered pair with the fixture's material profile. */
 export async function renderTransmissionLineExperiment(): Promise<Experiment> {
-  return {
-    ...solveCopperExperiment(fixtureExperiment(await renderRoutedCopper())),
-    materials: {
-      ...syntheticPhysics.materials,
-      maskThicknessMm: 0.02,
-      maskRelativePermittivity: 3.3,
-      maskLossTangent: 0.025,
-      laminateLossTangent: 0.02,
-    },
-  }
+  return solveCopperExperiment(fixtureExperiment(await renderRoutedCopper()))
 }

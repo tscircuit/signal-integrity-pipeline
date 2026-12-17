@@ -31,7 +31,7 @@
         "@types/react-dom": "19.2.3",
         "@types/three": "0.179.0",
         "@vitejs/plugin-react": "4.7.0",
-        "circuit-json": "0.0.567",
+        "circuit-json": "0.0.572",
         "circuit-json-to-gltf": "0.0.164",
         "circuit-to-canvas": "0.0.138",
         "circuit-to-svg": "0.0.454",
@@ -52,7 +52,7 @@
       "peerDependencies": {
         "@tscircuit/core": ">=0.0.2409",
         "@tscircuit/props": ">=0.0.746",
-        "circuit-json": ">=0.0.561",
+        "circuit-json": ">=0.0.572",
         "react": "^19.0.0",
       },
       "optionalPeers": [
@@ -590,7 +590,7 @@
 
     "chokidar": ["chokidar@3.6.0", "", { "dependencies": { "anymatch": "3.1.3", "braces": "3.0.3", "glob-parent": "5.1.2", "is-binary-path": "2.1.0", "is-glob": "4.0.3", "normalize-path": "3.0.0", "readdirp": "3.6.0" }, "optionalDependencies": { "fsevents": "2.3.3" } }, "sha512-7VT13fmjotKpGipCW9JEQAusEPE+Ei8nl6/g4FBAmIm0GOOLMua9NDDo/DWp0ZAxCr3cPq5ZpBqmPAQgDda2Pw=="],
 
-    "circuit-json": ["circuit-json@0.0.567", "", { "peerDependencies": { "format-si-unit": "*" } }, "sha512-VUZFNb4WDFnGpg/jtXiCGIS/IKHFEUUEhrOlgS7R7eOwZJdlqEu/tvwI/j+3ZZ1Q1DyeaM1CAVYxSZdwu9fvXQ=="],
+    "circuit-json": ["circuit-json@0.0.572", "", { "peerDependencies": { "format-si-unit": "*" } }, "sha512-2xJ6hw9M2dh9WtZTwZb7WMhOq8Hm1/NianWswse2X+5yKXwZtASlTeY+a3W8hwQqZRH1nx6Iiiy+fgQtEUKEMw=="],
 
     "circuit-json-to-bpc": ["circuit-json-to-bpc@0.0.14", "", { "peerDependencies": { "bpc-graph": "0.0.67", "circuit-json": "0.0.552", "typescript": "5.9.3" } }, "sha512-jcgWTgkFepJzSbX8LOk+ZcuZFLVun7EVslfRF1LnZK5pPFWhfSMWE+PJUTDBGIikgs3mYZ4IIZSkjpmMfXvFhA=="],
 

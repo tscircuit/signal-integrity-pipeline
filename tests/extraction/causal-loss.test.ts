@@ -1,6 +1,5 @@
 import { setDefaultTimeout, test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../examples/synthetic-physics"
 import {
   causalLossPoles,
   causalLossResponse,
@@ -8,6 +7,7 @@ import {
   skinCrossover,
 } from "../../src/extraction"
 import { calculateRlgc } from "../../src/rlgc"
+import { syntheticMaterials } from "../fixtures/synthetic-materials"
 import {
   conductorLossTolerance,
   filamentImpedance,
@@ -157,7 +157,7 @@ function conductorLoss(strips: readonly ConductorLossStrip[]): string[] {
       crossSection: {
         conductors: [
           {
-            conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+            conductivitySm: syntheticMaterials.copperConductivitySm,
             conductorId: "s",
             xMm: 0,
             zMm: (b - t) / 2,
@@ -167,11 +167,11 @@ function conductorLoss(strips: readonly ConductorLossStrip[]): string[] {
         ],
         planes: [
           {
-            conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+            conductivitySm: syntheticMaterials.copperConductivitySm,
             zMm: 0,
           },
           {
-            conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+            conductivitySm: syntheticMaterials.copperConductivitySm,
             zMm: b,
           },
         ],

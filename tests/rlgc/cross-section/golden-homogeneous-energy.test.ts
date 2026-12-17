@@ -1,6 +1,5 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import type { CrossSection } from "../../../src/model"
 import { calculateRlgc } from "../../../src/rlgc"
 import {
@@ -8,6 +7,7 @@ import {
   HOMOGENEOUS_IDENTITY_TOLERANCE,
   mu0,
 } from "../../fixtures/rlgc-golden"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("golden stage 3: homogeneous dielectric gives L C = mu0 eps0 er I for coupled lines (v = c/sqrt(er))", () => {
   // Quasi-TEM in one homogeneous medium: L C = mu eps I exactly, for any geometry (Paul, Analysis of Multiconductor
@@ -23,7 +23,7 @@ test("golden stage 3: homogeneous dielectric gives L C = mu0 eps0 er I for coupl
       er: 4,
       section: {
         conductors: [-0.5, 0, 0.5].map((x, i) => ({
-          conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+          conductivitySm: syntheticMaterials.copperConductivitySm,
           conductorId: `s${i}`,
           xMm: x,
           zMm: 0.4825,
@@ -32,11 +32,11 @@ test("golden stage 3: homogeneous dielectric gives L C = mu0 eps0 er I for coupl
         })),
         planes: [
           {
-            conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+            conductivitySm: syntheticMaterials.copperConductivitySm,
             zMm: 0,
           },
           {
-            conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+            conductivitySm: syntheticMaterials.copperConductivitySm,
             zMm: 1,
           },
         ],
@@ -55,7 +55,7 @@ test("golden stage 3: homogeneous dielectric gives L C = mu0 eps0 er I for coupl
       er: 1,
       section: {
         conductors: [-0.75, 0.75].map((x, i) => ({
-          conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+          conductivitySm: syntheticMaterials.copperConductivitySm,
           conductorId: `m${i}`,
           xMm: x,
           zMm: 1,
@@ -64,7 +64,7 @@ test("golden stage 3: homogeneous dielectric gives L C = mu0 eps0 er I for coupl
         })),
         planes: [
           {
-            conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+            conductivitySm: syntheticMaterials.copperConductivitySm,
             zMm: 0,
           },
         ],

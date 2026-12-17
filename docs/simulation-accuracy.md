@@ -56,7 +56,7 @@ has no assigned reference height and cannot qualify a return loop.
 ## Material frequency
 
 Relative permittivity depends on frequency. Use the characterization
-frequency from the material data for `materials.permittivityFrequencyHz`.
+frequency from the material data in `pcb_stackup`.
 One frequency applies to all laminate and mask values. If they were
 measured at different frequencies, supply a consistent set before running.
 
@@ -71,15 +71,17 @@ not establish the broadband behavior of a particular laminate.
 
 ## Required inputs
 
-For a single solve, declare [materials, supply and corner](../README.md#required-physical-inputs).
+For a single solve, declare the supply and corner. The solver reads
+[material data](../README.md#required-physical-inputs) only from Circuit JSON. Missing or ambiguous data raises a `stackup` diagnostic
+during planning.
 The plan records those choices and the interpolation tolerance. A raw
 `stackupFromCircuitJson` result preserves missing conductivity as unspecified.
-Geometry extraction requires `copperConductivitySm`. A direct cross-section
+Geometry extraction requires `electrical_conductivity_s_per_m` on every copper layer. A direct cross-section
 calculation requires conductivity on every conductor and plane. The Wheeler
 gradient uses a reference conductivity for units. Its square root cancels
 between the wall displacement and the conversion back to ohms.
 
-The historical examples below use [explicit synthetic inputs](../examples/synthetic-physics.ts)
+The historical examples below use [explicit synthetic inputs](../tests/fixtures/synthetic-materials.ts)
 unless a row specifies another choice. They preserve the earlier 0.001
 coefficient tolerance for comparisons. New calls retain all knots if the
 tolerance is omitted. Previously implicit typical runs now include die
@@ -156,7 +158,7 @@ Solver tolerances control numerical iteration and do not bound receiver error.
 | Only an explicit edge limit allows displaced infinite planes. Coplanar pours lack finite lateral shielding. Oblique corrections add selected capacitive couplings only. | Split returns, coplanar shielding and magnetic coupling around bends can be wrong. |
 | Vias, stubs and pads use lumped estimates. An unresolved reference transfer stops assembly before ngspice. | Review each transition and warning. Dense via fields and return currents need an independent 3D check. |
 | Field references are ideal. The caller selects supply impedance and IBIS corner. Packages are lumped. Some external neighbours have open or ideal terminations. | Supply bounce, plane resonances, temperature and process extremes can change the eye. |
-| Rectangular foil, declared roughness, no etch taper. | Confirm the stackup and supply measured materials when available. Explicit mask thickness overrides the stackup. |
+| Rectangular foil, declared roughness, no etch taper. | Include measured values in the stackup. |
 | Five-pole fit spans 20 MHz–2.5 GHz. Nine-pole fit spans 10 MHz–5 GHz. Neither validates the entire stimulus spectrum. | Check fast edges and long patterns against the fit bands. More poles cannot recover missing material data. |
 | The example tolerance is 0.001. | Set `ibisSwitchingCoefficientTolerance: 0` separately to test sensitivity to breakpoint thinning. |
 
@@ -441,7 +443,7 @@ bias. Large rail excursions can exceed their useful range.
 
 ### Copper foil
 
-Use `input.materials.copperRoughnessRmsUm` for an RMS height in micrometres.
+Use `rms_surface_roughness` on each copper layer for an RMS height in millimetres.
 Omission or zero keeps smooth copper. Positive values use nine poles even
 in standard mode. The target is the
 [Hammerstad–Jensen conductor loss correction](https://qucs.github.io/tech/node75.html)
@@ -601,7 +603,7 @@ the actual L or C of a fabricated via.
 ### Reading probe measurements
 
 Each channel simulation includes `measurements` in capture order. The plan
-manifest records the accuracy mode, corner, material overrides and supply
+manifest records the accuracy mode, corner, stackup materials and supply
 feed. See the compiled evidence for the resolved materials.
 
 - `minimumV`, `maximumV` and `swingV` cover the full capture including startup.
