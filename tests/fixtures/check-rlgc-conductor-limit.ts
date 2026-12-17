@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../examples/synthetic-physics"
 import { calculateCapacitanceMatrix } from "../../src/rlgc"
 import { renderCrossSectionConductor } from "./cross-section-board"
+import { syntheticMaterials } from "./synthetic-materials"
 
 const conductor = await renderCrossSectionConductor({
   zMm: 0.25,
@@ -10,7 +10,7 @@ const conductor = await renderCrossSectionConductor({
 })
 const conductorCount = 512
 const conductors = Array.from({ length: conductorCount + 1 }, (_, index) => ({
-  conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+  conductivitySm: syntheticMaterials.copperConductivitySm,
   ...conductor,
   conductorId: `${conductor.conductorId}-${index}`,
   zMm: conductor.zMm + index,
@@ -18,7 +18,7 @@ const conductors = Array.from({ length: conductorCount + 1 }, (_, index) => ({
 const crossSection = {
   conductors,
   planes: Array.from({ length: conductors.length + 1 }, (_, zMm) => ({
-    conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    conductivitySm: syntheticMaterials.copperConductivitySm,
     zMm,
   })),
   dielectricLayers: [],

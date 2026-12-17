@@ -236,14 +236,18 @@ test("full unrouted check reaches the segment after a series passive", async () 
   )
 })
 
-test("branched routed receiver arrays get the channel fanout diagnostic", async () => {
+test("a routed branch at the driver prepares one trace contact per leg", async () => {
   const circuit = await renderSignals({ tree: <Board branch /> })
-  assert.throws(
-    () => prepareChannelSimulations({ circuit, sources: inverterSources }),
-    {
-      code: "channel_fanout",
-      message: /branched routes are not supported yet/,
-    },
+  const [prepared] = prepareChannelSimulations({
+    circuit,
+    sources: inverterSources,
+  })
+  const { traceContacts } = prepared.settings
+  assert.equal(traceContacts.length, 2)
+  assert.equal(
+    traceContacts[0].fromSourcePortId,
+    traceContacts[1].fromSourcePortId,
+    "both legs start at the driver",
   )
 })
 

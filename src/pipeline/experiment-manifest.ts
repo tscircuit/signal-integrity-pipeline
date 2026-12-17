@@ -15,7 +15,6 @@ export function experimentManifest({
     ibisSources,
     accuracy = "standard",
     ibisCorner,
-    materials,
     supplyImpedance,
   } = input
   const channelSimulations = experiments.map(({ id, name, warnings }) => ({
@@ -42,7 +41,7 @@ export function experimentManifest({
         input.ibisSwitchingCoefficientTolerance ?? 0,
       referenceEdgeLimitMm: input.referenceEdgeLimitMm,
       viaCoaxDiameterMm: input.viaCoaxDiameterMm,
-      materials,
+      materials: experiments[0]?.materials,
       supplyImpedance,
     }),
   )

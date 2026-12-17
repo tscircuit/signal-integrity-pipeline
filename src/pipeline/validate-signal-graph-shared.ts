@@ -25,18 +25,10 @@ interface SelectedCopper {
   ports: readonly PcbPort[]
 }
 
-/** A driver starts a routed path with at most one physical edge. */
-const MAX_DRIVER_NEIGHBORS = 1
-
-/** A linear junction can have one incoming and one outgoing connection. */
-const MAX_PATH_NEIGHBORS = 2
-
-export {
-  type SelectedCopper,
-  type CopperNets,
-  type ReachableCopper,
-  type DifferentialCopper,
-  type PortNames,
-  MAX_DRIVER_NEIGHBORS,
-  MAX_PATH_NEIGHBORS,
+export type {
+  SelectedCopper,
+  CopperNets,
+  ReachableCopper,
+  DifferentialCopper,
+  PortNames,
 }
