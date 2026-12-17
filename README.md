@@ -43,6 +43,20 @@ const { channelSimulations, files } = solver.getOutput()
 for (const run of channelSimulations) console.table(run.measurements)
 ```
 
+To show the results with Circuit JSON tools, convert the completed run into result records.
+`simulationResultRecords` returns one `simulation_signal_waveform_result` per channel probe and one
+`simulation_pcb_trace_cross_section` per trace in every solved wire section. It leaves the inspection
+and its files unchanged.
+
+```ts
+import { simulationResultRecords } from '@tscircuit/signal-integrity-pipeline'
+
+const resultRecords = simulationResultRecords({
+  experiments: solver.experimentsAfter('ChannelTransientAnalysisSolver'),
+})
+const circuitJsonWithResults = [...circuitJson, ...resultRecords]
+```
+
 ### Parallel execution of independent transmission lines
 
 Use this separate entry point for an existing flat lossless-line SPICE deck.

@@ -6,10 +6,15 @@ export type { IbisSources } from "./buffers"
 export { Diagnostic, type DiagnosticSubject, type FileMap } from "./kernel"
 export type { Board, Experiment } from "./model"
 export type { DiagnosticCode } from "./modules.generated"
-export type { BoardIssue, RoutedInspection } from "./pipeline"
+export type {
+  BoardIssue,
+  RoutedInspection,
+  SimulationResultRecord,
+} from "./pipeline"
 export {
   RoutedPipelineSolver,
   type StrobeBudget,
+  simulationResultRecords,
   strobeBudget,
 } from "./pipeline"
 export { ChannelTransientAnalysisSolver, transmittedBits } from "./simulation"
