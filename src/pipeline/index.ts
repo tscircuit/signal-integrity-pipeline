@@ -10,5 +10,9 @@ export {
 export { routedStage } from "./routed-stage"
 export { RoutedStageSolver } from "./routed-stage-solver"
 export { RoutedTransientStage } from "./routed-transient-stage"
+export {
+  type SimulationResultRecord,
+  simulationResultRecords,
+} from "./simulation-result-records"
 export { type StrobeBudget, strobeBudget } from "./strobe-budget"
 export { TransientChannelSimulationPlanSolver } from "./transient-channel-simulation-plan"
