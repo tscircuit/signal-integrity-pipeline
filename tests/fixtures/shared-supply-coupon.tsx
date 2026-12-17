@@ -25,11 +25,16 @@ const devices = [
   },
 ]
 
-/** One DDR3 data lane whose controller and DRAM share a supply net, optionally set by a declared source. */
+/**
+ * One DDR3 data lane whose controller and DRAM share a supply net, optionally
+ * set by a declared source returning to `supplyReturn`.
+ */
 export function SharedSupplyCoupon({
   supplyVolts,
+  supplyReturn = "GND",
 }: {
   supplyVolts?: number
+  supplyReturn?: "GND" | "VTT"
 }): React.JSX.Element {
   return (
     <board
@@ -119,11 +124,12 @@ export function SharedSupplyCoupon({
       />
       <net name="GND" />
       <net name="VCC" />
+      <net name="VTT" />
       {supplyVolts !== undefined && (
         <voltagesource
           name="VDDQ"
           voltage={supplyVolts}
-          connections={{ pin1: "net.VCC", pin2: "net.GND" }}
+          connections={{ pin1: "net.VCC", pin2: `net.${supplyReturn}` }}
         />
       )}
       <copperpour
