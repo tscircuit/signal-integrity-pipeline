@@ -1,6 +1,5 @@
 import type { Point } from "circuit-json"
 import type { ReactElement } from "react"
-import { syntheticPhysics } from "../../examples/synthetic-physics"
 import {
   type CircuitJson,
   CopperGeometryExtractionSolver,
@@ -13,13 +12,14 @@ import {
   copperExperiment,
   renderCopperGeometryBoard,
 } from "./copper-geometry-board"
+import { syntheticMaterials } from "./synthetic-materials"
 
 /** Copper search gap around the pair, as the channel plan uses by default, in millimetres. */
 const NEARBY_GAP_MM = 1
 /** Fastest edge the route ladder resolves, in seconds. */
 const RISE_SECONDS = 230e-12
 const MATERIALS: Dielectric = {
-  ...syntheticPhysics.materials,
+  ...syntheticMaterials,
   maskThicknessMm: 0.02,
   maskRelativePermittivity: 3.3,
   maskLossTangent: 0.025,

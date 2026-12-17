@@ -11,7 +11,7 @@ export function buildExperiment({
   nearbyGapMm,
   validatedChannelSimulation,
 }: {
-  input: Board
+  input: Board & Pick<Experiment, "materials">
   nearbyGapMm?: number
   validatedChannelSimulation: ValidatedChannelSimulation
 }): Experiment {
@@ -73,6 +73,6 @@ export function buildExperiment({
     ibisSources: input.ibisSources,
     referenceEdgeLimitMm: input.referenceEdgeLimitMm,
     viaCoaxDiameterMm: input.viaCoaxDiameterMm,
-    materials: input.materials,
+    materials: snapshot(input.materials),
   })
 }
