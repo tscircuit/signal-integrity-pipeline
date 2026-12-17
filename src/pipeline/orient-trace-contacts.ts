@@ -1,24 +1,19 @@
-import type { SourceTrace } from "circuit-json"
-import type { SourcePortId } from "../board"
+import type { SourcePortId, SourceTraceId } from "../board"
 import type { Contact } from "../model"
 import { compareNames } from "./signal-names"
 
-/** Orient the selected trace from its driver when only one end is driven. */
+/** Orient a trace's two ports from its driver when only one end is driven. */
 export function orientTraceContacts({
-  trace,
+  sourceTraceId,
+  sourcePortIds,
   driven,
 }: {
-  trace: SourceTrace
+  sourceTraceId: SourceTraceId
+  sourcePortIds: readonly SourcePortId[]
   driven: ReadonlySet<SourcePortId>
 }): Contact {
-  const ordered = trace.connected_source_port_ids.toSorted((a, b) =>
-    compareNames({ a, b }),
-  )
+  const ordered = sourcePortIds.toSorted((a, b) => compareNames({ a, b }))
   if (driven.has(ordered[1]) && !driven.has(ordered[0])) ordered.reverse()
   const [fromSourcePortId, toSourcePortId] = ordered
-  return {
-    fromSourcePortId,
-    toSourcePortId,
-    sourceTraceId: trace.source_trace_id,
-  }
+  return { fromSourcePortId, toSourcePortId, sourceTraceId }
 }

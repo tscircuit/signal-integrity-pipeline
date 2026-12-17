@@ -399,8 +399,10 @@ Captures are candidate evidence without independent convergence qualification.
 `files` maps every artifact path to its bytes; writing them is the caller's choice.
 A board with no channel simulations completes after planning without invoking a solver.
 
-Routed branches are simulated when each branch is its own two-port trace and the branches meet
-at a pad. A trace with more than two ends, a port-to-net trace and routed copper loops fail.
+Routed branches are simulated when each branch is its own trace and ends on a pad or on a route
+point of the signal's other routed traces; a routed port-to-net trace is such a branch. A trace
+with more than two ends, a branch that ends partway along a segment or on a via layer the other
+trace does not route on, and routed copper loops fail.
 Inline IBIS coupled package matrices are
 validated before the deck is built and lowered to a passive lumped package. Unlisted
 pins follow the IBIS [Pin]/[Package] hierarchy and merged rail bus rules;

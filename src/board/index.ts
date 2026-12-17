@@ -132,3 +132,4 @@ export {
   stackupFromCircuitJson,
 } from "./stackup"
 export { type SubcircuitTree, subcircuitTree } from "./subcircuit"
+export { wireEndKey } from "./wire-end-key"
