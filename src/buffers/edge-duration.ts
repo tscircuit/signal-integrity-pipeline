@@ -24,9 +24,13 @@ export function edgeDurationSeconds(pin: InspectedPin): number {
   for (const waveform of pin.buffer.waveforms) {
     const samples: typeof waveform.data = []
     for (const row of waveform.data) {
-      const voltage = ibisCornerValue([row[1], row[2], row[3]], corner)
+      const [timeSeconds, typical, minimum, maximum] = row
+      const voltage = ibisCornerValue({
+        values: [typical, minimum, maximum],
+        corner,
+      })
       if (voltage === null) break
-      samples.push([row[0], voltage, null, null])
+      samples.push([timeSeconds, voltage, null, null])
     }
     if (samples.length !== waveform.data.length) continue
     const durationSeconds = waveformEdgeDurationSeconds({
@@ -39,8 +43,8 @@ export function edgeDurationSeconds(pin: InspectedPin): number {
 
   const ramp = pin.buffer.ramp
   const ratios = [
-    ibisCornerValue(ramp?.rising, corner),
-    ibisCornerValue(ramp?.falling, corner),
+    ibisCornerValue({ values: ramp?.rising, corner }),
+    ibisCornerValue({ values: ramp?.falling, corner }),
   ]
   for (const ratio of ratios) {
     if (!ratio || ratio.voltage <= 0 || ratio.timeSeconds <= 0) continue

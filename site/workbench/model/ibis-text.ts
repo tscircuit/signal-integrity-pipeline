@@ -127,37 +127,6 @@ export function editIbisText({
   const lines = source.split("\n")
   const [start, end] = modelSpan({ lines, name: edit.name })
   const document = parseIbis(source)
-  if (edit.corner && edit.corner !== "typical") {
-    const buffer = document.getBuffer(edit.name)
-    const column = corners.indexOf(edit.corner)
-    const required = [
-      buffer.capacitance,
-      buffer.voltage,
-      buffer.pullupReference,
-      buffer.pulldownReference,
-      buffer.groundClampReference,
-      buffer.powerClampReference,
-      buffer.externalReference,
-      buffer.ramp?.rising,
-      buffer.ramp?.falling,
-    ].filter((values) => values?.[0] != null)
-    const tables = [
-      buffer.pullup,
-      buffer.pulldown,
-      buffer.powerClamp,
-      buffer.groundClamp,
-    ].filter((table) => table !== undefined)
-    if (
-      required.some((values) => values?.[column] == null) ||
-      tables.some((table) => table.some((row) => row[column + 1] == null)) ||
-      buffer.waveforms.some((wave) =>
-        wave.data.some((row) => row[column + 1] == null),
-      )
-    )
-      throw new Error(
-        `Model ${edit.name} is missing ${edit.corner} corner samples.`,
-      )
-  }
   if (
     edit.capacitancePf !== undefined &&
     (!Number.isFinite(edit.capacitancePf) || edit.capacitancePf < 0)
