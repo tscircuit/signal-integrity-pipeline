@@ -73,7 +73,7 @@
     "circuit-json": "https://pkg.pr.new/circuit-json@7541fa4",
     "circuit-json-to-gltf": "0.0.164",
     "circuit-to-canvas": "0.0.138",
-    "circuit-to-svg": "https://pkg.pr.new/circuit-to-svg@cd59608",
+    "circuit-to-svg": "https://pkg.pr.new/circuit-to-svg@39b03aa",
     "esbuild": "0.28.2",
     "eslint": "10.13.0",
     "eslint-plugin-jsdoc": "65.3.15",

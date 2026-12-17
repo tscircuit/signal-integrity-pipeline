@@ -34,7 +34,7 @@
         "circuit-json": "https://pkg.pr.new/circuit-json@7541fa4",
         "circuit-json-to-gltf": "0.0.164",
         "circuit-to-canvas": "0.0.138",
-        "circuit-to-svg": "https://pkg.pr.new/circuit-to-svg@cd59608",
+        "circuit-to-svg": "https://pkg.pr.new/circuit-to-svg@39b03aa",
         "esbuild": "0.28.2",
         "eslint": "10.13.0",
         "eslint-plugin-jsdoc": "65.3.15",
@@ -602,7 +602,7 @@
 
     "circuit-to-canvas": ["circuit-to-canvas@0.0.138", "", { "dependencies": { "transformation-matrix": "^3.1.0" }, "peerDependencies": { "@tscircuit/alphabet": "*", "@tscircuit/circuit-json-util": "*", "circuit-json": "*", "typescript": "^5" } }, "sha512-vuS3R8xkcIpZ866wBEdbvyNW1EDUBAP0LkhuhQldCsg0QwO1u60JSCOnm5uN1jB7jdqYjiyyiwtvBAbAo1NFEA=="],
 
-    "circuit-to-svg": ["circuit-to-svg@https://pkg.pr.new/circuit-to-svg@cd59608", { "dependencies": { "@types/node": "^22.5.5", "bun-types": "^1.1.40", "calculate-elbow": "0.0.12", "color": "^5.0.3", "debug": "^4.4.3", "svg-path-commander": "^2.1.11", "svgson": "^5.3.1", "transformation-matrix": "^2.16.1" }, "peerDependencies": { "@tscircuit/alphabet": "*", "@tscircuit/circuit-json-util": "*", "circuit-json": "*", "circuit-json-to-connectivity-map": "*", "schematic-symbols": "*" } }, "sha512-kjnTVmRplbbUK7GO/LDpFX+JKCx54312hcH8Xb8iPGd6SSy3kunLDACLea+D+9wFrTQcaXVafMpv/RIFeOAlAA=="],
+    "circuit-to-svg": ["circuit-to-svg@https://pkg.pr.new/circuit-to-svg@39b03aa", { "dependencies": { "@types/node": "^22.5.5", "bun-types": "^1.1.40", "calculate-elbow": "0.0.12", "color": "^5.0.3", "debug": "^4.4.3", "svg-path-commander": "^2.1.11", "svgson": "^5.3.1", "transformation-matrix": "^2.16.1" }, "peerDependencies": { "@tscircuit/alphabet": "*", "@tscircuit/circuit-json-util": "*", "circuit-json": "*", "circuit-json-to-connectivity-map": "*", "schematic-symbols": "*" } }, "sha512-nwTVy8TkZd7sGSrErI0u3YTra+SqMrygPCUY1yZhQqHe1N3CzJkQKdo4A0VL3xLKrAUB/wlG2SHtr8itPxRvyw=="],
 
     "cliui": ["cliui@8.0.1", "", { "dependencies": { "string-width": "4.2.3", "strip-ansi": "6.0.1", "wrap-ansi": "7.0.0" } }, "sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ=="],
 
