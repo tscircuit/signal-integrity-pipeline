@@ -433,7 +433,7 @@ const DECLARATION_TYPES = [
   "simulation_ibis_model",
 ]
 
-/** Preserve all source-board records; append TSX SI declarations and the requested preset when absent. */
+/** Preserve all source-board records; append TSX SI declarations only. */
 export async function withDdr3Signals({
   physicalRecords,
   options = {},
@@ -468,14 +468,6 @@ export async function withDdr3Signals({
     throw new Error(
       "DDR3 fixture requires the supplied 1.2 mm eight-layer JLC08121H-3313 board",
     )
-  }
-  if (!boardDb.pcb_stackup.getWhere({})) {
-    const stackup = cju([...declarations]).pcb_stackup.getWhere({})!
-    board.push({
-      ...stackup,
-      pcb_board_id: physicalBoard.pcb_board_id,
-      subcircuit_id: scope,
-    })
   }
   const records = declarations.filter((record) =>
     DECLARATION_TYPES.includes(record.type),

@@ -1,7 +1,7 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { buildCrossSection } from "../../../src/rlgc"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 import { renderTransmissionLineExperiment } from "../../fixtures/transmission-line-rlgc"
 
 test("zero soldermask leaves the outer copper band and overcoat in air", async () => {
@@ -16,7 +16,7 @@ test("zero soldermask leaves the outer copper band and overcoat in air", async (
     geometry,
     wireSection,
     materials: {
-      ...syntheticPhysics.materials,
+      ...syntheticMaterials,
       maskThicknessMm: 0,
       maskRelativePermittivity: 3.3,
       maskLossTangent: 0.025,
