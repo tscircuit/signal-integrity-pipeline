@@ -13,7 +13,7 @@ ideal sources, at a retained source's DC `voltage` when one sets the rail. The t
 source, return or parasitics of every rail. A zero-resistance, zero-inductance
 feed is an explicit ideal-board experiment.
 
-The [pinned converter](https://github.com/tscircuit/ibis-to-spice/tree/04cc03dfd4c9a94767f56235ca3955cd201a7242)
+The [pinned converter](https://github.com/tscircuit/ibis-to-spice/tree/5a8d9f1f7a72661b875b143065d1d1494801b1a6)
 uses live reference voltages for current lookup while retaining switching
 weights calculated at the selected corner bias. A package connection does
 not enable supply-dependent switching or add on-die bypass capacitance.
