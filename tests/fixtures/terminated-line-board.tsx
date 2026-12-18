@@ -9,7 +9,7 @@ const LINE_MM = 150
 const TERMINATION_OFFSET_MM = 4
 
 /** The pipeline's 2D solve gives the 0.15 mm top-layer line 54.5 ohm over inner1. */
-export const LINE_OHMS = 54.5
+const LINE_OHMS = 54.5
 
 /** Half the 3.3 V supply, the usual Thevenin termination voltage. */
 export const TERMINATION_VOLTS = 1.65
@@ -68,15 +68,11 @@ function Plane({
 }
 
 /**
- * A routed line from an LVC1G04 driver to a receiver. With `terminated`, a resistor equal to the
- * line impedance runs from the receiver pad to a termination supply that nothing else touches,
- * so the simulation can reach that supply only through the resistor.
+ * A routed line from an LVC1G04 driver to a receiver. A resistor equal to the line impedance runs
+ * from the receiver pad to a termination supply that nothing else touches, so the simulation can
+ * reach that supply only through the resistor.
  */
-export function TerminatedLineBoard({
-  terminated,
-}: {
-  terminated: boolean
-}): React.JSX.Element {
+export function TerminatedLineBoard(): React.JSX.Element {
   const width = LINE_MM + 20
   const height = 20
   return (
@@ -99,30 +95,26 @@ export function TerminatedLineBoard({
         width={0.15}
         pcbPath={[".TX > .Y", ".RX > .A"]}
       />
-      {terminated && (
-        <>
-          <resistor
-            name="RT"
-            resistance={LINE_OHMS}
-            footprint="0402"
-            pcbX={receiver.x + TERMINATION_OFFSET_MM}
-            pcbY={0}
-            connections={{ pin2: "net.VTT" }}
-          />
-          <trace
-            from=".RX > .A"
-            to=".RT > .pin1"
-            width={0.15}
-            pcbPath={[".RX > .A", ".RT > .pin1"]}
-          />
-          <voltagesource
-            name="TERMINATION_SUPPLY"
-            voltage={TERMINATION_VOLTS}
-            connections={{ pin1: "net.VTT", pin2: "net.GND" }}
-          />
-          <net name="VTT" />
-        </>
-      )}
+      <resistor
+        name="RT"
+        resistance={LINE_OHMS}
+        footprint="0402"
+        pcbX={receiver.x + TERMINATION_OFFSET_MM}
+        pcbY={0}
+        connections={{ pin2: "net.VTT" }}
+      />
+      <trace
+        from=".RX > .A"
+        to=".RT > .pin1"
+        width={0.15}
+        pcbPath={[".RX > .A", ".RT > .pin1"]}
+      />
+      <voltagesource
+        name="TERMINATION_SUPPLY"
+        voltage={TERMINATION_VOLTS}
+        connections={{ pin1: "net.VTT", pin2: "net.GND" }}
+      />
+      <net name="VTT" />
       <net name="GND" />
       <net name="VCC" />
       <net name="DATA" />
