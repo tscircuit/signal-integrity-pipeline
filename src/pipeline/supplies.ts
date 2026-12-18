@@ -3,12 +3,14 @@ import type { CircuitJson, SourcePortId } from "../board"
 import { referenceVoltages } from "../buffers"
 import type { Modeling } from "../model"
 import { voltageSourceTerminals } from "../simulation"
+import { declaredRailVoltages } from "./declared-rail-voltages"
 import { fail } from "./diagnostics"
+import { disagreeingReferenceMessage } from "./disagreeing-reference-message"
 import { netKey } from "./net-key"
 import { retainedVoltageSources } from "./retained-voltage-sources"
 import type { ChannelSimulationSupplyOptions } from "./supplies-shared"
 
-/** Allowed difference between typical IBIS voltages on one reference net. */
+/** Allowed difference between IBIS voltages on one reference net. */
 const REFERENCE_VOLTAGE_TOLERANCE_V = 1e-8
 
 interface ReferenceBias {
@@ -35,6 +37,12 @@ export function withChannelSimulationSupplies(
     ...options,
     voltageSources,
   })
+  const railVoltages = declaredRailVoltages({
+    sources,
+    connectivity,
+    reference,
+  })
+  const disagreeingNets = new Set<string>()
   const supplies: ChannelSimulationSupplies["supplies"][number][] = []
   const ground = netKey({ connectivity, id: reference })
   const netVoltages = new Map<string, ReferenceBias>()
@@ -64,9 +72,20 @@ export function withChannelSimulationSupplies(
         previous &&
         Math.abs(previous.voltage - voltage) > REFERENCE_VOLTAGE_TOLERANCE_V
       ) {
+        // A declared source sets the net; the models' voltages for it are unused.
+        if (railVoltages[key] !== undefined) {
+          disagreeingNets.add(key)
+          continue
+        }
         fail(
           "supply_reference",
-          `${pin.port}: shared reference has incompatible IBIS ${pin.corner} voltages.`,
+          disagreeingReferenceMessage({
+            db,
+            connectivity,
+            first: previous,
+            second: { port, voltage },
+            corner: pin.corner,
+          }),
           {
             subjects: [
               { kind: "record", id: pin.port },
@@ -114,12 +133,15 @@ export function withChannelSimulationSupplies(
   for (const source of sources) {
     const [pos, neg] = voltageSourceTerminals(source)
     if (!pos || !neg) continue
-    const high = netVoltages.get(netKey({ connectivity, id: pos }))
+    const highKey = netKey({ connectivity, id: pos })
+    const high = netVoltages.get(highKey)
     const low = netVoltages.get(netKey({ connectivity, id: neg }))
     if (!high || !low || source.voltage === undefined) continue
     const expected = high.voltage - low.voltage
     if (expected > 0 && (source.is_dc_source || !source.wave_shape))
       dcRailSourceIds.push(source.simulation_voltage_source_id)
+    // The source sets a net its models disagree on; no one IBIS value exists.
+    if (disagreeingNets.has(highKey)) continue
     if (Math.abs(source.voltage - expected) > REFERENCE_VOLTAGE_TOLERANCE_V)
       warnings.push(
         `${source.simulation_voltage_source_id}: explicit ${source.voltage} V differs from IBIS reference ${expected} V. The source drives the package, switching coefficients retain corner bias.`,
