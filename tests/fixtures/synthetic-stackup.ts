@@ -20,6 +20,8 @@ export function syntheticStackup({
   }
   return circuitJson.map((record) => {
     if (record.type !== "pcb_stackup") return record
+    const loss = materials.laminateLossTangent
+    const losses = [loss].flat()
     const layers = record.layers
       .filter((layer) => layer.layer_type !== "soldermask")
       .map((layer) => {
@@ -29,15 +31,16 @@ export function syntheticStackup({
             electrical_conductivity_s_per_m: materials.copperConductivitySm,
             rms_surface_roughness: materials.copperRoughnessRmsUm / 1000,
           }
+        let loss_tangent = loss
+        if (typeof loss_tangent !== "number") loss_tangent = losses.pop()!
         return {
           ...layer,
-          dielectric_properties_frequency_hz: frequency_hz,
-          loss_tangent: materials.laminateLossTangent,
+          loss_tangent,
           dielectric_characteristics: [
             {
               frequency_hz,
               relative_permittivity: layer.relative_permittivity,
-              loss_tangent: materials.laminateLossTangent,
+              loss_tangent,
             },
           ],
         }

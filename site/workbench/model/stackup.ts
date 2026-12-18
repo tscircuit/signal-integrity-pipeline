@@ -5,7 +5,7 @@ import {
   simulationStackup,
   stackupFromCircuitJson,
 } from "../../../src/board"
-import { calculateRlgc } from "../../../src/rlgc"
+import { calculateRlgc, laminateLayers } from "../../../src/rlgc"
 
 /** Copper foil thickness in mm for one ounce per square foot. */
 export const copperOunceMm = 0.035
@@ -108,18 +108,20 @@ export function stackupImpedance({
           conductivitySm: plane.conductivitySm,
         },
       ],
-      dielectricLayers: stack.dielectrics.map((layer) => {
-        if (layer.relativePermittivity === undefined)
-          throw new Error(
-            "A dielectric layer needs a Dk for the RLGC calculation.",
-          )
-        return {
-          zMm: layer.zMinMm,
-          thicknessMm: layer.zMaxMm - layer.zMinMm,
-          relativePermittivity: layer.relativePermittivity,
-          lossTangent: materials.laminateLossTangent,
-        }
-      }),
+      dielectricLayers: laminateLayers({ stackup: stack, materials }).map(
+        (layer) => {
+          if (layer.relativePermittivity === undefined)
+            throw new Error(
+              "A dielectric layer needs a Dk for the RLGC calculation.",
+            )
+          return {
+            zMm: layer.zMinMm,
+            thicknessMm: layer.zMaxMm - layer.zMinMm,
+            relativePermittivity: layer.relativePermittivity,
+            lossTangent: layer.lossTangent,
+          }
+        },
+      ),
     },
   })
   const capacitance = matrices.capacitanceFaradsPerMeter[0][0]

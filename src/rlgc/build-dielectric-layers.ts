@@ -2,6 +2,7 @@ import type { Dielectric, Stackup } from "../model"
 import { buildLaminateLayer } from "./build-laminate-layer"
 import type { CrossSectionDielectricLayer } from "./cross-section"
 import { findNearestLaminate } from "./find-nearest-laminate"
+import { laminateLayers } from "./laminate-layers"
 
 /** Fill interior copper slots with adjacent laminate and model both outer faces with soldermask. */
 export function buildDielectricLayers({
@@ -11,11 +12,11 @@ export function buildDielectricLayers({
   stackup: Stackup
   materials: Dielectric
 }): CrossSectionDielectricLayer[] {
-  const { dielectrics, copperLayers } = stackup
+  const { copperLayers } = stackup
+  const dielectrics = laminateLayers({ stackup, materials })
   const dielectricLayers: CrossSectionDielectricLayer[] = []
   for (const [layerIndex, laminate] of dielectrics.entries()) {
     const lowerLaminate = dielectrics[layerIndex - 1]
-    const lossTangent = materials.laminateLossTangent
     if (lowerLaminate && lowerLaminate.zMaxMm < laminate.zMinMm) {
       const zMinMm = lowerLaminate.zMaxMm
       const zMaxMm = laminate.zMinMm
@@ -28,7 +29,6 @@ export function buildDielectricLayers({
           }),
           zMinMm,
           zMaxMm,
-          lossTangent,
         }),
       )
     }
@@ -37,7 +37,6 @@ export function buildDielectricLayers({
         laminate,
         zMinMm: laminate.zMinMm,
         zMaxMm: laminate.zMaxMm,
-        lossTangent,
       }),
     )
   }

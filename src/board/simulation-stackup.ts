@@ -31,7 +31,7 @@ export function simulationStackup(circuitJson: CircuitJson): SimulationStackup {
   const conductivity = uniformValue(
     copper.map((layer) => layer.electrical_conductivity_s_per_m),
   )
-  const loss = uniformValue(laminate.map((layer) => layer.loss_tangent))
+  const losses = laminate.map((layer) => layer.loss_tangent).reverse()
   const maskEr = uniformValue(masks.map((layer) => layer.relative_permittivity))
   const maskLoss = uniformValue(
     masks.map(
@@ -45,13 +45,10 @@ export function simulationStackup(circuitJson: CircuitJson): SimulationStackup {
   if (conductivity === undefined)
     fields.push("copper.electrical_conductivity_s_per_m")
   if (roughness === undefined) fields.push("copper.rms_surface_roughness")
-  if (
-    laminate.some(
-      (layer) => layer.dielectric_properties_frequency_hz === undefined,
-    )
-  )
-    fields.push("dielectric.dielectric_properties_frequency_hz")
-  if (loss === undefined) fields.push("dielectric.loss_tangent")
+  if (laminate.some((layer) => !layer.dielectric_characteristics))
+    fields.push("dielectric.dielectric_characteristics")
+  if (!losses.length || losses.includes(undefined))
+    fields.push("dielectric.loss_tangent")
   if (laminate.some((layer) => layer.relative_permittivity === undefined))
     fields.push("dielectric.relative_permittivity")
   if (
@@ -89,7 +86,7 @@ export function simulationStackup(circuitJson: CircuitJson): SimulationStackup {
       copperConductivitySm: conductivity!,
       copperRoughnessRmsUm: roughness! * 1000, // Circuit JSON lengths are in millimetres.
       permittivityFrequencyHz: frequency,
-      laminateLossTangent: loss!,
+      laminateLossTangent: uniformValue(losses) ?? losses.map((loss) => loss!),
       maskThicknessMm: thickness!,
       maskRelativePermittivity: maskEr!,
       maskLossTangent: maskLoss!,

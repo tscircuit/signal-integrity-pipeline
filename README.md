@@ -13,11 +13,17 @@ only from `pcb_stackup`. The solver selects one shared
 `dielectric_characteristics[].frequency_hz` on a copy of the stackup.
 For tools handling both analog and PCB files, `pcbSimulationInput(circuitJson)`
 returns `undefined` for files without a PCB transient declaration. Otherwise
-spread its Circuit JSON input into the solver. Scalar laminate values need
-`dielectric_properties_frequency_hz`. A row may use nominal permittivity if
-applicable at that frequency. Values tagged at another frequency are excluded.
+spread its Circuit JSON input into the solver. Every laminate and soldermask layer
+needs a row at the shared frequency. The selected row takes precedence over
+standalone permittivity and laminate loss values.
 
-Supply uniform copper conductivity and RMS roughness (mm), laminate loss,
+Each laminate needs its own loss tangent (Df), which may be zero. Interior
+copper gaps use the same nearest laminate for both permittivity and loss.
+Material metadata keeps a scalar `laminateLossTangent` for uniform boards.
+Mixed values are listed bottom to top in increasing solver z order, one per
+physical laminate, excluding copper gaps and masks.
+
+Supply uniform copper conductivity and RMS roughness (mm),
 and symmetric mask thickness, permittivity and loss. Explicit zero thickness
 means bare copper. Missing data or an ambiguous frequency raises a diagnostic.
 A fabricator preset alone may lack loss and roughness. The example below

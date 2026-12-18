@@ -237,6 +237,9 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
     const convergence = `klu reltol=${reltol.toExponential()} abstol=${abstol} vntol=${vntol.toExponential()}`
     // Begin DC initialization with conductance stepping, without permanent shunts.
     const integration = `noopiter method=gear maxord=${GEAR_MAX_ORDER} pivrel=${PIVOT_TOLERANCE}`
+    let laminateLoss = String(materials.laminateLossTangent)
+    if (typeof materials.laminateLossTangent !== "number")
+      laminateLoss = `[${materials.laminateLossTangent.join(", ")}] (bottom to top)`
     const stackupLabel = `Circuit JSON pcb_stackup (${geometry.stackup.copperLayers.length} copper layers)`
     const lines = [
       `Routed quasi-TEM coupled 2D extraction; ${stackupLabel}`,
@@ -354,7 +357,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         stackupLabel,
         `mask thickness ${materials.maskThicknessMm} mm (${maskThicknessSource}).`,
         `Mask er=${materials.maskRelativePermittivity}, tan(delta)=${materials.maskLossTangent}`,
-        `and laminate tan(delta)=${materials.laminateLossTangent}; permittivities declared at ${materials.permittivityFrequencyHz} Hz in pcb_stackup.`,
+        `and laminate tan(delta)=${laminateLoss}; permittivities declared at ${materials.permittivityFrequencyHz} Hz in pcb_stackup.`,
       ].join(" "),
       "No artificial DC shunts. Open copper may lack a defined DC operating point. Coincident contacts and union joins are ideal shorts.",
       [

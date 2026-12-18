@@ -7,6 +7,7 @@ test("each missing fabrication value identifies the stackup field instead of sup
   for (const [type, field] of [
     ["copper", "electrical_conductivity_s_per_m"],
     ["copper", "rms_surface_roughness"],
+    ["dielectric", "dielectric_characteristics"],
     ["dielectric", "relative_permittivity"],
     ["dielectric", "loss_tangent"],
     ["soldermask", "thickness"],
