@@ -218,7 +218,7 @@ export function DdrStrobe({
       <simulation.pcbtransientchannelsimulation
         name="WRITE"
         bitRate="800Mbps"
-        duration={20e-9}
+        duration="20ns"
       >
         <simulation.pcbdriverreceiverchannel
           name="DATA"

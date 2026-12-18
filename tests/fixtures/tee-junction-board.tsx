@@ -1,5 +1,6 @@
 import { simulation } from "@tscircuit/core"
 import type React from "react"
+import { milliseconds } from "./milliseconds"
 
 /** Each leg is long enough that its round trip outlasts the driver's edge. */
 const LEG_MM = 150
@@ -204,7 +205,7 @@ export function TeeJunctionBoard({
       <simulation.pcbtransientchannelsimulation
         name="TEE"
         bitRate="100Mbps"
-        duration={RECORDING_SECONDS}
+        duration={milliseconds(RECORDING_SECONDS)}
       >
         <simulation.pcbdriverreceiverchannel
           name="DATA"

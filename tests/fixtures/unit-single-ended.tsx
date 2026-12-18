@@ -1,6 +1,7 @@
 // Topology/transient unit-test source only.
 import { simulation } from "@tscircuit/core"
 import type React from "react"
+import { milliseconds } from "./milliseconds"
 import { Inverter, Reference } from "./signal-parts"
 
 /** Single-ended test rate in bits per second. */
@@ -49,7 +50,7 @@ export default function ({
       <simulation.pcbtransientchannelsimulation
         name="SINGLE"
         bitRate={bitRate}
-        duration={timing.durationSeconds}
+        duration={milliseconds(timing.durationSeconds)}
       >
         <simulation.pcbdriverreceiverchannel
           name="DATA"
@@ -58,7 +59,7 @@ export default function ({
           pattern={pattern}
           seed={seed}
           driverDisabled={driverDisabled}
-          offset={timing.offsetSeconds}
+          offset={milliseconds(timing.offsetSeconds)}
         />
       </simulation.pcbtransientchannelsimulation>
     </board>

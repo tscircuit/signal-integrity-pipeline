@@ -67,6 +67,8 @@ const DECLARATION_PAD_WIDTH_MM = 0.2
 
 /** Duration of the address and command simulation when the caller supplies none. */
 const DEFAULT_DURATION_SECONDS = 8e-9
+/** Simulation time props are milliseconds. */
+const MILLISECONDS_PER_SECOND = 1000
 /** The two clock lanes follow the 22 address and command lanes in the pin table. */
 const FIRST_CLOCK_LANE = 22
 /** The lower write byte has eight data lanes, followed by the data mask and two strobe legs. */
@@ -243,7 +245,7 @@ function addressChannels({
     <simulation.pcbtransientchannelsimulation
       name="DDR3_ADDR_CMD"
       bitRate="400Mbps"
-      duration={durationSeconds}
+      duration={durationSeconds * MILLISECONDS_PER_SECOND}
       allowUnroutedTraces
     >
       {addrCmdPins.map(([name, from, to], lane) => {
