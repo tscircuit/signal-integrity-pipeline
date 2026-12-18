@@ -1,7 +1,12 @@
 import { hypotenuse } from "../kernel"
 import type { WireRun } from "./copper-geometry-simplify-shared"
 import type { TraceWire } from "./copper-geometry-types"
+import { countWireEnds } from "./count-wire-ends"
 import { simplifyRun } from "./simplify-run"
+import { wireEndKey } from "./wire-end-key"
+
+/** Only the run's own two wires meet at a point it passes through; a third end is a junction. */
+const THROUGH_WIRE_ENDS = 2
 
 /** Maximum separation between consecutive wires in one run. */
 const WIRE_JOIN_TOLERANCE_MM = 1e-7
@@ -28,6 +33,7 @@ export function simplifyWires({
   toleranceMm: number
 }): SimplifiedWires {
   const chords: WireChord[] = []
+  const ends = countWireEnds(wires)
   let index = 0
   while (index < wires.length) {
     const runStart = index
@@ -39,7 +45,9 @@ export function simplifyWires({
       if (
         wire.pcbTraceId !== firstWire.pcbTraceId ||
         wire.layer !== firstWire.layer ||
-        wire.widthMm !== firstWire.widthMm
+        wire.widthMm !== firstWire.widthMm ||
+        (ends.get(wireEndKey({ layer: wire.layer, point: wire.startPoint })) ??
+          0) > THROUGH_WIRE_ENDS
       )
         break
       const gapMm = hypotenuse(

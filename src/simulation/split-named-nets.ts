@@ -47,7 +47,8 @@ export function splitNamedNets({
       .map((trace) => [...(trace.connected_source_net_ids ?? [])]),
   )
   const portsByNet = new Map<SourceNetId, Set<SourceContactId>>()
-  for (const trace of ideal) {
+  // Routed port-to-net traces bind their port to the net like unrouted ones.
+  for (const trace of db.source_trace.list()) {
     const [sourcePortId] = trace.connected_source_port_ids
     if (sourcePortId === undefined) continue
     const contact = getIdealGroupId({ groups: explicitGroups, sourcePortId })

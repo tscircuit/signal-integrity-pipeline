@@ -1,5 +1,6 @@
 import { simulation } from "@tscircuit/core"
 import type React from "react"
+import { LvcInverterPin, type LvcPart } from "./lvc-inverter-pin"
 
 /** Each leg is long enough that its round trip outlasts the driver's edge. */
 const LEG_MM = 150
@@ -29,16 +30,7 @@ const THROUGH = [
   "bottom",
 ] as const
 
-interface Part {
-  name: string
-  x: number
-  y: number
-  pin: string
-  label: string
-  model: string
-}
-
-const driver: Part = {
+const driver: LvcPart = {
   name: "TX",
   x: -LEG_MM,
   y: 0,
@@ -46,7 +38,7 @@ const driver: Part = {
   label: "Y",
   model: "LVC1G04_OUT_33",
 }
-const near: Part = {
+const near: LvcPart = {
   name: "RX1",
   x: NEAR_RECEIVER_MM,
   y: 0,
@@ -54,90 +46,13 @@ const near: Part = {
   label: "A",
   model: "LVC1G04_IN_33",
 }
-const branch: Part = {
+const branch: LvcPart = {
   name: "RX2",
   x: LEG_MM,
   y: -BRANCH_OFFSET_MM,
   pin: "2",
   label: "A",
   model: "LVC1G04_IN_33",
-}
-
-/** One LVC1G04 pin with its supply pads, supply vias and IBIS mapping. */
-function Inverter({ part }: { part: Part }): React.JSX.Element {
-  const { name, x, y, pin, label, model } = part
-  return (
-    <>
-      <chip
-        name={name}
-        pcbX={x}
-        pcbY={y}
-        pinLabels={{ pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }}
-        connections={{ GND: "net.GND", VCC: "net.VCC", [label]: "net.DATA" }}
-        footprint={
-          <footprint>
-            <smtpad
-              portHints={[`pin${pin}`]}
-              pcbX={0}
-              pcbY={0}
-              width={0.2}
-              height={0.2}
-              shape="rect"
-            />
-            <smtpad
-              portHints={["pin3"]}
-              pcbX={0}
-              pcbY={-2}
-              width={0.4}
-              height={0.4}
-              shape="rect"
-            />
-            <smtpad
-              portHints={["pin5"]}
-              pcbX={0}
-              pcbY={2}
-              width={0.4}
-              height={0.4}
-              shape="rect"
-            />
-          </footprint>
-        }
-      />
-      <via
-        name={`G_${name}`}
-        pcbX={x}
-        pcbY={y - 2}
-        layers={[...THROUGH]}
-        holeDiameter={0.15}
-        outerDiameter={0.3}
-        connectsTo={`.${name} > .GND`}
-      />
-      <via
-        name={`P_${name}`}
-        pcbX={x}
-        pcbY={y + 2}
-        layers={[...THROUGH]}
-        holeDiameter={0.15}
-        outerDiameter={0.3}
-        connectsTo={`.${name} > .VCC`}
-      />
-      <simulation.ibismodel
-        componentRef={`.${name}`}
-        ibisModelUrl="./models/sn74lvc1g04.ibs"
-        ibisComponentName="LVC1G04_DCK"
-        ibisPinNameToPortLabel={{ [pin]: label, "3": "GND", "5": "VCC" }}
-        ibisPinNameToModelName={{ [pin]: model }}
-        ibisPinNameToReferencePortLabels={{
-          [pin]: {
-            pullup: "VCC",
-            pulldown: "GND",
-            powerClamp: "VCC",
-            groundClamp: "GND",
-          },
-        }}
-      />
-    </>
-  )
 }
 
 /** A full-board plane on one layer. */
@@ -197,7 +112,7 @@ export function ViaEndBranchBoard({
       allowBlindAndBuriedVias
     >
       {[driver, ...receivers].map((part) => (
-        <Inverter key={part.name} part={part} />
+        <LvcInverterPin key={part.name} part={part} viaLayers={THROUGH} />
       ))}
       <trace
         from=".TX > .Y"

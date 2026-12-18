@@ -7,7 +7,9 @@ import type {
   SourceTraceId,
 } from "../board"
 import type { Contact, Scope } from "../model"
+import type { BranchTrace } from "./branch-trace"
 import type { ChannelTraceAudit, TraceRejection } from "./channel-traces-shared"
+import { landBranchTraces } from "./land-branch-traces"
 import { orientTraceContacts } from "./orient-trace-contacts"
 import { compareNames } from "./signal-names"
 
@@ -27,6 +29,7 @@ export function auditChannelTraces({
 }): ChannelTraceAudit {
   const traceContacts: Contact[] = []
   const rejections: TraceRejection[] = []
+  const branches: BranchTrace[] = []
   const db = cju([...circuit])
   const selectedPcbTraceIds = new Set(channelPcbTraceIds)
   const pcbTracesBySourceTraceId = new Map<SourceTraceId, PcbTrace[]>()
@@ -56,19 +59,42 @@ export function auditChannelTraces({
       ...(trace.connected_source_net_ids ?? []),
     ]
     if (members.some((port) => rails.has(port))) continue
+    const name =
+      topology.get(sourcePortIds[0]) ??
+      trace.name ??
+      trace.display_name ??
+      "unnamed"
+    if (
+      sourcePortIds.length === 1 &&
+      trace.connected_source_net_ids?.length === 1 &&
+      pcbTraces.length === 1
+    ) {
+      branches.push({ sourceTrace: trace, pcbTrace: pcbTraces[0], name })
+      continue
+    }
     if (sourcePortIds.length !== 2 || pcbTraces.length !== 1) {
-      const name =
-        topology.get(sourcePortIds[0]) ??
-        trace.name ??
-        trace.display_name ??
-        "unnamed"
       rejections.push({
         sourceTrace: trace,
         message: `Signal "${name}": a routed trace must join exactly two ports; route each branch as its own trace.`,
       })
       continue
     }
-    traceContacts.push(orientTraceContacts({ trace, driven }))
+    traceContacts.push(
+      orientTraceContacts({
+        sourceTraceId: trace.source_trace_id,
+        sourcePortIds,
+        driven,
+      }),
+    )
   }
-  return { traceContacts, rejections }
+  const landed = landBranchTraces({
+    db,
+    branches,
+    contacts: traceContacts,
+    driven,
+  })
+  return {
+    traceContacts: landed.traceContacts,
+    rejections: [...rejections, ...landed.rejections],
+  }
 }
