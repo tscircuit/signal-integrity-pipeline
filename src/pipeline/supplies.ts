@@ -4,6 +4,7 @@ import { referenceVoltages } from "../buffers"
 import type { Modeling } from "../model"
 import { voltageSourceTerminals } from "../simulation"
 import { fail } from "./diagnostics"
+import { loadSupplyTerminals } from "./load-supply-terminals"
 import { netKey } from "./net-key"
 import { retainedVoltageSources } from "./retained-voltage-sources"
 import type { ChannelSimulationSupplyOptions } from "./supplies-shared"
@@ -28,12 +29,16 @@ interface ChannelSimulationSupplies {
 export function withChannelSimulationSupplies(
   options: ChannelSimulationSupplyOptions,
 ): ChannelSimulationSupplies {
-  const { circuit, connectivity, pins, reference } = options
+  const { circuit, connectivity, pins, reference, retained, rails } = options
   const db = cju([...circuit])
   const voltageSources = db.simulation_voltage_source.list()
   const { sources, sourceNets } = retainedVoltageSources({
-    ...options,
+    connectivity,
+    pins,
+    retained,
+    reference,
     voltageSources,
+    loadTerminals: loadSupplyTerminals({ db, retained, rails }),
   })
   const supplies: ChannelSimulationSupplies["supplies"][number][] = []
   const ground = netKey({ connectivity, id: reference })

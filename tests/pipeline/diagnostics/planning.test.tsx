@@ -79,6 +79,7 @@ test("planning preserves structured pin, declaration, timing and supply failures
     connectivity: getSourcePortConnectivityMapFromCircuitJson(circuit),
     reference: pin.references.pulldown,
     retained: new Set<string>(),
+    rails: new Set<string>(),
   }
   const external = {
     ...pin,
