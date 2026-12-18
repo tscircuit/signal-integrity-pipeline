@@ -9,5 +9,6 @@ export interface Dielectric {
   readonly maskLossTangent: number
   /** Frequency in hertz for the declared laminate and mask permittivities. */
   readonly permittivityFrequencyHz: number
-  readonly laminateLossTangent: number
+  /** Uniform value or one value per physical laminate in increasing solver z order. */
+  readonly laminateLossTangent: number | readonly number[]
 }

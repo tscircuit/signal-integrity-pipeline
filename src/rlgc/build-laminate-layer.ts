@@ -7,14 +7,12 @@ export function buildLaminateLayer({
   laminate,
   zMinMm,
   zMaxMm,
-  lossTangent,
 }: {
   laminate: LaminateLayer
   zMinMm: number
   zMaxMm: number
-  lossTangent: number
 }): CrossSectionDielectricLayer {
-  const { relativePermittivity } = laminate
+  const { relativePermittivity, lossTangent } = laminate
   if (relativePermittivity === undefined)
     fail({
       code: "cross_section_geometry",
