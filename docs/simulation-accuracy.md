@@ -359,7 +359,15 @@ deck assembly. Equal mean heights do not establish continuity between
 different pairs of planes. Diagnostic extraction still identifies the via
 with `unresolvedReturn` and null return inductance. No waveform is produced.
 Supply the missing copper geometry or a physical spanning ground stitch.
-Power-to-ground transfer through a decoupling network is unsupported.
+The solver does not model a power-to-ground transfer through a decoupling
+network. When both sides have reference copper but no solved loop joins
+them, `referenceTransferInductanceH[viaId]` may declare the loop inductance
+in henries of the signal barrel and its return transfer. The value replaces
+the barrel inductance in the deck and is reported as `returnInductanceH`
+with `inductanceH` zero. It carries no resistance, delay or plane resonance.
+Obtain it from the capacitor placement or an independent model. A declared
+value on a via that keeps its reference or has a solved loop raises
+`reference_transfer_unexpected`.
 Signal barrel AC loss uses nine passive skin stages on the outside of smooth
 plating. The model omits return post loss, finite plane edges, aperture
 distortion of the magnetic field, slot detours, shared currents between

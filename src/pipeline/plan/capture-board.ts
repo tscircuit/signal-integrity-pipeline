@@ -24,6 +24,7 @@ export function captureBoard(input: Board): Board {
     supplyImpedance: snapshot(input.supplyImpedance),
     referenceEdgeLimitMm: input.referenceEdgeLimitMm,
     viaCoaxDiameterMm: snapshot(input.viaCoaxDiameterMm),
+    referenceTransferInductanceH: snapshot(input.referenceTransferInductanceH),
     ibisSources: captureIbisSources(input.ibisSources),
   })
 }

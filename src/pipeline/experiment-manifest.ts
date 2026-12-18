@@ -41,6 +41,7 @@ export function experimentManifest({
         input.ibisSwitchingCoefficientTolerance ?? 0,
       referenceEdgeLimitMm: input.referenceEdgeLimitMm,
       viaCoaxDiameterMm: input.viaCoaxDiameterMm,
+      referenceTransferInductanceH: input.referenceTransferInductanceH,
       materials: experiments[0]?.materials,
       supplyImpedance,
     }),
