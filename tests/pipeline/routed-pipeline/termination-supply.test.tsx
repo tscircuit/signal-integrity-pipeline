@@ -27,7 +27,7 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
   "a termination supply reached only through its resistor drives the resistor's far end",
   async () => {
     const circuitJson = await renderSignals({
-      tree: <TerminatedLineBoard terminated />,
+      tree: <TerminatedLineBoard />,
       expectedErrors: ["pcb_port_not_connected_error"],
     })
     const solver = new RoutedPipelineSolver({
