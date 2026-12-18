@@ -606,8 +606,9 @@ feed. See the compiled evidence for the resolved materials.
   until it drops below Vinh and returns. Ringing counts again.
 - Compare board pins and available `_DIE` probes separately. Guides do not
   follow rail droop or corner-specific model specs. They cannot establish
-  timing or noise margin at a sampling instant. Missing vendor waveform
-  columns are never filled from typical samples.
+  timing or noise margin at a sampling instant. A minimum or maximum vendor
+  value left as `NA` uses its typical value, the usual reading of `NA` in
+  IBIS; a missing typical value is an error.
 
 Three checked runs of the 18 ns, 100 Mbps two-trace example on ngspice 42
 gave the following simulated board-pin values. Each passed the 10 mV screen.
