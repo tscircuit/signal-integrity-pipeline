@@ -1,11 +1,11 @@
-import type { Die, DiePad, DieRail, Netlist } from "../../model"
+import type { Die, DiePad, DieRail, Netlist, Probe } from "../../model"
 import { fail } from "../diagnostics"
 import { converterNode } from "./converter-node"
 import { spiceWords } from "./spice-words"
 
 /** Read converter XBUF signal, PU_REF and PD_REF terminals inside each package. */
 export function dieNodes({ netlist }: { netlist: Netlist }): Die {
-  const pads = new Map<string, DiePad>()
+  const pads: Record<Probe["signalSourceId"], DiePad> = Object.create(null)
   const rails: DieRail[] = []
   for (const [modelIndex, model] of netlist.models.entries()) {
     for (const line of model.source.split("\n")) {
@@ -21,11 +21,11 @@ export function dieNodes({ netlist }: { netlist: Netlist }): Die {
         modelIndex,
         terminal: down,
       })
-      pads.set(port, {
+      pads[port] = {
         padNode: converterNode({ netlist, modelIndex, terminal: pad }),
         groundNode: pulldownNode,
         groundSourceId: pin.references.pulldown,
-      })
+      }
       if (up === down) continue
       rails.push({
         name: `DIE_RAIL_${modelIndex}_${index}`,

@@ -80,9 +80,7 @@ test.skipIf(!vendorAvailable("sn74lvc1g04.ibs"))(
     const network = await routedNetwork()
     const output = network.getOutput()[0].deck!
     assert.equal(
-      output.probes.filter(
-        (p) => !p.simulationVoltageProbeId.startsWith("die_"),
-      ).length,
+      output.probes.filter((p) => p.dieRailPort === undefined).length,
       3,
       "two receivers and the existing rail monitor",
     )

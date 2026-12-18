@@ -1,4 +1,4 @@
-import type { DiePad, Probe } from "../../model"
+import type { Die, DiePad, Probe } from "../../model"
 import { fail } from "../diagnostics"
 
 /**
@@ -11,19 +11,19 @@ export function probesAtReceiverDie({
   receiverPorts,
 }: {
   probes: readonly Probe[]
-  pads: ReadonlyMap<Probe["signalSourceId"], DiePad>
+  pads: Die["pads"]
   receiverPorts: ReadonlySet<Probe["signalSourceId"]>
 }): Probe[] {
   return probes.map((probe) => {
     if (!receiverPorts.has(probe.signalSourceId)) return probe
-    const pad = pads.get(probe.signalSourceId)
+    const pad: DiePad | undefined = pads[probe.signalSourceId]
     if (!pad)
       fail("ibis_contract", `Missing receiver die pad for ${probe.name}`)
     let referenceNode = pad.groundNode
     let referenceSourceId = pad.groundSourceId
     const negative = probe.referenceSourceId
     if (negative !== null && receiverPorts.has(negative)) {
-      const negativePad = pads.get(negative)
+      const negativePad: DiePad | undefined = pads[negative]
       if (!negativePad)
         fail("ibis_contract", `Missing negative die pad for ${probe.name}`)
       referenceNode = negativePad.padNode

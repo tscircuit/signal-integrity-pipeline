@@ -1,5 +1,6 @@
 import { snapshot } from "../kernel"
 import type { Board, Experiment } from "../model"
+import { checkDieGroundReferences } from "./check-die-ground-references"
 import type { ValidatedChannelSimulation } from "./plan/input"
 import { resolveReceiverTracePaths } from "./resolve-receiver-paths"
 import { prepareChannelSimulation } from "./signals"
@@ -47,6 +48,11 @@ export function buildExperiment({
   const receiverPaths = snapshot(
     resolveReceiverTracePaths({ prepared, traceContacts }),
   )
+  if (channelSimulation.probe_at_receiver_die)
+    checkDieGroundReferences({
+      pins: prepared.pins,
+      receiverPorts: receiverPaths.map(({ toSourcePortId }) => toSourcePortId),
+    })
   return Object.freeze({
     id: simulationPcbTransientChannelSimulationId,
     name: channelSimulation.name ?? simulationPcbTransientChannelSimulationId,

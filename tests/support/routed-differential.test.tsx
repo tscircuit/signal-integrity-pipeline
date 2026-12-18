@@ -51,9 +51,7 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(
     const result = solver.experimentsAfter("ChannelNetworkAssemblySolver")[0]
       .deck!
     assert.equal(
-      result.probes.filter(
-        (p) => !p.simulationVoltageProbeId.startsWith("die_rail_"),
-      ).length,
+      result.probes.filter((p) => p.dieRailPort === undefined).length,
       3,
       "differential receiver and both physical legs",
     )
@@ -85,8 +83,8 @@ test.skipIf(!process.env.IBIS_MODEL_DIR)(
     assert.notEqual(pair.signalNode, pair.referenceNode)
     const netlist = atDie.experimentsAfter("ChannelNetlistSolver")[0].netlist!
     const { pads } = dieNodes({ netlist })
-    const withoutNegative = new Map(pads)
-    withoutNegative.delete(pinPair.referenceSourceId!)
+    const withoutNegative = { ...pads }
+    Reflect.deleteProperty(withoutNegative, pinPair.referenceSourceId!)
     assert.throws(
       () =>
         probesAtReceiverDie({

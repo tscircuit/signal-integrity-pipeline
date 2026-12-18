@@ -408,8 +408,10 @@ missing or invalid matrix definitions still fail.
 With inferred ideal supplies, the converter holds die POWER/GND at the selected bias. Retaining a physical source or specifying a feed releases
 converter rail clamps and keeps package R/L/C in the path. Receivers are board-pin
 measurements unless the channel simulation sets `probeAtReceiverDie`, which records
-each receiver at its IBIS die pad under the same name: single-ended against the die
-pulldown, differential as die P − N. All runs add `DIE_RAIL_` supply probes.
+each receiver at its IBIS die pad under the same name. Single-ended waveforms measure
+against the die ground reference, which is ideal; a receiver whose IBIS pulldown
+reference is not 0 V fails planning with `simulation_reference`. Differential
+waveforms record die P − N. All runs add `DIE_RAIL_` supply probes.
 The solver rejects reversed die supplies. Positive rails alone do not
 establish that the fixed-bias model is valid.
 

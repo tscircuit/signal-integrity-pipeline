@@ -539,7 +539,8 @@ instead of their pins, under the same names.
 A differential die trace subtracts the negative receiver die pad when
 both legs are modeled. A missing opposite pad fails compilation with
 `ibis_contract` to prevent a mislabeled single-ended comparison. Single-ended
-traces reference local pulldown. Auxiliary leg
+die traces measure against the die ground reference, which is ideal: the
+receiver's pulldown die node, required to be at 0 V. Auxiliary leg
 copies measured against global ground omit receiver guides and margins
 when their reference differs from the declared pin reference.
 Inspect warnings and resolution status in each
