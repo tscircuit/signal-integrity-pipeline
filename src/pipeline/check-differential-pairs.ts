@@ -6,7 +6,7 @@ import {
 import type { InspectedPin } from "../buffers"
 import { fail } from "./diagnostics"
 
-/** Check that each differential pair belongs to one chip and follows the model's pin order. */
+/** Check that each differential pair belongs to one chip and is not swapped relative to the model's [Diff Pin]. */
 export function checkDifferentialPairs({
   signal,
   pins,
@@ -17,8 +17,9 @@ export function checkDifferentialPairs({
   const label = `Signal "${signal.name}"`
   for (const endpoint of [signal.driver, ...signal.receivers]) {
     const [p, n] = endpointPorts(endpoint).map((port) => pins.get(port)!)
-    const pair = p.component.differentialPins.find(
-      (pair) => pair.pin === p.pin && pair.invertedPin === n.pin,
+    // Legs that [Diff Pin] does not list, such as two single-ended outputs, are a valid pair.
+    const swapped = p.component.differentialPins.some(
+      (pair) => pair.pin === n.pin && pair.invertedPin === p.pin,
     )
     if (p.model.source_component_id !== n.model.source_component_id) {
       fail(
@@ -32,11 +33,10 @@ export function checkDifferentialPairs({
         },
       )
     }
-    if (!pair) {
-      const mismatch = `${label}: differential pin order disagrees with IBIS [Diff_pin];`
+    if (swapped) {
       fail(
         "ibis_mapping",
-        `${mismatch} swap p and n or repair the model mapping.`,
+        `${label}: differential pin order disagrees with IBIS [Diff_pin]; swap p and n.`,
         {
           subjects: [
             { kind: "record", id: p.port },
