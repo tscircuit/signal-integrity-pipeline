@@ -15,6 +15,7 @@ export function DaisyChainFixture({
   placedLoad = false,
   nearbyCopperInclusionDistance,
   probeAtReceiverDie,
+  pattern,
   children,
 }: {
   routeFinalLeg: boolean
@@ -27,6 +28,7 @@ export function DaisyChainFixture({
   placedLoad?: boolean | "mapped"
   nearbyCopperInclusionDistance?: string | number
   probeAtReceiverDie?: boolean
+  pattern?: string
   children?: ReactNode
 }): JSX.Element {
   const driver = ".TX > .Y"
@@ -177,6 +179,7 @@ export function DaisyChainFixture({
           name="DATA"
           driverRef={driver}
           receiverRef={receiverRefs}
+          pattern={pattern}
         />
       </simulation.pcbtransientchannelsimulation>
     </board>
