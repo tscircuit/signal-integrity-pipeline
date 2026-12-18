@@ -20,6 +20,8 @@ test("rejects invalid soldermask and laminate properties before solving", async 
     { ...syntheticMaterials, maskRelativePermittivity: 0 },
     { maskLossTangent: NaN },
     { laminateLossTangent: -0.1 },
+    { laminateLossTangent: [0, 0.01] },
+    { laminateLossTangent: [0, -0.1, 0.02] },
   ]) {
     assert.throws(
       () =>

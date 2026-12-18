@@ -61,7 +61,10 @@ export class TransmissionLineRlgcSolver extends BaseSolver {
     })
     this.panelsPerEdge = resolvePanelsPerEdge(this.input.panelsPerEdge)
     this.materials = this.input.materials
-    validateMaterials(this.materials)
+    validateMaterials({
+      materials: this.materials,
+      laminateCount: this.copper.stackup.dielectrics.length,
+    })
   }
 
   /** Share exact cross-sections within one routed stage, at the same mesh resolution. */
