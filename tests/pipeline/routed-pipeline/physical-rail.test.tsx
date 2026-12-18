@@ -14,7 +14,7 @@ import {
 } from "../../fixtures/vendor-models"
 
 test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
-  "a physical supply reaches package rails without an optional feed",
+  "a physical supply sets ideal die rails at its voltage without a feed",
   async () => {
     const board = TwoTraceBoard({
       "bit-rate": "100Mbps",
@@ -65,16 +65,15 @@ test.skipIf(!Bun.which("ngspice") || !vendorAvailable("sn74lvc1g04.ibs"))(
     const [trial] = withFeed.experimentsAfter("ChannelNetworkAssemblySolver")
     assert.ok(!trial.deck!.deck.includes("RFEEDPHYSICAL"))
     assert.ok(!trial.deck!.probes.some((p) => p.name.startsWith("SUPPLY_")))
-    assert.ok(!compiled.deck.includes("VDIE"))
+    assert.match(compiled.deck, /^VDIE\d+ DIE\d+ 0 3\.25$/m)
     assert.ok(
       (compiled.evidence.warnings as string[]).some((w) =>
         w.includes("explicit 3.25 V differs from IBIS reference 3.3 V"),
       ),
     )
     const rail = capture.probes.find((p) => p.name === "DIE_RAIL_0_0")!
-    assert.ok(Math.abs(rail.voltageLevels[0] - 3.225) < 0.001)
-    const settled = capture.timestampsSeconds.findIndex((t) => t > 8e-9)
-    assert.ok(Math.abs(rail.voltageLevels[settled] - 3.275) < 0.01)
+    for (const volts of rail.voltageLevels)
+      assert.ok(Math.abs(volts - 3.25) < 1e-6)
     assert.ok(capture.probes.some((p) => p.name === "DATA_0_DIE"))
   },
   30000,

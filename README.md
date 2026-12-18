@@ -124,7 +124,7 @@ The [synthetic fixture](tests/fixtures/synthetic-stackup.ts) is for regression t
 | Laminate `relative_permittivity` and `loss_tangent` | Permittivity may vary by layer. The loss tangent must be uniform. |
 | Soldermask `thickness` | Same thickness in millimetres on both faces. Zero declares bare copper. |
 | Soldermask `relative_permittivity` and `dielectric_characteristics[].loss_tangent` | The same mask material on both faces. Declare both even at zero thickness, where they contribute no mask volume. |
-| `supplyImpedance` | `"ideal"` adds no board feed. Inferred supplies alone clamp die voltages. A retained physical source still drives package rails. A series R/L object always enables package rails, even at zero R and L. |
+| `supplyImpedance` | `"ideal"` adds no board feed. Die rails stay ideal; a retained physical source sets their voltage. A series R/L object always enables package rails, even at zero R and L. |
 
 By default a signal needs copper directly above or below its centerline.
 An uncovered segment raises `stackup` with the trace ID. For an exploratory
@@ -346,8 +346,10 @@ across comparable corners. Times include the delay from transmission.
 These are finite-pattern checks without clock recovery.
 A negative `margin.constantPatternMarginV` flags a quiet-line excursion even
 if it fell between bit centers. Ringing can add entries. Check `compiled.evidence.warnings` before using the receiver voltages.
-With `"ideal"` and inferred supplies alone, die rails are ideal. A retained voltage
-source or R/L feed selects package rails across the simulation.
+With `"ideal"`, die rails are ideal. A retained source with a DC `voltage`
+to the channel ground sets the die rails on its net to that voltage; a
+time-varying source reaches the die at its DC `voltage` only, and its ripple
+stops at the package pins. Only an R/L feed selects package rails.
 [Check rail mappings and package limits](docs/package-power.md) before
 interpreting droop. To model a board feed, set `input.supplyImpedance`
 to a measured or estimated `{ resistanceOhms, inductanceH, capacitanceF }`.
@@ -405,8 +407,10 @@ Inline IBIS coupled package matrices are
 validated before the deck is built and lowered to a passive lumped package. Unlisted
 pins follow the IBIS [Pin]/[Package] hierarchy and merged rail bus rules;
 missing or invalid matrix definitions still fail.
-With inferred ideal supplies, the converter holds die POWER/GND at the selected bias. Retaining a physical source or specifying a feed releases
-converter rail clamps and keeps package R/L/C in the path. All runs include `_DIE` probes
+Die POWER/GND references are ideal biases behind the package R/L/C. A
+declared source sets the bias of every IBIS reference on its net to its
+voltage. Only a supply feed (`supplyImpedance`) releases the biases, so
+the die rails follow package current. All runs include `_DIE` probes
 relative to internal pulldown or the opposite differential die pad (required for pairs), plus
 `DIE_RAIL_` supply probes. Unsuffixed receivers are board-pin measurements.
 The solver rejects reversed die supplies. Positive rails alone do not

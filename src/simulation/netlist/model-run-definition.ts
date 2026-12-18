@@ -8,6 +8,7 @@ import type { Modeling } from "../../model"
 import { fail } from "../diagnostics"
 import type { Declarations, PipelineIbisModel } from "../types"
 import { MILLISECONDS_PER_SECOND } from "./milliseconds-per-second"
+import { modelDieRailVoltages } from "./model-die-rail-voltages"
 
 /**
  * Builds the converter input for one model in one experiment: its source, pin map, references, corner,
@@ -17,11 +18,13 @@ export function modelRunDefinition({
   model,
   packageRails,
   parallelRailPins,
+  dieRailVoltages,
   corner,
   plan,
 }: {
   packageRails?: boolean
   parallelRailPins?: Modeling["parallelRailPins"]
+  dieRailVoltages?: Modeling["dieRailVoltages"]
   corner: IbisModelDefinition["corner"]
   model: PipelineIbisModel
   plan: Pick<
@@ -105,6 +108,13 @@ export function modelRunDefinition({
     packagePolicy,
   }
   if (packageRails) definition.packageDieRails = "package"
+  // A declared source sets ideal die rails; a supply feed puts them behind
+  // the package.
+  if (!packageRails) {
+    const railVoltages = modelDieRailVoltages({ references, dieRailVoltages })
+    if (Object.keys(railVoltages).length)
+      definition.dieRailVoltages = railVoltages
+  }
   return {
     definition,
     run: {

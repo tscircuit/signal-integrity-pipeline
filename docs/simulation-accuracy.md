@@ -417,8 +417,9 @@ set a 2 ps standard maximum step even for slow data.
 
 ### Supply droop and package bounce
 
-Omitting `supplyImpedance` keeps ideal sources. Die biases stay ideal only
-when there are no retained physical voltage sources.
+Omitting `supplyImpedance` keeps ideal sources and ideal die biases. A
+retained source with a DC `voltage` to the channel ground sets the die biases
+on its net to that voltage.
 When supplied, each inferred supply and each physical DC source directly
 across known IBIS references (positive nominal difference) drives series R and L with
 optional shunt C across its board terminals. All values must be finite and
@@ -530,7 +531,9 @@ conversion, reference checks, inferred supplies and waveform or ramp edge
 planning, including aggressors. Check `compiled.evidence.ibis_corner` and the
 resolved `stackup` before comparing runs. Explicit sources retain their own
 values. Check the mismatch warning when both terminal references are known.
-A retained physical source releases die biases for all models. Missing vendor data can prevent a solve.
+A retained source with a DC `voltage` to the channel ground sets the ideal
+die bias of every IBIS reference on its net to that voltage. Only a supply
+feed releases the biases. Missing vendor data can prevent a solve.
 Models from different vendors often agree at `typ` but not at `min` or
 `max`: a DDR3 DRAM model gives its supply 1.425 V at `min` while a controller
 model rated for 10% gives the same net 1.35 V. A `<voltagesource>` with a DC

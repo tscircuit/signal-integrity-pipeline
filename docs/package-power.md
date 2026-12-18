@@ -7,13 +7,13 @@ responds to that movement requires separate device data and converter support.
 ## Current behavior
 
 [Channel compilation](../src/simulation/channel-netlist.ts) requests package
-rails for every compiled component when the retained circuit has a voltage
-source or the caller supplies an R/L object for `supplyImpedance`. With only inferred supplies and `"ideal"` the converter
-biases die rails with ideal sources. The trigger alone cannot verify the
+rails for every compiled component when the caller supplies an R/L object
+for `supplyImpedance`. With `"ideal"` the converter biases die rails with
+ideal sources, at a retained source's DC `voltage` when one sets the rail. The trigger alone cannot verify the
 source, return or parasitics of every rail. A zero-resistance, zero-inductance
 feed is an explicit ideal-board experiment.
 
-The [pinned converter](https://github.com/tscircuit/ibis-to-spice/tree/5f3e2f225cc8c34d85b5b6c6854d94db408a533d)
+The [pinned converter](https://github.com/tscircuit/ibis-to-spice/tree/5a8d9f1f7a72661b875b143065d1d1494801b1a6)
 uses live reference voltages for current lookup while retaining switching
 weights calculated at the selected corner bias. A package connection does
 not enable supply-dependent switching or add on-die bypass capacitance.
