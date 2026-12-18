@@ -46,7 +46,7 @@ test("a declared loop inductance joins a ground-to-power reference change", asyn
   assert.equal(via.inductanceH, 0)
   assert.equal(via.returnInductanceH, 1.2e-9)
   assert.equal(via.referenceTransferInductanceH, 1.2e-9)
-  assert.ok(lines.some((line) => /^LVT0 VT0end \S+ 1\.2e-9$/.test(line)))
+  assert.ok(lines.includes("LVT0 VT0end bottom 1.2e-9"))
   assert.ok(
     warnings.some((w) => w.includes("caller-supplied reference transfer")),
   )

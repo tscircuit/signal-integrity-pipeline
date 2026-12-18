@@ -316,17 +316,18 @@ export function routeTransitions({
         before.every((a) =>
           after.some((b) => a.pcbCopperPourId === b.pcbCopperPourId),
         )
-      const joinless =
-        (!sameReferences && !loop) ||
-        (!groundOnly &&
-          new Set(references.map((ref) => ref.sourceNetId)).size > 1)
+      const joined =
+        (sameReferences || loop !== undefined) &&
+        (groundOnly ||
+          new Set(references.map((ref) => ref.sourceNetId)).size === 1)
+      const referenced = before.length > 0 && after.length > 0
       const transferH = referenceTransfer({
         viaId,
         declaredH: referenceTransferInductanceH?.[viaId],
-        required: Boolean(before.length && after.length && joinless),
+        referenced,
+        joined,
       })
-      const unresolved =
-        !before.length || !after.length || (joinless && transferH === undefined)
+      const unresolved = !referenced || (!joined && transferH === undefined)
       let seriesInductanceH = inductanceH
       if (transferH !== undefined) {
         // The declared loop already contains the signal barrel.
