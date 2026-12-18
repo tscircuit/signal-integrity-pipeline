@@ -22,16 +22,8 @@ export function stackupLayer({
       relative_permittivity:
         row.relative_permittivity ?? layer.relative_permittivity,
     }
-  const scalar = layer.dielectric_properties_frequency_hz
-  const measured = {
-    ...layer,
-    dielectric_properties_frequency_hz: frequency,
-    relative_permittivity: row.relative_permittivity,
-    loss_tangent: row.loss_tangent,
-  }
-  if (scalar !== undefined && scalar !== frequency) return measured
   return {
-    ...measured,
+    ...layer,
     relative_permittivity:
       row.relative_permittivity ?? layer.relative_permittivity,
     loss_tangent: row.loss_tangent ?? layer.loss_tangent,

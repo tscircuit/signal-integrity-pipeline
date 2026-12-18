@@ -7,15 +7,9 @@ export function stackupFrequency(stack: PcbStackup): number {
   const subjects = [{ kind: "record" as const, id: stack.pcb_stackup_id }]
   for (const layer of stack.layers) {
     if (layer.layer_type === "copper") continue
-    let frequencies = layer.dielectric_characteristics?.map(
+    const frequencies = layer.dielectric_characteristics?.map(
       (row) => row.frequency_hz,
     )
-    if (
-      !frequencies &&
-      layer.layer_type === "dielectric" &&
-      layer.dielectric_properties_frequency_hz !== undefined
-    )
-      frequencies = [layer.dielectric_properties_frequency_hz]
     if (!frequencies) continue
     if (new Set(frequencies).size !== frequencies.length)
       fail(
@@ -38,7 +32,7 @@ export function stackupFrequency(stack: PcbStackup): number {
             id: "pcb_stackup.layers.dielectric_characteristics.frequency_hz",
           },
         ],
-        hint: "Supply one shared dielectric_characteristics[].frequency_hz across layers. Match dielectric_properties_frequency_hz on single-frequency laminate layers.",
+        hint: "Supply one shared dielectric_characteristics[].frequency_hz across layers.",
       },
     )
   return common[0]

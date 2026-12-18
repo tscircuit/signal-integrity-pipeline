@@ -31,7 +31,6 @@ export function syntheticStackup({
           }
         return {
           ...layer,
-          dielectric_properties_frequency_hz: frequency_hz,
           loss_tangent: materials.laminateLossTangent,
           dielectric_characteristics: [
             {

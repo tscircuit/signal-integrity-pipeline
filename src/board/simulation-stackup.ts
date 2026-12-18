@@ -45,12 +45,8 @@ export function simulationStackup(circuitJson: CircuitJson): SimulationStackup {
   if (conductivity === undefined)
     fields.push("copper.electrical_conductivity_s_per_m")
   if (roughness === undefined) fields.push("copper.rms_surface_roughness")
-  if (
-    laminate.some(
-      (layer) => layer.dielectric_properties_frequency_hz === undefined,
-    )
-  )
-    fields.push("dielectric.dielectric_properties_frequency_hz")
+  if (laminate.some((layer) => !layer.dielectric_characteristics))
+    fields.push("dielectric.dielectric_characteristics")
   if (loss === undefined) fields.push("dielectric.loss_tangent")
   if (laminate.some((layer) => layer.relative_permittivity === undefined))
     fields.push("dielectric.relative_permittivity")
