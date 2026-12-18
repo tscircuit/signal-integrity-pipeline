@@ -22,7 +22,6 @@ import {
   ArtifactLedger,
   type FileMap,
   rootScope,
-  sha256,
   snapshot,
 } from "../kernel"
 import type { Board, Capture, Deck, Experiment } from "../model"
@@ -40,6 +39,7 @@ import { resolutionTrials } from "./resolution-trials"
 import { routedStage } from "./routed-stage"
 import type { RoutedStageSolver } from "./routed-stage-solver"
 import { RoutedTransientStage } from "./routed-transient-stage"
+import { timingInputsSha256 } from "./timing-inputs-sha256"
 import { TransientChannelSimulationPlanSolver } from "./transient-channel-simulation-plan"
 
 /** Original typed board records, including the identifiers supplied by core. */
@@ -216,13 +216,12 @@ export class RoutedPipelineSolver extends BasePipelineSolver<Board> {
         return {
           id,
           name,
-          timingInputsSha256: sha256(
-            JSON.stringify([
-              this.inputProblem.accuracy ?? "standard",
-              experiment.controls[id],
-              observations,
-            ]),
-          ),
+          timingInputsSha256: timingInputsSha256({
+            accuracy: this.inputProblem.accuracy,
+            control: experiment.controls[id],
+            modeling: experiment.modeling,
+            observations,
+          }),
           compiled: deck,
           capture,
           measurements,

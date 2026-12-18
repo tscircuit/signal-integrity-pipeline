@@ -6,10 +6,14 @@ import { skipDdrStrobe, solveDdrStrobe } from "../../fixtures/solve-ddr-strobe"
 test.skipIf(skipDdrStrobe)(
   "all eight data lanes constrain one received byte strobe",
   async () => {
-    const channel = await solveDdrStrobe({ slowStrobe: false, lanes: 8 })
+    const channel = await solveDdrStrobe({
+      slowStrobe: false,
+      lanes: 8,
+      probeAtReceiverDie: true,
+    })
     const probe = [
-      "DATA_0_DIE",
-      ...Array.from({ length: 7 }, (_, i) => `DATA${i + 1}_0_DIE`),
+      "DATA_0",
+      ...Array.from({ length: 7 }, (_, i) => `DATA${i + 1}_0`),
     ]
     const result = strobeBudget({
       channels: [channel],

@@ -289,7 +289,7 @@ Sweep results report conservative minima in
 To deduct receiver requirements, import `strobeBudget` from the package.
 Use the same channel from one run or each run of a corner sweep. Match
 the probe location and voltage guides to the receiver specification.
-Pass a single name or a list such as `probe: ["DATA_0_DIE", "DATA1_0_DIE"]`
+Pass a single name or a list such as `probe: ["DATA_0", "DATA1_0"]`
 for lanes sharing the same strobe and timing requirements.
 Changing the drive pattern, voltage guides, probe set or accuracy setting
 between runs makes the combined budget unavailable with reason `coverage`.
@@ -297,7 +297,7 @@ between runs makes the combined budget unavailable with reason `coverage`.
 ```ts
 const timing = strobeBudget({
   channels: [channel],
-  probe: "DATA_0_DIE",
+  probe: "DATA_0",
   setupSeconds,
   holdSeconds,
   uncertaintySeconds,
@@ -406,9 +406,12 @@ validated before the deck is built and lowered to a passive lumped package. Unli
 pins follow the IBIS [Pin]/[Package] hierarchy and merged rail bus rules;
 missing or invalid matrix definitions still fail.
 With inferred ideal supplies, the converter holds die POWER/GND at the selected bias. Retaining a physical source or specifying a feed releases
-converter rail clamps and keeps package R/L/C in the path. All runs include `_DIE` probes
-relative to internal pulldown or the opposite differential die pad (required for pairs), plus
-`DIE_RAIL_` supply probes. Unsuffixed receivers are board-pin measurements.
+converter rail clamps and keeps package R/L/C in the path. Receivers are board-pin
+measurements unless the channel simulation sets `probeAtReceiverDie`, which records
+each receiver at its IBIS die pad under the same name. Single-ended waveforms measure
+against the die ground reference, which is ideal; a receiver whose IBIS pulldown
+reference is not 0 V fails planning with `simulation_reference`. Differential
+waveforms record die P − N. All runs add `DIE_RAIL_` supply probes.
 The solver rejects reversed die supplies. Positive rails alone do not
 establish that the fixed-bias model is valid.
 

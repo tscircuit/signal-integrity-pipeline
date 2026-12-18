@@ -17,11 +17,14 @@ export function experimentManifest({
     ibisCorner,
     supplyImpedance,
   } = input
-  const channelSimulations = experiments.map(({ id, name, warnings }) => ({
-    simulationPcbTransientChannelSimulationId: id,
-    name,
-    warnings,
-  }))
+  const channelSimulations = experiments.map(
+    ({ id, name, warnings, modeling }) => ({
+      simulationPcbTransientChannelSimulationId: id,
+      name,
+      probeAtReceiverDie: modeling.probeAtReceiverDie === true,
+      warnings,
+    }),
+  )
   const assetPaths = Object.keys(ibisSources).sort((a, b) =>
     compareNames({ a, b }),
   )

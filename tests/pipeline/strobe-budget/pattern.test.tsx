@@ -8,13 +8,17 @@ test.skipIf(skipDdrStrobe)(
   async () => {
     const channels = []
     const budget = {
-      probe: "DATA_0_DIE",
+      probe: "DATA_0",
       setupSeconds: 0,
       holdSeconds: 0,
       uncertaintySeconds: 0,
     }
     for (const seed of [37, 38]) {
-      const channel = await solveDdrStrobe({ slowStrobe: false, seed })
+      const channel = await solveDdrStrobe({
+        slowStrobe: false,
+        seed,
+        probeAtReceiverDie: true,
+      })
       assert.equal(
         strobeBudget({ ...budget, channels: [channel] }).status,
         "evaluated",
@@ -28,6 +32,7 @@ test.skipIf(skipDdrStrobe)(
     const minimum = await solveDdrStrobe({
       slowStrobe: false,
       corner: "minimum",
+      probeAtReceiverDie: true,
     })
     assert.equal(
       strobeBudget({ ...budget, channels: [channels[0], minimum] }).status,

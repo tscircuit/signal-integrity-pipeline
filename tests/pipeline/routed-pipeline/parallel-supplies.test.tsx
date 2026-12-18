@@ -21,7 +21,7 @@ test.skipIf(
   "parallel power and ground balls reach separate physical package branches",
   async () => {
     const circuitJson = await renderSignals({
-      tree: <DdrStrobe parallel />,
+      tree: <DdrStrobe parallel probeAtReceiverDie />,
       expectedErrors: ["pcb_port_not_connected_error"],
     })
     const ibisSources = {
@@ -59,9 +59,7 @@ test.skipIf(
     assert.ok(tx.minimumV > 1.15 && tx.minimumV < 1.3)
     assert.equal(tx.railRange?.outside, true)
     assert.equal(rx.railRange?.outside, false)
-    const timing = channel.measurements.find(
-      (m) => m.name === "DATA_0_DIE",
-    )?.strobe
+    const timing = channel.measurements.find((m) => m.name === "DATA_0")?.strobe
     assert.ok(
       timing?.minimumDataMarginV &&
         timing.minimumDataMarginV > 0.32 &&

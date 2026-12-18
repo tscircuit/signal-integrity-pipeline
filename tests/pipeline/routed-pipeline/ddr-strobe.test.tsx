@@ -7,10 +7,14 @@ import { assertDdrReceiverSwing } from "../../support/assert-ddr-receiver-swing"
 test.skipIf(skipDdrStrobe)(
   "the typical 800 Mbps DDR strobe meets the receiver swing and timing window at the pin and die",
   async () => {
-    const channel = await solveDdrStrobe({ slowStrobe: false })
+    assertDdrReceiverSwing(await solveDdrStrobe({ slowStrobe: false }))
+    const channel = await solveDdrStrobe({
+      slowStrobe: false,
+      probeAtReceiverDie: true,
+    })
     assertDdrReceiverSwing(channel)
     // With zero deductions, reproduce the observed die intervals exactly.
-    const probe = "DATA_0_DIE"
+    const probe = "DATA_0"
     const timing = channel.measurements.find((m) => m.name === probe)!.strobe!
     const budget = strobeBudget({
       channels: [channel],

@@ -134,9 +134,9 @@ export class ChannelTransientAnalysisSolver extends BaseSolver {
     let board: Experiment | undefined
     if (experiment.circuitJson.length) board = experiment
     const routes = compiled.evidence.routes as DeckRouteEvidence[] | undefined
-    // The board atlas shows physical probes. Mixing internal package rails into the envelope would hide receiver waveforms.
+    // Die rail monitors would hide the receiver waveforms in the atlas envelope.
     const probes = compiled.probes
-      .filter((p) => !p.simulationVoltageProbeId.startsWith("die_"))
+      .filter((p) => p.dieRailPort === undefined)
       .map((probe) => ({
         name: probe.name,
         sourcePortId: probe.signalSourceId,

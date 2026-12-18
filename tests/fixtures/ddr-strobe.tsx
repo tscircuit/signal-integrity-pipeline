@@ -9,6 +9,7 @@ export function DdrStrobe({
   splitReferences = false,
   parallel = false,
   slowStrobe = false,
+  probeAtReceiverDie = false,
 }: {
   lengthMm?: number
   seed?: number
@@ -16,6 +17,7 @@ export function DdrStrobe({
   splitReferences?: boolean
   parallel?: boolean
   slowStrobe?: boolean
+  probeAtReceiverDie?: boolean
 } = {}): React.JSX.Element {
   const extraData = ["M4", "N1", "N2", "N3", "N4", "P3", "P4"].slice(
     0,
@@ -219,6 +221,7 @@ export function DdrStrobe({
         name="WRITE"
         bitRate="800Mbps"
         duration="20ns"
+        probeAtReceiverDie={probeAtReceiverDie}
       >
         <simulation.pcbdriverreceiverchannel
           name="DATA"

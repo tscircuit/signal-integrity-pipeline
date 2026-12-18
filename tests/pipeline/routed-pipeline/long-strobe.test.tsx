@@ -5,10 +5,12 @@ import { skipDdrStrobe, solveDdrStrobe } from "../../fixtures/solve-ddr-strobe"
 test.skipIf(skipDdrStrobe)(
   "the 75 mm clock stays aligned as delay crosses one bit period",
   async () => {
-    const channel = await solveDdrStrobe({ slowStrobe: true, lengthMm: 75 })
-    const timing = channel.measurements.find(
-      (m) => m.name === "DATA_0_DIE",
-    )?.strobe
+    const channel = await solveDdrStrobe({
+      slowStrobe: true,
+      lengthMm: 75,
+      probeAtReceiverDie: true,
+    })
+    const timing = channel.measurements.find((m) => m.name === "DATA_0")?.strobe
     assert.ok(timing)
     assert.equal(timing.completeEdges, 13)
     assert.equal(timing.ambiguousEdges, 0)

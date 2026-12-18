@@ -30,8 +30,10 @@ import { finite } from "./finite"
 import { IdealContacts } from "./ideal-contacts"
 import { lowestStimulusFrequencyHz } from "./lowest-stimulus-frequency-hz"
 import { dieBypass } from "./netlist/die-bypass"
-import { dieProbes } from "./netlist/die-probes"
+import { dieNodes } from "./netlist/die-nodes"
+import { dieRailProbes } from "./netlist/die-rail-probes"
 import { namespaceSpice } from "./netlist/namespace-spice"
+import { probesAtReceiverDie } from "./netlist/probes-at-receiver-die"
 import { spiceWords } from "./netlist/spice-words"
 import { offsetPoint } from "./offset-point"
 import { requireReturnPath } from "./require-return-path"
@@ -115,7 +117,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
     if (stepSeconds === undefined)
       throw new Error(`Experiment ${id} is missing timing.maxStepSeconds`)
     const { materials } = extracted
-    const probes = [...channelNetlist.probes]
+    let probes = [...channelNetlist.probes]
     const circuit = cloneCircuitJson(this.input.circuitJson)
     const models = dieBypass({
       circuit,
@@ -294,9 +296,17 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       }
     }
     const corner = this.input.modeling.ibisCorner
-    probes.push(
-      ...dieProbes({ netlist: channelNetlist, offset: probes.length }),
-    )
+    const die = dieNodes({ netlist: channelNetlist })
+    const probeAtReceiverDie = this.input.modeling.probeAtReceiverDie === true
+    if (probeAtReceiverDie)
+      probes = probesAtReceiverDie({
+        probes,
+        pads: die.pads,
+        receiverPorts: new Set(
+          receiverPaths.map((path) => path.toSourcePortId),
+        ),
+      })
+    probes.push(...dieRailProbes({ rails: die.rails, offset: probes.length }))
     // Save probe nodes and behavioural-source branch dependencies.
     const probeNodes = probes.flatMap((probe) => [
       probe.signalNode,
@@ -417,6 +427,7 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
       plane_diffusion_seconds: planeDiffusionSeconds,
       cell_plane_diffusion_seconds: ladder.cellPlaneTimes,
       ibis_corner: corner,
+      probe_at_receiver_die: probeAtReceiverDie,
       supply_impedance: this.input.modeling.supplyImpedance,
       endpoint_nodes: endpointNodes,
       probes,

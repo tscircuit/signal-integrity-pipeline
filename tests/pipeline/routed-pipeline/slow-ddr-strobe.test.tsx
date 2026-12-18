@@ -17,7 +17,10 @@ const assemblySchema = z.array(
 test.skipIf(skipDdrStrobe)(
   "the slow 800 Mbps DDR strobe preserves the receiver window with leading overlap at the minimum corner",
   async () => {
-    const channel = await solveDdrStrobe({ slowStrobe: true })
+    const channel = await solveDdrStrobe({
+      slowStrobe: true,
+      probeAtReceiverDie: true,
+    })
     const assembly = assemblySchema.parse(channel.compiled.evidence.assembly)
     const delays = assembly
       .flatMap((m) => m.metadata.switchingTails ?? [])
@@ -29,9 +32,7 @@ test.skipIf(skipDdrStrobe)(
       delays.toSorted((a, b) => a - b),
       [134.1, 134.1, 265.9, 265.9],
     )
-    const timing = channel.measurements.find(
-      (m) => m.name === "DATA_0_DIE",
-    )?.strobe
+    const timing = channel.measurements.find((m) => m.name === "DATA_0")?.strobe
     assert.ok(
       timing?.minimumAfterSeconds &&
         timing.minimumAfterSeconds > 0.47e-9 &&

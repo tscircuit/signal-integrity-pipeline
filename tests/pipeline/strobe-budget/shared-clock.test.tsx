@@ -6,14 +6,18 @@ import { skipDdrStrobe, solveDdrStrobe } from "../../fixtures/solve-ddr-strobe"
 test.skipIf(skipDdrStrobe)(
   "one clock shift must work for both data lanes in the same transient",
   async () => {
-    const channel = await solveDdrStrobe({ slowStrobe: false, lanes: 2 })
+    const channel = await solveDdrStrobe({
+      slowStrobe: false,
+      lanes: 2,
+      probeAtReceiverDie: true,
+    })
     const input = {
       channels: [channel],
       setupSeconds: 0,
       holdSeconds: 0,
       uncertaintySeconds: 0,
     }
-    const probe = ["DATA_0_DIE", "DATA1_0_DIE"]
+    const probe = ["DATA_0", "DATA1_0"]
     const [a, b] = probe.map((name) => strobeBudget({ ...input, probe: name }))
     assert.equal(a.status, "evaluated")
     assert.equal(b.status, "evaluated")
@@ -46,10 +50,6 @@ test.skipIf(skipDdrStrobe)(
         reason: "coverage",
       })
     }
-    assert.deepEqual(strobeBudget({ ...input, probe: [probe[0], "DATA1_0"] }), {
-      status: "unavailable",
-      reason: "strobe",
-    })
   },
   120_000,
 )
