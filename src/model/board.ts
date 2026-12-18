@@ -33,5 +33,9 @@ export interface Board {
       Readonly<{ barrel?: number; bottomStub?: number; topStub?: number }>
     >
   >
+  /** Loop inductances in henries of a signal barrel and its return transfer, keyed by pcb_via_id, for references the solver cannot join. */
+  readonly referenceTransferInductanceH?: Readonly<
+    Record<PcbVia["pcb_via_id"], number>
+  >
   readonly experiments?: readonly Experiment[]
 }

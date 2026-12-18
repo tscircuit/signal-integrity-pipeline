@@ -23,6 +23,7 @@ const RAISED = [
   "electrical_input",
   "via_diameter_required",
   "via_diameter_unexpected",
+  "reference_transfer_unexpected",
   "file_path",
   "floating_source",
   "ibis_asset",

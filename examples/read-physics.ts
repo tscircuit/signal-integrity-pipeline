@@ -7,6 +7,7 @@ export type BoardPhysics = Pick<
   | "ibisCorner"
   | "ibisSwitchingCoefficientTolerance"
   | "viaCoaxDiameterMm"
+  | "referenceTransferInductanceH"
   | "referenceEdgeLimitMm"
   | "nearbyGapMm"
 >
@@ -21,6 +22,7 @@ export function readPhysics(text: string): BoardPhysics {
     ibisCorner,
     ibisSwitchingCoefficientTolerance,
     viaCoaxDiameterMm,
+    referenceTransferInductanceH,
     referenceEdgeLimitMm,
     nearbyGapMm,
     ...other
@@ -34,6 +36,7 @@ export function readPhysics(text: string): BoardPhysics {
     ibisCorner,
     ibisSwitchingCoefficientTolerance,
     viaCoaxDiameterMm,
+    referenceTransferInductanceH,
     referenceEdgeLimitMm,
     nearbyGapMm,
   }

@@ -18,6 +18,7 @@
 threshold: 85
 
 domain:
+  transfer: the move of a signal's return current from one reference plane to another at a via
   independent: sharing no unknown voltage or current with another solved circuit
   job: one electrically connected set of devices sent to a solver process
   device: a named circuit element with electrical terminals

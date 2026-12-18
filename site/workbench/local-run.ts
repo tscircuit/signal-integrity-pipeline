@@ -225,6 +225,7 @@ interface RunOptions {
     | "ibisCorner"
     | "supplyImpedance"
     | "viaCoaxDiameterMm"
+    | "referenceTransferInductanceH"
     | "referenceEdgeLimitMm"
     | "ibisSwitchingCoefficientTolerance"
   >
@@ -262,6 +263,7 @@ export async function runLocalSimulation({
         ibisSwitchingCoefficientTolerance:
           physics.ibisSwitchingCoefficientTolerance,
         viaCoaxDiameterMm: physics.viaCoaxDiameterMm,
+        referenceTransferInductanceH: physics.referenceTransferInductanceH,
         referenceEdgeLimitMm: physics.referenceEdgeLimitMm,
         ibisCorner: physics.ibisCorner,
         supplyImpedance: physics.supplyImpedance,

@@ -72,6 +72,7 @@ export function buildExperiment({
     ibisSources: input.ibisSources,
     referenceEdgeLimitMm: input.referenceEdgeLimitMm,
     viaCoaxDiameterMm: input.viaCoaxDiameterMm,
+    referenceTransferInductanceH: input.referenceTransferInductanceH,
     materials: snapshot(input.materials),
   })
 }

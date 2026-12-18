@@ -20,6 +20,7 @@ import { fail } from "./diagnostics"
 import { layerHeight } from "./layer-height"
 import { padArea } from "./pad-area"
 import { referenceHeight } from "./reference-height"
+import { referenceTransfer } from "./reference-transfer"
 import { barrelCapacitance } from "./transitions/barrel-capacitance"
 import {
   MM_PER_METRE,
@@ -68,9 +69,11 @@ export function routeTransitions({
   groundPort,
   fastestEdgeSeconds,
   viaCoaxDiameterMm,
+  referenceTransferInductanceH,
   refinement = 1,
 }: {
   viaCoaxDiameterMm?: Board["viaCoaxDiameterMm"]
+  referenceTransferInductanceH?: Board["referenceTransferInductanceH"]
   fastestEdgeSeconds?: number
   refinement?: number
   circuit: CircuitJson
@@ -313,12 +316,24 @@ export function routeTransitions({
         before.every((a) =>
           after.some((b) => a.pcbCopperPourId === b.pcbCopperPourId),
         )
-      const unresolved =
-        !before.length ||
-        !after.length ||
-        (!sameReferences && !loop) ||
-        (!groundOnly &&
-          new Set(references.map((ref) => ref.sourceNetId)).size > 1)
+      const joined =
+        (sameReferences || loop !== undefined) &&
+        (groundOnly ||
+          new Set(references.map((ref) => ref.sourceNetId)).size === 1)
+      const referenced = before.length > 0 && after.length > 0
+      const transferH = referenceTransfer({
+        viaId,
+        declaredH: referenceTransferInductanceH?.[viaId],
+        referenced,
+        joined,
+      })
+      const unresolved = !referenced || (!joined && transferH === undefined)
+      let seriesInductanceH = inductanceH
+      if (transferH !== undefined) {
+        // The declared loop already contains the signal barrel.
+        seriesInductanceH = transferH
+        inductanceH = 0
+      }
       const annulus = diameter ** 2 - physical.hole_diameter ** 2
       const resistance =
         h /
@@ -337,7 +352,7 @@ export function routeTransitions({
       )
       if (loop) ports.push({ ...loop, line: output.lines.length })
       output.lines.push(
-        `L${tag} ${tag}end ${b} ${inductanceH}`,
+        `L${tag} ${tag}end ${b} ${seriesInductanceH}`,
         `C${tag}a ${a} 0 ${capacitanceF / 2 + padCapacitanceF[0]}`,
         `C${tag}b ${b} 0 ${capacitanceF / 2 + padCapacitanceF[1]}`,
       )
@@ -402,6 +417,13 @@ export function routeTransitions({
         padCapacitanceF,
       }
       if (field) record.viaFieldSubdivisions = subdivisions
+      if (transferH !== undefined) {
+        record.returnInductanceH = transferH
+        record.referenceTransferInductanceH = transferH
+        output.warnings.push(
+          `${viaId}: using a caller-supplied reference transfer loop inductance of ${transferH} H. The value replaces the barrel inductance and is a modeling input, not a solved return path.`,
+        )
+      }
       if (planes.length) record.planeAntipads = planes
       if (declared) {
         record.viaCoaxDiameterMm = declared

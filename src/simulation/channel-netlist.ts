@@ -68,6 +68,9 @@ export class ChannelNetlistSolver extends BaseSolver {
       copper: input.copper,
       rlgc: input.rlgc,
       viaCoaxDiameterMm: snapshot(input.viaCoaxDiameterMm),
+      referenceTransferInductanceH: snapshot(
+        input.referenceTransferInductanceH,
+      ),
       materials: input.materials,
       panelsPerEdge: input.panelsPerEdge,
       ...snapshot({

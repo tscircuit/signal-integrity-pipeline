@@ -43,6 +43,7 @@ export interface Experiment {
   readonly ibisSwitchingCoefficientTolerance?: number
   readonly referenceEdgeLimitMm?: number
   readonly viaCoaxDiameterMm?: Board["viaCoaxDiameterMm"]
+  readonly referenceTransferInductanceH?: Board["referenceTransferInductanceH"]
   readonly materials: Dielectric
   readonly panelsPerEdge?: number
   readonly copper?: Copper

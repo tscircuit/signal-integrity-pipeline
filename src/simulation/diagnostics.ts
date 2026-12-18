@@ -29,6 +29,7 @@ const raise = diagnostics("simulation", [
   "via_diameter_required",
   "via_diameter_unexpected",
   "supply_reference",
+  "reference_transfer_unexpected",
   "supply_short",
   "supply_missing",
   "source_edge",

@@ -170,6 +170,13 @@ the `option` subject as the span (`barrel`, `topStub` or `bottomStub`).
 the geometry or an independent model. `via_diameter_unexpected` means
 remove that entry because the opening was measured or the stub is absent.
 
+A via whose two references no solved loop joins, such as a change from a
+ground plane to a power plane, raises `supply_reference`. Supply the
+missing stitch, or declare the loop inductance of that barrel and its
+return transfer in henries, for example
+`input.referenceTransferInductanceH = { pcb_via_0: 1.2e-9 }`. See
+[return transfers](docs/simulation-accuracy.md#which-vias-carry-return-current).
+
 Before solving, inspect `solver.boardIssues` for Circuit JSON records carrying
 `error_type` or `warning_type`. Each read returns a copy. For example, narrow
 on `issue.type === "pcb_trace_error"` to read `pcb_trace_id` and `pcb_port_ids`.
@@ -485,7 +492,7 @@ by default. Set `SI_DDR3_BOARD` to an absolute path to use a different export.
 For a different export, the offline address/command scripts also require
 `SI_DDR3_PHYSICS` pointing to a local JSON object with
 `ibisCorner` and `supplyImpedance`. Optional keys are `nearbyGapMm`,
-`viaCoaxDiameterMm`, `referenceEdgeLimitMm` and
+`viaCoaxDiameterMm`, `referenceTransferInductanceH`, `referenceEdgeLimitMm` and
 `ibisSwitchingCoefficientTolerance`. The Circuit JSON and DDR3 address/command
 debugger pages require the same object before loading the solver.
 The debugger and offline scripts require complete stackup data, including on example boards.
