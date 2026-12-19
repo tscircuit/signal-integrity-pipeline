@@ -11,10 +11,11 @@ export function thresholdModel({
   model: string
 }): string | undefined {
   const name = model.toLowerCase()
-  let start = 0
-  while (true) {
-    const header = ibisLinePrefix({ text, prefix: "[model]", from: start })
-    const end = header?.start ?? text.length
+  let header = ibisLinePrefix({ text, prefix: "[model]", from: 0 })
+  while (header) {
+    const start = skipWhitespace({ text, start: header.end })
+    const nextHeader = ibisLinePrefix({ text, prefix: "[model]", from: start })
+    const end = nextHeader?.start ?? text.length
     if (
       text
         .slice(
@@ -30,7 +31,7 @@ export function thresholdModel({
         .toLowerCase() === name
     )
       return text.slice(start, end)
-    if (!header) return undefined
-    start = skipWhitespace({ text, start: header.end })
+    header = nextHeader
   }
+  return undefined
 }

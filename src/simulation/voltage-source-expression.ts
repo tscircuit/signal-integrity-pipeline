@@ -27,7 +27,12 @@ export function voltageSourceExpression(
         positive: true,
       })
   } else {
-    periodSeconds = source.period / MILLISECONDS_PER_SECOND
+    periodSeconds =
+      finite({
+        input: source.period,
+        label: "source period",
+        positive: true,
+      }) / MILLISECONDS_PER_SECOND
   }
   const amplitude = finite({
     input: source.peak_to_peak_voltage ?? source.voltage,
@@ -41,7 +46,12 @@ export function voltageSourceExpression(
   const high = low + amplitude
   const riseSeconds = (source.rise_time ?? 0) / MILLISECONDS_PER_SECOND
   const fallSeconds = (source.fall_time ?? 0) / MILLISECONDS_PER_SECOND
-  if (riseSeconds <= 0 || fallSeconds <= 0)
+  if (
+    !Number.isFinite(riseSeconds) ||
+    riseSeconds <= 0 ||
+    !Number.isFinite(fallSeconds) ||
+    fallSeconds <= 0
+  )
     fail(
       "source_edge",
       "Square voltage sources require explicit positive rise/fall times",

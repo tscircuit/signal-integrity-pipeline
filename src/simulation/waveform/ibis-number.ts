@@ -9,6 +9,7 @@ export function ibisNumber(text: string): number | undefined {
   if (text[end] === ".") {
     const fraction = digitEnd({ text, start: end + 1 })
     if (fraction > end + 1) end = fraction
+    else if (end > start) end++
   }
   if (end === start) return undefined
   if (text[end] === "e" || text[end] === "E") {
@@ -17,5 +18,7 @@ export function ibisNumber(text: string): number | undefined {
     const exponentEnd = digitEnd({ text, start: exponent })
     if (exponentEnd > exponent) end = exponentEnd
   }
-  return Number(text.slice(0, end)) * (thresholdUnits.get(text[end]) ?? 1)
+  const parsed =
+    Number(text.slice(0, end)) * (thresholdUnits.get(text[end]) ?? 1)
+  return Number.isFinite(parsed) ? parsed : undefined
 }
