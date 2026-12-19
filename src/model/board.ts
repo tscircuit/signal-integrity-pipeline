@@ -1,5 +1,4 @@
 import type { CircuitJson, PcbVia, SourcePort } from "circuit-json"
-import type { Dielectric } from "./dielectric"
 import type { Experiment } from "./experiment"
 import type { Modeling } from "./modeling"
 
@@ -34,8 +33,5 @@ export interface Board {
       Readonly<{ barrel?: number; bottomStub?: number; topStub?: number }>
     >
   >
-  readonly materials: Omit<Dielectric, "maskThicknessMm"> & {
-    readonly maskThicknessMm?: number
-  }
   readonly experiments?: readonly Experiment[]
 }

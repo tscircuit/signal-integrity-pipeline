@@ -38,7 +38,7 @@ export interface Rlgc {
   }[]
   readonly foilConductivitySm: number
   readonly materials: Dielectric
-  readonly maskThicknessSource: "explicit" | "stackup"
+  readonly maskThicknessSource: "stackup"
   readonly panelsPerEdge: number
   readonly warnings: readonly string[]
 }

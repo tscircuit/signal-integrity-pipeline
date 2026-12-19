@@ -8,6 +8,8 @@ import { prepareChannelSimulationById } from "../../src/pipeline/prepare-channel
 import type { PreparedChannelSimulation } from "../../src/pipeline/prepared-channel-simulation"
 import { listChannelSimulations } from "../../src/pipeline/signals"
 import { renderCoreSignals } from "../support/core-render"
+import { syntheticMaterials } from "./synthetic-materials"
+import { syntheticStackup } from "./synthetic-stackup"
 
 /** Render through real core, permitting only specifically expected physical diagnostics. */
 export async function renderSignals({
@@ -32,7 +34,10 @@ export async function renderSignals({
       errors.length > 0 &&
       errors.every((record) => expectedErrors.includes(record.type))
     )
-      return records
+      return syntheticStackup({
+        materials: syntheticMaterials,
+        circuitJson: records,
+      })
     throw error
   }
 }
