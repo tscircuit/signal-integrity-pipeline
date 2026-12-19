@@ -2,6 +2,7 @@ import { simulation } from "@tscircuit/core"
 import React from "react"
 import { TwoTraceBoard } from "../../examples/routed/two-trace-board"
 import { syntheticPhysics } from "../../examples/synthetic-physics"
+import type { CircuitJson } from "../../src/board"
 import { formatSpiceVectors } from "../../src/observation"
 import { RoutedPipelineSolver } from "../../src/pipeline"
 import type { SolverContext } from "../../src/solver"
@@ -21,6 +22,8 @@ export const twoTracePlanCaption =
 /** A solved pipeline over the synthetic routed board. */
 interface RoutedVisualFixture {
   root: RoutedPipelineSolver
+  /** The board as core rendered it, before the pipeline prepares each experiment. */
+  circuitJson: CircuitJson
 }
 
 const fixtures = new Map<number, Promise<RoutedVisualFixture>>()
@@ -123,7 +126,7 @@ async function solveVisualFixture(
     context,
   })
   await root.solveAsync()
-  return { root }
+  return { root, circuitJson }
 }
 
 /** Use the single-channel simulation fixture unless a test requests a different count. */
