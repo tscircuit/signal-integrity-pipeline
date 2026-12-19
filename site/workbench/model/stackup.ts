@@ -1,7 +1,11 @@
 import { cju } from "@tscircuit/circuit-json-util"
 import type { LayerRef, PcbStackup } from "circuit-json"
-import { type CircuitJson, stackupFromCircuitJson } from "../../../src/board"
-import { calculateRlgc } from "../../../src/rlgc"
+import {
+  type CircuitJson,
+  simulationStackup,
+  stackupFromCircuitJson,
+} from "../../../src/board"
+import { calculateRlgc, laminateLayers } from "../../../src/rlgc"
 
 /** Copper foil thickness in mm for one ounce per square foot. */
 export const copperOunceMm = 0.035
@@ -74,8 +78,8 @@ export function stackupImpedance({
   reference?: LayerRef
   widthMm: number
 }): ImpedanceReadout {
-  const db = cju([...circuit])
-  const stack = stackupFromCircuitJson(circuit)
+  const { circuitJson, materials } = simulationStackup(circuit)
+  const stack = stackupFromCircuitJson(circuitJson)
   const conductor = stack.copperLayers.find(({ name }) => name === signal)
   const plane = stack.copperLayers.find(({ name }) => name === reference)
   if (!conductor || !plane || conductor === plane)
@@ -86,10 +90,6 @@ export function stackupImpedance({
   )
     throw new Error("Declare signal and reference conductivity in the stackup.")
   if (!(widthMm > 0)) throw new Error("Trace width must be positive.")
-  const material = db.pcb_stackup
-    .getWhere({})!
-    .layers.filter((layer) => layer.layer_type === "dielectric")
-    .reverse()
   const matrices = calculateRlgc({
     crossSection: {
       conductors: [
@@ -108,18 +108,20 @@ export function stackupImpedance({
           conductivitySm: plane.conductivitySm,
         },
       ],
-      dielectricLayers: stack.dielectrics.map((layer, index) => {
-        if (layer.relativePermittivity === undefined)
-          throw new Error(
-            "A dielectric layer needs a Dk for the RLGC calculation.",
-          )
-        return {
-          zMm: layer.zMinMm,
-          thicknessMm: layer.zMaxMm - layer.zMinMm,
-          relativePermittivity: layer.relativePermittivity,
-          lossTangent: material[index].loss_tangent ?? 0,
-        }
-      }),
+      dielectricLayers: laminateLayers({ stackup: stack, materials }).map(
+        (layer) => {
+          if (layer.relativePermittivity === undefined)
+            throw new Error(
+              "A dielectric layer needs a Dk for the RLGC calculation.",
+            )
+          return {
+            zMm: layer.zMinMm,
+            thicknessMm: layer.zMaxMm - layer.zMinMm,
+            relativePermittivity: layer.relativePermittivity,
+            lossTangent: layer.lossTangent,
+          }
+        },
+      ),
     },
   })
   const capacitance = matrices.capacitanceFaradsPerMeter[0][0]

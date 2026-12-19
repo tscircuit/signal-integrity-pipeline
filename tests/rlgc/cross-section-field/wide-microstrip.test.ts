@@ -1,14 +1,14 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import type { CrossSection } from "../../../src/model"
 import { calculateCapacitanceMatrix, calculateRlgc } from "../../../src/rlgc"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("layered/mask energy sensitivity and Wheeler loss approach the analytic parallel-plate limits", () => {
   const crossSection: CrossSection = {
     conductors: [
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         conductorId: "s",
         xMm: 0,
         zMm: 0.2,
@@ -18,7 +18,7 @@ test("layered/mask energy sensitivity and Wheeler loss approach the analytic par
     ],
     planes: [
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         zMm: 0,
       },
     ],
