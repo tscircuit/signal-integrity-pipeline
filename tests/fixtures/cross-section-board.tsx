@@ -1,9 +1,9 @@
 /** @jsxRuntime automatic */
 import assert from "node:assert/strict"
 import { cju } from "@tscircuit/circuit-json-util"
-import { syntheticPhysics } from "../../examples/synthetic-physics"
 import type { CrossSectionConductor } from "../../src/rlgc"
 import { renderCoreSignals } from "../support/core-render"
+import { syntheticMaterials } from "./synthetic-materials"
 
 /** Render a rectangular copper footprint and take a cross-section through it. */
 export async function renderCrossSectionConductor({
@@ -36,7 +36,7 @@ export async function renderCrossSectionConductor({
   const [pad] = cju(circuit).pcb_smtpad.list()
   assert.equal(pad.shape, "rect")
   return {
-    conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+    conductivitySm: syntheticMaterials.copperConductivitySm,
     conductorId: pad.pcb_smtpad_id,
     xMm: pad.x,
     zMm,
