@@ -10,6 +10,7 @@ const ROOT = [
   "Diagnostic",
   "RoutedPipelineSolver",
   "pcbSimulationInput",
+  "simulationResultRecords",
   "stackupFromCircuitJson",
   "strobeBudget",
   "transmittedBits",
