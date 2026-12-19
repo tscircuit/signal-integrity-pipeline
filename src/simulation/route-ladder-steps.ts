@@ -345,7 +345,7 @@ export function* routeLadderSteps({
   )
     fail(
       "simulation_capability",
-      `materials.permittivityFrequencyHz must be in the loss fit band ${lowHz} to ${highHz} Hz`,
+      `The pcb_stackup dielectric reference frequency must be in the loss fit band ${lowHz} to ${highHz} Hz`,
       {
         subjects: [{ kind: "option", id: "materials.permittivityFrequencyHz" }],
       },

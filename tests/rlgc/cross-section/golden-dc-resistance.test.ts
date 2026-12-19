@@ -1,9 +1,9 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import type { CrossSection } from "../../../src/model"
 import { calculateRlgc } from "../../../src/rlgc"
 import { copper, DC_RESISTANCE_TOLERANCE } from "../../fixtures/rlgc-golden"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("golden stage 3: DC resistance R = rho l / A", () => {
   // R per metre = 1/(sigma w t) exactly, 1e-12 relative; infinite planes carry no DC resistance in this model. The
@@ -11,7 +11,7 @@ test("golden stage 3: DC resistance R = rho l / A", () => {
   const section: CrossSection = {
     conductors: [
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         conductorId: "cu",
         xMm: -0.3,
         zMm: 0.4825,
@@ -29,11 +29,11 @@ test("golden stage 3: DC resistance R = rho l / A", () => {
     ],
     planes: [
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         zMm: 0,
       },
       {
-        conductivitySm: syntheticPhysics.materials.copperConductivitySm,
+        conductivitySm: syntheticMaterials.copperConductivitySm,
         zMm: 1,
       },
     ],

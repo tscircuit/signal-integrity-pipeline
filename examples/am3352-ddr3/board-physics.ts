@@ -8,7 +8,7 @@ export async function ddr3Physics(): Promise<BoardPhysics> {
   if (path) return readPhysics(await readFile(path, "utf8"))
   if (process.env.SI_DDR3_BOARD !== undefined)
     throw new Error(
-      "Set SI_DDR3_PHYSICS to a JSON file declaring the imported board's materials, ibisCorner and supplyImpedance.",
+      "Set SI_DDR3_PHYSICS to a JSON file declaring the imported board's ibisCorner and supplyImpedance.",
     )
   return { ...syntheticPhysics, nearbyGapMm: 1 }
 }

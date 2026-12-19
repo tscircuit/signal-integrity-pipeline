@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test"
-import { syntheticPhysics } from "../../../examples/synthetic-physics"
 import { CopperGeometryExtractionSolver } from "../../../src/board"
 import { TransmissionLineRlgcSolver } from "../../../src/rlgc"
 import { routeLadder, routeOblique } from "../../../src/simulation"
@@ -8,6 +7,7 @@ import {
   copperExperiment,
   renderCopperGeometryBoard,
 } from "../../fixtures/copper-geometry-board"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
 
 test("includes an oblique wire pair at the copper-edge cutoff", async () => {
   // The closest centerline points are 0.75 mm apart, with two 0.125 mm half-widths.
@@ -33,7 +33,7 @@ test("includes an oblique wire pair at the copper-edge cutoff", async () => {
   expect(experiment.copper!.wires).toHaveLength(2)
 
   const materials = {
-    ...syntheticPhysics.materials,
+    ...syntheticMaterials,
     maskThicknessMm: 0.02,
     maskRelativePermittivity: 3.3,
     maskLossTangent: 0.025,

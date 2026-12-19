@@ -1,6 +1,8 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import { RoutedPipelineSolver } from "../../../src/pipeline"
+import { syntheticMaterials } from "../../fixtures/synthetic-materials"
+import { syntheticStackup } from "../../fixtures/synthetic-stackup"
 import { renderTwoTracePlanInput } from "../../fixtures/two-trace-plan-input"
 import { vendorAvailable, vendorModels } from "../../fixtures/vendor-models"
 
@@ -31,7 +33,10 @@ test.skipIf(!vendorAvailable(vendorModels.cmos.file))(
       const solver = new RoutedPipelineSolver({
         input: {
           ...input,
-          materials: { ...input.materials, permittivityFrequencyHz },
+          circuitJson: syntheticStackup({
+            circuitJson: input.circuitJson,
+            materials: { ...syntheticMaterials, permittivityFrequencyHz },
+          }),
         },
         context: {
           progress: () => {},
