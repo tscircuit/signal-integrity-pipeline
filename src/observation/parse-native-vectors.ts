@@ -10,11 +10,15 @@ export function parseNativeVectors(encoded: string): SpiceVector[] {
   } catch {
     return fail("waveform", "Invalid base64 native waveform")
   }
-  const marker = "\nBinary:\n"
+  const marker = "\nBinary:"
   let start = raw.indexOf(marker)
   if (start < 0) fail("waveform", "Expected binary ngspice waveform")
   const { vectors, points } = vectorHeader(raw.slice(0, start))
   start += marker.length
+  // Consume exactly one line ending. The first sample can itself begin with CR or LF.
+  if (raw[start] === "\r") start++
+  if (raw[start] !== "\n") fail("waveform", "Expected binary ngspice waveform")
+  start++
   const length = raw.length - start
   if (length !== points * vectors.length * Float64Array.BYTES_PER_ELEMENT)
     fail("waveform", "Incorrect native waveform size")
