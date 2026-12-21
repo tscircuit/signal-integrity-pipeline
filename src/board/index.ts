@@ -61,6 +61,11 @@ export type {
   SourceTraceId,
 } from "./ids"
 export { type DriverPattern, isQuiet } from "./is-quiet"
+/** @internal */
+export {
+  type PadRouteContact,
+  padRouteContacts,
+} from "./pad-route-contacts"
 export { pcbSimulationInput } from "./pcb-simulation-input"
 /** @internal */
 export { getPinName } from "./plan/get-pin-name"
