@@ -7,6 +7,7 @@ import {
   findPadContactWire,
   getSourcePortConnectivityMapFromCircuitJson,
   getWirePoint,
+  padRouteContacts,
   type RouteStripRow,
   routeBoardDrawing,
   routeDisplayItems,
@@ -151,7 +152,21 @@ export class ChannelNetworkAssemblySolver extends BaseSolver {
         known.set(id, portNode)
       }
     }
-    const endpoint = createRouteEndpoint({ scope, known })
+    const attachments = new Map<RouteContactKey, string>()
+    for (const contact of padRouteContacts({ circuit, geometry, scope })) {
+      const id = routeContactKey({ layer: contact.layer, point: contact.point })
+      const portNode = routedNode({
+        nodeMap: channelNetlist.nodeMap,
+        id: contact.sourcePortId,
+      })
+      const previous = known.get(id) ?? attachments.get(id)
+      if (previous && previous !== portNode) {
+        aliases.join({ from: previous, to: portNode })
+        continue
+      }
+      if (!known.has(id)) attachments.set(id, portNode)
+    }
+    const endpoint = createRouteEndpoint({ scope, known, attachments })
     for (const wire of geometry.wires) {
       for (const join of wire.joins ?? []) {
         const from = endpoint({ wire, point: join.fromPoint })
