@@ -187,9 +187,10 @@ stages. Coupled rows share one normalized multiport: a series VCCS carries
 grounded unit Foster stage sequence gives `u = z(s) x`. The former per-pole multiports
 and `K` layers stacked nine copies of the coupling graph, which caused 8.9M LU fill
 on the DDR3 deck. Those auxiliary rows have no diagonal, so routed decks set
-`pivrel=0.1`. `klu_refactor` reuses the pivots chosen on the first transient
+`pivrel=0.5`. `klu_refactor` reuses the pivots chosen on the first transient
 iteration, and the default `1e-3` lets the first time point fail. The profiling that
-found this is in PR #84.
+found this is in PR #84. The earlier `0.1` still failed at the first time point on a
+routed DDR4 byte with about 3,100 route cells, where `0.5` and `0.9` both started.
 
 The ladder uses one pole set for both skin and dielectric loss. The five-pole
 fit spans 20 MHz to 2.5 GHz. It covers edges whose doubled bandwidth estimate
