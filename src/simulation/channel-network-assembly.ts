@@ -56,8 +56,11 @@ export const standardSpiceOptions = {
 /** Restrict Gear integration to second order. */
 const GEAR_MAX_ORDER = 2
 
-/** Relative pivot threshold used by ngspice during sparse elimination. */
-const PIVOT_TOLERANCE = "0.1"
+/**
+ * Relative pivot threshold used by ngspice during sparse elimination. The first
+ * transient pivots are reused at every step size, so weak ones stop large decks at the first time point.
+ */
+const PIVOT_TOLERANCE = "0.5"
 
 /** Omit coupling bands below 1% so weak interactions do not crowd the drawing. */
 const MINIMUM_DRAWN_COUPLING = 0.01

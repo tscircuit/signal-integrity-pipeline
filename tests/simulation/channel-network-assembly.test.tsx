@@ -69,8 +69,8 @@ test.skipIf(!vendorAvailable("sn74lvc1g04.ibs"))(
   async () => {
     const network = await routedNetwork()
     const output = network.getOutput()[0].deck!
-    // klu_refactor reuses the first transient pivots; the zero-diagonal skin multiport rows need KLU tol 0.1.
-    assert.match(output.deck, /^\.options klu .* pivrel=0\.1$/m)
+    // klu_refactor reuses the first transient pivots; the zero-diagonal skin multiport rows need KLU tol 0.5.
+    assert.match(output.deck, /^\.options klu .* pivrel=0\.5$/m)
   },
 )
 
