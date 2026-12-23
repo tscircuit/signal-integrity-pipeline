@@ -176,6 +176,7 @@ export class ChannelNetlistSolver extends BaseSolver {
         }),
       ibisSwitchingCoefficientTolerance:
         this.input.ibisSwitchingCoefficientTolerance,
+      circuitJson: this.input.circuitJson,
     })
     if (packageRails) {
       this.models.push({
